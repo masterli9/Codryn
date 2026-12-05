@@ -1,10 +1,13 @@
 import { build } from 'esbuild';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RepoMapBuilder, runRepoMapWorker } from '../src/context/repo-map-builder.js';
 import { RepoMapStore } from '../src/context/repo-map-store.js';
+import { ReferenceResolver } from '../src/context/reference-resolver.js';
+import { searchReferences } from '../src/context/reference-search.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { openDesktopDatabase } from '../src/persistence/open-desktop-database.js';
 import { SqliteWorkspaceStore } from '../src/persistence/sqlite-workspace-store.js';
@@ -117,6 +120,61 @@ describe('repo map', () => {
     expect(map.status(projectId)).toMatchObject({ state: 'ready', mode: 'quick' });
     expect(store.current(projectId)?.items.some(item => item.path === 'src/Zebra.ts')).toBe(false);
     expect(await map.deepen(projectId, 'Zebra', [], signal())).toMatchObject({ items: [], omitted: [] });
+  });
+
+  it('discards map data and references bearing an earlier default policy version', async () => {
+    await put('src/AGENTS.md', 'Check the source fixture.\n');
+    const sourcePath = 'src/Zebra.ts';
+    const canonicalRoot = await realpath(root);
+    const initial = start();
+    await initial.start(projectId, root, signal()).done;
+    expect(await initial.init(projectId, signal()).done).toMatchObject({ state: 'ready', instructions: 2 });
+    const store = new RepoMapStore(handle.database);
+    const current = store.current(projectId);
+    const [reference] = (await searchReferences(canonicalRoot, { query: 'Zebra.ts' }, signal())).items;
+    if (!current || !reference) throw new Error('Current map and reference are required for the upgrade fixture.');
+    expect(current.instructions.map(item => item.path)).toContain('src/AGENTS.md');
+    expect(reference.policyRevision).toBe(current.policyRevision);
+
+    // Simulate a manual default-policy version bump by seeding its predecessor's digest.
+    // Project files and the normalized .codrynignore rule stay identical.
+    const previousRevision = createHash('sha256')
+      .update(JSON.stringify(['codryn-context-path-test-predecessor', [false, 'src/private.ts']])).digest('hex');
+    const previousGeneration = store.begin(projectId);
+    store.stage(projectId, previousGeneration, current.items, current.instructions);
+    expect(store.publish(projectId, previousGeneration, previousRevision)).toBe(true);
+    handle.close();
+    handle = await openDesktopDatabase(profile);
+
+    const reopenedStore = new RepoMapStore(handle.database);
+    let release = () => {};
+    const barrier = new Promise<void>(resolve => { release = resolve; });
+    const reopened = new RepoMapBuilder(reopenedStore, async request => {
+      await barrier;
+      return runRepoMapWorker(worker, request);
+    });
+    const rebuilding = reopened.start(projectId, root, signal());
+    try {
+      expect(reopenedStore.current(projectId)?.policyRevision).toBe(previousRevision);
+      expect(await reopened.deepen(projectId, 'Zebra', [sourcePath], signal())).toMatchObject({
+        items: [], omitted: [{ path: null, reason: 'policy_changed' }], policyRevision: current.policyRevision
+      });
+      const rules = await reopened.instructions(projectId, signal(), [sourcePath]);
+      // The root rule is reread directly, but nested paths from the old map cannot be reused.
+      expect(rules).toMatchObject([{ path: 'AGENTS.md', policyRevision: current.policyRevision }]);
+      const resolved = await new ReferenceResolver().resolve(canonicalRoot, {
+        requestId: randomUUID(), references: [{ ...reference, policyRevision: previousRevision }]
+      }, signal());
+      expect(resolved.results).toMatchObject([{ status: 'changed' }]);
+    } finally {
+      release();
+      await reopened.drain(signal());
+    }
+    expect(await rebuilding.done).toMatchObject({ state: 'ready' });
+    const rebuilt = reopenedStore.current(projectId);
+    expect(rebuilt?.policyRevision).toBe(current.policyRevision);
+    expect(rebuilt?.items.find(item => item.path === sourcePath)).toMatchObject({ generation: previousGeneration + 1, symbols: ['Zebra'] });
+    expect((await reopened.deepen(projectId, 'Zebra', [sourcePath], signal())).items).toContainEqual(expect.objectContaining({ path: sourcePath }));
   });
 
   it('opens a project while a scan is pending and rejects map actions for an inactive project', async () => {
