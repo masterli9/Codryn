@@ -1,14 +1,15 @@
 import { expect, it } from 'vitest';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createR2Project } from '@codryn/test-support';
 import { createR3Profile, launchR3Desktop } from '../support/src/r3-desktop.js';
 
-it('selects a project folder and a file, then retains the draft when the file changed before send', async () => {
+it('selects a project folder and a file, then retains the draft when the file changes or disappears before send', async () => {
   const fixture = await createR2Project('non-git');
   let desktop: Awaited<ReturnType<typeof launchR3Desktop>> | undefined;
   try {
-    await writeFile(join(fixture.root, 'reference-only.txt'), 'first revision');
+    const referencePath = join(fixture.root, 'reference-only.txt');
+    await writeFile(referencePath, 'first revision');
     await mkdir(join(fixture.root, 'reference-dir'));
     desktop = await launchR3Desktop({
       executable: process.env.CODRYN_PACKAGED_EXE ?? 'apps/desktop/out/Codryn-win32-x64/Codryn.exe',
@@ -30,12 +31,24 @@ it('selects a project folder and a file, then retains the draft when the file ch
     await page.getByRole('option', { name: /reference-only\.txt/ }).waitFor();
     await composer.press('Enter');
     await page.getByRole('button', { name: 'Odebrat referenci reference-only.txt' }).waitFor();
-    await writeFile(join(fixture.root, 'reference-only.txt'), 'second revision');
+    await writeFile(referencePath, 'second revision');
     await submit.click();
     await page.getByRole('alert').filter({ hasText: /reference-only\.txt.*změnil/ }).waitFor();
     expect((await composer.inputValue()).trim()).toBe('Zkontroluj');
     await page.getByRole('button', { name: 'Odebrat referenci reference-only.txt' }).click();
     expect(await page.getByRole('button', { name: 'Odebrat referenci reference-only.txt' }).count()).toBe(0);
+
+    await composer.fill('Zkontroluj @reference-only');
+    await page.getByRole('option', { name: /reference-only\.txt/ }).waitFor();
+    await composer.press('Enter');
+    const removeReference = page.getByRole('button', { name: 'Odebrat referenci reference-only.txt' });
+    await removeReference.waitFor();
+    await unlink(referencePath);
+    await submit.click();
+    await page.getByRole('alert').filter({ hasText: /reference-only\.txt.*už na této cestě není/ }).waitFor();
+    expect((await composer.inputValue()).trim()).toBe('Zkontroluj');
+    expect(await removeReference.isVisible()).toBe(true);
+    expect(await page.getByRole('button', { name: 'Detail běhu', exact: true }).count()).toBe(0);
   } finally {
     await desktop?.close();
     await fixture.close();

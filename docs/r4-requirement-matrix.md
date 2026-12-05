@@ -147,9 +147,9 @@ Doplnění čerstvosti a koordinace z 19. listopadu má zdroj d2bde68019763b4056
 | AC-O1-14 | open | Vyžaduje samostatný aktuální důkaz podle přesného znění PRD. |
 | AC-O1-15 | open | Dřívější R2/R3 důkaz a regrese viz docs/r3-acceptance.md. Osobní checklist, generální zkouška a nový živý průchod jsou samostatné otevřené brány. |
 | AC-O1-16 | passed | backend/infrastructure/test/r3-command-stream.test.ts, r2-process-probe.test.ts a aktuální R3 packaged cancel fáze. |
-| AC-O1-17 | open | tests/desktop/r4-references.test.ts a reference resolver. Dřívější packaged důkaz, finální regrese se dokládá zvlášť. |
+| AC-O1-17 | passed | tests/desktop/r4-references.test.ts na ověřeném balíčku 5. prosince 2026 prošel 1/1: výběr souboru i složky, odebrání reference a odmítnutí změněného i smazaného cíle před odesláním při zachování konceptu. Doplňuje jej apps/desktop/test/r4-references.test.tsx a backend/infrastructure/test/reference-resolver.test.ts. |
 | AC-O1-18 | open | backend/infrastructure/test/r4-context-evidence.test.ts a renderer audit. Odkazy v docs/evals/r4-context-offline.md. |
-| AC-O1-19 | open | Git fixture pokrývá staged/unstaged a scoped project. Chybí úplná explicitní matice všech požadovaných druhů. |
+| AC-O1-19 | passed | backend/infrastructure/test/git-workflow.test.ts ověřuje staged, unstaged, nový, smazaný a konfliktní soubor ve skutečném repozitáři a diffy aktuálního indexu a pracovního stromu. apps/desktop/test/git-panel.test.tsx ověřuje zobrazení všech pěti stavů a otevření jejich diffů. Viz docs/r4-acceptance.md, evidence z 21. listopadu 2026 (6/6 a 2/2). |
 | AC-O1-20 | open | git-workflow.test.ts fake proposal/stale/edited commit a r4-git.test.ts. Finální regrese návrhu i všech stavů se posuzuje zvlášť. |
 | AC-O1-21 | open | Volitelné S/O1. Samostatný důkaz nebyl zařazen do tohoto přírůstku. |
 | AC-O1-22 | passed | git-workflow.test.ts samostatně 1/1: dva souběžné host.localGit požadavky stejného snapshotu, přesně jeden uspěje, druhý je busy/stale a nativní index je koherentní. native-independent-writes 2/2 současně prokazuje editace různých souborů a čekající observer. resource-barrier 2/2 FIFO/zrušení. Produktové koordinační UI kritérium nevyžaduje. |

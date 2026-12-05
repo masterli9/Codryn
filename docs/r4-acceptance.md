@@ -1,5 +1,13 @@
 # R4 — ověření návaznosti chatu
 
+## Průběžná regrese — 5. prosince 2026
+
+Úplná sada mimo sandbox prošla: 814 testů, 4 přeskočené, 133 souborů prošlo a 3 byly přeskočeny. Typecheck, lint a kontrola hranic závislostí prošly (405 modulů / 1 386 vazeb). První běh v sandboxu skončil před testy chybou přejmenování dočasných souborů. Další běh se změněným TEMP byl po více než deseti minutách a několika selháních přerušen. Samostatný test guarded writer v sandboxu selhal 5/13, mimo sandbox prošel 13/13; sandbox odmítl mimo jiné pevný odkaz a junction. Tyto výsledky nenahrazují vyhodnocení ostatních přerušených případů.
+
+Na ověřeném existujícím balíčku (zdroj `2d119a4616c7caa351c5e78531d616b0cf11ac1558e295c06772d10d55bdc89e`, ASAR `4b1cc5a1301a4bc462223b648a14946acc28139d6adf55c5e91a2815b1672ba9`, EXE `b0691c3ee235c1077ae43ea82923ca3ad3f5ec9b41ff80a9915b419170f91113`) prošel desktopový test referencí 1/1. Nově ověřuje i smazání vybraného souboru před odesláním: zobrazí se důvod, koncept a reference zůstanou a nový běh nevznikne. Dva sandboxové pokusy skončily před průchodem scénářem: chybou dočasné cache a následně ukončením Electronu při startu. Nejde o nové osobní ani živé modelové přijetí.
+
+Položka AC-O1-19 v matici byla opravena podle již evidovaných testů Git stavů a diffů z 21. listopadu; nejde o nový samostatný packaged průchod všech stavů.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)
