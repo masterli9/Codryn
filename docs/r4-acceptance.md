@@ -8,6 +8,8 @@ Na ověřeném existujícím balíčku (zdroj `2d119a4616c7caa351c5e78531d616b0c
 
 Položka AC-O1-19 v matici byla opravena podle již evidovaných testů Git stavů a diffů z 21. listopadu; nejde o nový samostatný packaged průchod všech stavů.
 
+Po úplné sadě byl rozšířen test auditu kontextu. Spolu s komponentovým testem auditu prošel 3/3: ověřuje obsah odeslaného výřezu, hranici 16 KiB, důvod zkrácení a odmítnutí dříve vybrané reference po změně `.codrynignore` bez dalšího volání modelu. Použit je produkční desktopový backend a testovací model; renderer je pokryt samostatně komponentovým testem. Úplná sada po tomto doplnění samotného testu znovu neběžela.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)

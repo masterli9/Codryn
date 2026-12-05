@@ -39,8 +39,10 @@ it('opens the desktop project during a held scan and audits an explicit excerpt 
     repoMapWorker: async request => { await barrier; return scanRepoMap(request, request.signal, request.report); }
   });
   try {
+    const omittedTail = 'R4_BEYOND_EXCERPT_LIMIT';
+    const excerptLimitBytes = 16 * 1024;
     await mkdir(join(fixture.root, 'src'));
-    await writeFile(join(fixture.root, 'src', 'GaugeWidget.tsx'), `${visible}\n${'ě'.repeat(9_000)}`);
+    await writeFile(join(fixture.root, cases[0].path), `${visible}\n${'ě'.repeat(9_000)}\n${omittedTail}`);
     await writeFile(join(fixture.root, '.env.local'), secret);
     await writeFile(join(fixture.root, '.codrynignore'), '!.env.local\n');
 
@@ -57,12 +59,15 @@ it('opens the desktop project during a held scan and audits an explicit excerpt 
     expect((await host.manager.wait(submitted.jobId)).result?.status).toBe('completed');
     expect(requests).toHaveLength(1);
     expect(requests[0]?.context).toContainEqual(expect.objectContaining({ path: cases[0].path, reason: 'loaded_excerpt', byteLength: expect.any(Number), content: expect.stringContaining(visible) }));
+    const excerpt = requests[0]?.context?.find(item => item.path === cases[0].path && item.reason === 'loaded_excerpt');
+    expect(Buffer.byteLength(excerpt?.content ?? '', 'utf8')).toBeLessThanOrEqual(excerptLimitBytes);
+    expect(JSON.stringify(requests)).not.toContain(omittedTail);
     expect(JSON.stringify(requests)).not.toContain(secret);
     const detail = await host.inspectRun(chat.id, submitted.requestId, signal);
     expect(detail.contextAudit?.sources).toEqual(expect.arrayContaining([
       expect.objectContaining({ source: 'user_text', used: 1 }),
       expect.objectContaining({ source: 'project_reference', used: 1 }),
-      expect.objectContaining({ source: 'loaded_excerpt', truncated: 1 }),
+      expect.objectContaining({ source: 'loaded_excerpt', truncated: 1, reasons: ['byte_budget'] }),
       expect.objectContaining({ source: 'repo_map', omitted: 1, reasons: ['map_building'] })
     ]));
     const audit = host.resources.database.prepare("SELECT payload_json FROM events WHERE session_id=? AND event_type='context.assembled'").all(detail.run.runId);
@@ -74,6 +79,16 @@ it('opens the desktop project during a held scan and audits an explicit excerpt 
     await writeFile(join(fixture.root, 'src', 'GaugeWidget.tsx'), 'New revision');
     await expect(host.manager.submit({ requestId: randomUUID(), chatId: chat.id, mode: 'demo', maxSteps: 3, task: cases[0].task, references: references.items })).rejects.toThrow();
     expect(requests).toHaveLength(1);
+
+    const currentReferences = await host.referenceSearch(project.id, chat.id, { query: 'GaugeWidget' }, signal);
+    expect(currentReferences.items).toHaveLength(1);
+    await writeFile(join(fixture.root, '.codrynignore'), `${cases[0].path}\n`);
+    await expect(host.manager.submit({ requestId: randomUUID(), chatId: chat.id, mode: 'demo', maxSteps: 3, task: cases[0].task, references: currentReferences.items })).rejects.toMatchObject({
+      code: 'R1_CONTEXT_REFERENCE_INVALID',
+      message: `${cases[0].path}: Cestu vylučuje pravidlo .codrynignore.`
+    });
+    expect(requests).toHaveLength(1);
+
     await writeFile(join(fixture.root, '.codrynignore'), '# example\n[bad]\n');
     expect((await host.snapshot(chat.id, signal)).chat.id).toBe(chat.id);
     await expect(host.manager.submit({ requestId: randomUUID(), chatId: chat.id, mode: 'demo', maxSteps: 3, task: cases[0].task })).rejects.toMatchObject({ line: 2, reason: 'unsupported_character_class' });
