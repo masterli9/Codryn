@@ -144,7 +144,7 @@ Doplnění čerstvosti a koordinace z 19. listopadu má zdroj d2bde68019763b4056
 | AC-O1-11 | passed | tests/desktop/r3-lifecycle.test.ts; historický skutečný desktopový reload čekajícího oprávnění, zachovaný tok v nové R3 regresi. |
 | AC-O1-12 | open | Dřívější R2/R3 důkaz a regrese viz docs/r3-acceptance.md. Osobní checklist, generální zkouška a nový živý průchod jsou samostatné otevřené brány. |
 | AC-O1-13 | passed | Pevný ruční dataset 20 dotazů; docs/evals/r4-ts-queries-report.json 19/20 a zaznamenaná přesná neshoda aliasu. Předchozí měření, finální balíček má samostatnou regresi workeru. |
-| AC-O1-14 | open | Vyžaduje samostatný aktuální důkaz podle přesného znění PRD. |
+| AC-O1-14 | passed | tests/desktop/r4-repo-map.test.ts na sestavené aplikaci ověřuje editaci zadání během rychlé indexace, zveřejněnou rychlou mapu, samostatné prohloubení a vynechání i obnovu přímo změněného souboru. Časovaný průchod 5. prosince 2026 je omezen na syntetický projekt a konkrétní počítač; viz docs/r4-acceptance.md. |
 | AC-O1-15 | open | Dřívější R2/R3 důkaz a regrese viz docs/r3-acceptance.md. Osobní checklist, generální zkouška a nový živý průchod jsou samostatné otevřené brány. |
 | AC-O1-16 | passed | backend/infrastructure/test/r3-command-stream.test.ts, r2-process-probe.test.ts a aktuální R3 packaged cancel fáze. |
 | AC-O1-17 | passed | tests/desktop/r4-references.test.ts na ověřeném balíčku 5. prosince 2026 prošel 1/1: výběr souboru i složky, odebrání reference a odmítnutí změněného i smazaného cíle před odesláním při zachování konceptu. Doplňuje jej apps/desktop/test/r4-references.test.tsx a backend/infrastructure/test/reference-resolver.test.ts. |
