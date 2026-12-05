@@ -5,9 +5,16 @@ import { r3ModelDescriptor } from '@codryn/core';
 import { ScriptedModelAdapter,changeVerifyReturnScenario } from '@codryn/infrastructure';
 import type { createR3Provider } from '@codryn/infrastructure';
 import type { ModelStreamEvent } from '@codryn/shared';
-export type DesktopTestScenario='stream'|'truncated-stream'|'long-activity'|'two-patches'|'interrupted-model'|'question';
+export type DesktopTestScenario='stream'|'truncated-stream'|'long-activity'|'two-patches'|'interrupted-model'|'question'|'git-commit-message';
+
+export function desktopTestCommitSuggestion(task: string): string {
+  if (!task.includes('+CODE_REVIEW_STAGED') || /CODE_REVIEW_UNSTAGED|CODE_REVIEW_EXTERNAL/u.test(task)) {
+    throw new Error('R4_GIT_SUGGESTION_UNAVAILABLE');
+  }
+  return 'Desktop staged proposal';
+}
 // Main-only, fixed fixtures. No renderer hook, arbitrary code or paid provider is accepted.
-export function desktopTestProvider(scenario:DesktopTestScenario):typeof createR3Provider {
+export function desktopTestProvider(scenario:Exclude<DesktopTestScenario, 'git-commit-message'>):typeof createR3Provider {
   return async options=>{
     if(options.mode!=='demo')throw new Error('R3_INPUT_INVALID');const descriptor=r3ModelDescriptor('demo');
     if(scenario==='question')return {model:{descriptor,async *stream(request){

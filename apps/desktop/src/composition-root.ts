@@ -7,7 +7,7 @@ import { runRepoMapWorker } from '@codryn/infrastructure';
 import { TypeScriptQueryClient } from '@codryn/infrastructure';
 import { ElectronSecretProtector } from './secrets/electron-secret-protector.js';
 import { resolveNodeRuntime } from './runtime/node-runtime.js';
-import { desktopTestProvider } from './testing/desktop-test-provider.js';
+import { desktopTestCommitSuggestion, desktopTestProvider } from './testing/desktop-test-provider.js';
 import type { DesktopTestScenario } from './testing/desktop-test-provider.js';
 
 export interface ApplicationServices {
@@ -31,10 +31,11 @@ export async function createDesktopApplicationServices(userDataPath:string,testS
     try {
       const run = await createDesktopRuntimeFactory({...resources,userDataPath,nodeExecutable:runtime.executable,typescriptQueries:client,
         ...(app.isPackaged?{typescriptCli:join(process.resourcesPath,'typescript','bin','tsc')}:{}),
-        ...(testScenario?{providerFactory:desktopTestProvider(testScenario)}:{})})(input);
+        ...(testScenario&&testScenario!=='git-commit-message'?{providerFactory:desktopTestProvider(testScenario)}:{})})(input);
       return { ...run, close: () => { void client.close(); run.close(); } };
     } catch (error) { await client.close(); throw error; }
   },commitSuggestion:async(task,mode,projectRoot,secrets,signal)=>{
+    if(testScenario==='git-commit-message'&&mode==='demo')return desktopTestCommitSuggestion(task);
     if(mode!=='openai')throw new Error('R4_GIT_SUGGESTION_UNAVAILABLE');
     const provider=await createR3Provider({mode,projectRoot,secrets,ids:{next:randomUUID}});
     try {
