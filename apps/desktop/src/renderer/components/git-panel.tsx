@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { GitItem, GitSnapshot, R3ResponseFor } from '@codryn/shared';
 import type { R3Client } from '../r3-client.js';
 import { Dialog } from './dialog.js';
@@ -15,6 +15,7 @@ export function GitPanel({ client, projectId, busy, close, onChange }: { client:
   const [files, setFiles] = useState<{ hash: string; paths: string[] } | null>(null);
   const [message, setMessage] = useState(''), [proposal, setProposal] = useState<string | null>(null);
   const [branch, setBranch] = useState(''), [confirm, setConfirm] = useState<'switch'|'commit'|null>(null);
+  const gitReasonId = useId(), switchReasonId = useId();
   const epoch = useRef(0), actionLock = useRef(false), current = useRef<string | null>(null);
   const clearDerived = () => { setPatch(null); setHistory(null); setFiles(null); setProposal(null); setConfirm(null); };
 
@@ -75,11 +76,19 @@ export function GitPanel({ client, projectId, busy, close, onChange }: { client:
     const page = await client.call('git.history', { projectId, snapshotId, cursor });
     if (snapshotId === current.current) setHistory(last => ({ commits: cursor ? [...(last?.commits ?? []), ...page.commits] : page.commits, next: page.next }));
   });
+  let switchReason: string | null = null;
+  if (busy) switchReason = 'Před přepnutím větve dokončete nebo zastavte aktivní běh.';
+  else if (view && !view.canSwitch && !view.reason) {
+    if (view.projectPrefix) switchReason = 'Pro přepnutí větve otevřete kořen repozitáře.';
+    else if (!view.head) switchReason = 'Před přepnutím větve vytvořte první commit.';
+    else switchReason = 'Před přepnutím větve vyřešte necommitnuté změny v repozitáři.';
+  }
+  const switchDescription = switchReason ? switchReasonId : view && !view.canSwitch && view.reason ? gitReasonId : undefined;
 
   return <Dialog title="Lokální Git" close={() => { if (!pending) close(); }}>
     {error && <p role="alert" className="error">{error}</p>}
     {!view && !error && <p role="status">Načítám stav Gitu…</p>}
-    {view?.reason && <p role="status">{view.reason}</p>}
+    {view?.reason && <p id={gitReasonId} role="status">{view.reason}</p>}
     {view?.mode === 'git' && <>
       <p><strong>{view.branch ?? 'Odpojený HEAD'}</strong> · {view.head?.slice(0, 10) ?? 'Bez prvního commitu'}</p>
       {view.upstream && <p className="meta">{view.upstream} · před {view.ahead ?? '—'} · za {view.behind ?? '—'}</p>}
@@ -97,9 +106,11 @@ export function GitPanel({ client, projectId, busy, close, onChange }: { client:
         </ul></section> : null;
       })}
       {patch && <section><h3>Změny {patch.label}</h3><pre>{patch.text || 'Žádný textový rozdíl.'}</pre>{patch.truncated && <p>Výstup je zkrácený.</p>}</section>}
-      {view.branches.length > 1 && <section><h3>Větve</h3><label>Cílová větev<select value={branch} onChange={event => {setBranch(event.target.value);setConfirm(null);}}>
+      {view.branches.length > 1 && <section><h3>Větve</h3><label>Cílová větev<select aria-describedby={switchDescription} value={branch} onChange={event => {setBranch(event.target.value);setConfirm(null);}}>
         <option value="">Vyberte větev</option>{view.branches.filter(name => name !== view.branch).map(name => <option key={name}>{name}</option>)}
-      </select></label><button disabled={busy || pending || !branch || !view.canSwitch} onClick={() => setConfirm('switch')}>Přepnout větev</button></section>}
+      </select></label><button aria-describedby={switchDescription} disabled={busy || pending || !branch || !view.canSwitch} onClick={() => setConfirm('switch')}>Přepnout větev</button>
+        {switchReason && <p id={switchReasonId} role="status">{switchReason}</p>}
+      </section>}
       <section><h3>Commit</h3>
         <label>Zpráva commitu<textarea value={message} maxLength={4096} onChange={event => {setMessage(event.target.value);setConfirm(null);}} /></label>
         {proposal && <p className="meta">Upravitelný návrh ze souborů připravených v indexu.</p>}

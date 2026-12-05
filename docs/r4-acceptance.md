@@ -26,6 +26,8 @@ Následná oprava doplnila unstage staged přejmenování obou cest v dočasném
 
 Nově sestavený a ověřený balíček prošel R3 packaged 8/8 (`.r3-artifacts/packaged-Xl87OG/r3-report.json`) a samostatnými desktopovými scénáři Git, otázky, reference a mapa 4/4. Jeho zdroj má SHA-256 `679aee9c89f7fff4d94dfae827efa07e43ef1b80e178f53acd7bb4bf3a02c9d6`, ASAR `5959c6b5ddfab8d812b3ca66324783720d0edc54b99c8fee5ab4fa375eceb29b` a EXE `e09f8fd0c9d57fdbfea4ab64496225ff0f533f276536e588fbe8fb952093a0cd`. Identita byla ověřena před desktopovými kontrolami i po nich.
 
+Git panel nyní vysvětluje, proč nelze přepnout větev; důvod je viditelný a propojený s volbou větve i tlačítkem. Komponentový test pokrývá necommitnuté změny, aktivní běh, podadresář, chybějící první commit a důvod backendu. Úplná sada po úpravě prošla 830 testů, 4 byly přeskočeny; desktopový Git průchod prošel 1/1. Ověřený nový balíček má zdroj `5330a545c8b60dfdbab865d198500e476fb48e00fb62ac0442fff51d0e751e2f`, ASAR `7f3635fad28f6aa929e02d0ada53b29d3282bb4b7dc922d90fe93934a48c03ce` a EXE `cd14fd362f07318494d16dce87e0f0bf57fa02e1d2340de1b94fcdae94c774a7`.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)

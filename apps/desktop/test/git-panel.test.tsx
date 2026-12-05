@@ -6,6 +6,42 @@ import { GitPanel } from '../src/renderer/components/git-panel.js';
 import { R3Client } from '../src/renderer/r3-client.js';
 
 afterEach(cleanup);
+const unstagedFile = { path: 'src.ts', side: 'unstaged', status: 'M', actionable: true } satisfies GitSnapshot['items'][number];
+it.each([
+  { reason: 'Před přepnutím větve vyřešte necommitnuté změny v repozitáři.', status: { items: [unstagedFile] } },
+  { reason: 'Před přepnutím větve dokončete nebo zastavte aktivní běh.', busy: true, status: { canSwitch: true } },
+  { reason: 'Pro přepnutí větve otevřete kořen repozitáře.', status: { projectPrefix: 'nested' } },
+  { reason: 'Před přepnutím větve vytvořte první commit.', status: { head: null, branch: 'new' } },
+  { reason: 'Vyřešte konflikty v Gitu.', status: { reason: 'Vyřešte konflikty v Gitu.' } }
+])('explains why switching branches is blocked: $reason', async ({ busy = false, status, reason }) => {
+  const projectId = '11111111-1111-4111-8111-111111111111';
+  const ready: GitSnapshot = { mode: 'git', snapshotId: 'a'.repeat(64), projectPrefix: '', head: 'b'.repeat(40),
+    branch: 'main', upstream: null, ahead: null, behind: null, branches: ['main', 'other'],
+    items: [],
+    limited: false, reason: null, canCommit: false, canSwitch: false, ...status };
+  const client = new R3Client({ invoke: vi.fn(), onUpdate: () => () => undefined });
+  const call = vi.spyOn(client, 'call').mockResolvedValue(ready);
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value: vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', ''); }) },
+    close: { configurable: true, value: vi.fn() }
+  });
+  const mounted = render(<GitPanel client={client} projectId={projectId} busy={busy} close={vi.fn()} onChange={vi.fn()} />);
+  try {
+    const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Cílová větev', description: reason });
+    expect(select.disabled).toBe(false);
+    fireEvent.change(select, { target: { value: 'other' } });
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Přepnout větev', description: reason });
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(reason)).toBeDefined();
+    fireEvent.click(button);
+    expect(call.mock.calls.map(([operation]) => operation)).toEqual(['git.status']);
+  } finally {
+    mounted.unmount();
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+  }
+});
+
 it('renders local upstream divergence and Git statuses and opens each diff from the current snapshot', async () => {
   const snapshotId = 'a'.repeat(64), projectId = '11111111-1111-4111-8111-111111111111';
   const ready: GitSnapshot = { mode:'git',snapshotId,projectPrefix:'',head:'b'.repeat(40),branch:'main',upstream:'tracking',ahead:2,behind:1,
