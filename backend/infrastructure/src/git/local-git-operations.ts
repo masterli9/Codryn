@@ -126,8 +126,14 @@ export class LocalGitOperations {
         if (hash && hash !== 'missing') budget -= size;
         hashes.push([entry.path, hash]);
       }
-      const actionable = nativeMutation && !!branchName && !entry.old && !conflict(entry.xy);
-      const add = (side: GitSide, status: string) => items.push({ side, path, status, actionable, ...(old ? { originalPath: old } : {}) });
+      const stagedRename = !!old && !!head && /^R[ MD]$/u.test(entry.xy);
+      const add = (side: GitSide, status: string) => {
+        const paired = status === 'R' || status === 'C';
+        const actionable = nativeMutation && !!branchName && side !== 'conflict' &&
+          (entry.old === undefined ? !paired : stagedRename &&
+            ((side === 'staged' && status === 'R') || (side === 'unstaged' && (status === 'M' || status === 'D'))));
+        items.push({ side, path, status, actionable, ...(paired && old ? { originalPath: old } : {}) });
+      };
       if (conflict(entry.xy)) add('conflict', 'U');
       else if (entry.xy === '??') add('untracked', '?');
       else {
@@ -145,7 +151,7 @@ export class LocalGitOperations {
     }
     const [endIndex, endHead, endRef] = await readIdentity(), policyRevision = policy.revision;
     if (indexHash !== endIndex || headRaw !== endHead || headRef !== endRef || await policy.refresh() !== policyRevision) throw safeError('R3_STALE_VIEW');
-    const identity = digest(JSON.stringify([root, prefix, indexHash, head, headRef, raw, hashes, policyRevision, branchesRaw, upstream, ahead, behind, stateMarkers]));
+    const identity = digest(JSON.stringify([root, prefix, gitDir, commonDir, index, indexHash, head, headRef, raw, hashes, policyRevision, branchesRaw, upstream, ahead, behind, stateMarkers]));
     const hasConflict = entries.some(entry => conflict(entry.xy));
     const reason = limited ? 'Stav překročil bezpečný limit.' : !nativeMutation ? 'Git spravuje rozepsanou operaci nebo externí filtry.' :
       !branchName ? 'HEAD není na podporované lokální větvi.' : hasConflict ? 'Vyřešte konflikty v Gitu.' : outsideStaged ? 'Index obsahuje cesty mimo bezpečný rozsah projektu.' : null;
@@ -286,19 +292,47 @@ export class LocalGitOperations {
   async stage(snapshotId: string, path: string, operation: 'stage' | 'unstage', signal: AbortSignal) {
     await this.withIndex(snapshotId, signal, async (state, index, publish) => {
       const allowedSides: GitSide[] = operation === 'stage' ? ['unstaged', 'untracked'] : ['staged'];
-      if (!state.view.items.some(item => item.path === path && item.actionable && allowedSides.includes(item.side))) throw safeError('R4_GIT_UNSAFE');
-      const full = state.view.projectPrefix ? `${state.view.projectPrefix}/${path}` : path;
-      const filename = join(state.root, full);
-      const details = await lstat(filename).catch((error: unknown) => {
-        if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') return null;
-        throw safeError('R4_GIT_UNSAFE');
-      });
-      if (details && (!details.isFile() || details.isSymbolicLink() || await realpath(filename) !== filename)) throw safeError('R4_GIT_UNSAFE');
-      const args = operation === 'stage' ? ['add', '-A', '--', full] : state.view.head ? ['restore', '--staged', '--source=HEAD', '--', full] : ['rm', '--cached', '--', full];
+      const item = state.view.items.find(item => item.path === path && item.actionable && allowedSides.includes(item.side));
+      if (!item) throw safeError('R4_GIT_UNSAFE');
+      const rootPath = (value: string) => state.view.projectPrefix ? `${state.view.projectPrefix}/${value}` : value;
+      const paths = [rootPath(path)];
+      const head = state.view.head;
+      if (item.originalPath) {
+        if (operation !== 'unstage' || item.status !== 'R' || !head) throw safeError('R4_GIT_UNSAFE');
+        paths.push(rootPath(item.originalPath));
+        await this.requireExactRenamePaths(state, index, head, paths, signal);
+      }
+      for (const full of paths) {
+        const filename = join(state.root, full);
+        const details = await lstat(filename).catch((error: unknown) => {
+          if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') return null;
+          throw safeError('R4_GIT_UNSAFE');
+        });
+        if (details && (!details.isFile() || details.isSymbolicLink() || await realpath(filename) !== filename)) throw safeError('R4_GIT_UNSAFE');
+      }
+      const args = operation === 'stage' ? ['add', '-A', '--', ...paths] : head ? ['restore', '--staged', `--source=${head}`, '--', ...paths] : ['rm', '--cached', '--', ...paths];
       await this.command(state, args, signal, { index });
       await publish();
     });
     return this.read(signal);
+  }
+
+  private async requireExactRenamePaths(state: Snapshot, index: string, head: string, paths: readonly string[], signal: AbortSignal) {
+    // Literal pathspecs still match a directory's descendants. Probe each
+    // ancestor too, since restoring a file can collide with an indexed parent.
+    const pathspecs = new Set(paths);
+    for (const path of paths) {
+      for (let slash = path.lastIndexOf('/'); slash > 0; slash = path.lastIndexOf('/', slash - 1)) {
+        pathspecs.add(path.slice(0, slash));
+      }
+    }
+    const [indexed, tracked] = await Promise.all([
+      this.command(state, ['ls-files', '-z', '--', ...pathspecs], signal, { index }),
+      this.command(state, ['ls-tree', '-r', '--name-only', '-z', '--full-tree', head, '--', ...pathspecs], signal)
+    ]);
+    for (const entry of (indexed + tracked).split('\0').filter(Boolean)) {
+      if (paths.some(path => entry.startsWith(`${path}/`) || path.startsWith(`${entry}/`))) throw safeError('R4_GIT_UNSAFE');
+    }
   }
 
   async commit(snapshotId: string, message: string, signal: AbortSignal) {

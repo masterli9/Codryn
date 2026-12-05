@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { gitFixtureEnvironment } from '@codryn/test-support';
+import * as localGitCommand from '../src/git/local-git-command.js';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 
@@ -132,6 +133,129 @@ it('stages and unstages the exact file, commits only the reviewed tree and safel
   expect(view.branch).toBe('other');
   expect(await readFile(f.path, 'utf8')).toContain('value = 1');
 });
+
+it('unstages both paths of a staged rename and preserves unrelated staged and working files', async () => {
+  const f = await fixture(), local = new LocalGitOperations(join(f.root, 'project'));
+  const renamed = join(f.root, 'project', 'renamed.ts');
+  f.git('mv', 'project/file.ts', 'project/renamed.ts');
+  await writeFile(join(f.root, 'outside.txt'), 'staged separately\n');
+  f.git('add', 'outside.txt');
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  expect(view.items).toMatchObject([{ path: 'renamed.ts', originalPath: 'file.ts', side: 'staged', actionable: true }]);
+
+  await local.stage(view.snapshotId, 'renamed.ts', 'unstage', f.signal);
+  expect(f.git('diff', '--cached', '--name-only', '-z')).toBe('outside.txt\0');
+  expect(f.git('show', ':outside.txt').trim()).toBe('staged separately');
+  expect(f.git('show', ':project/file.ts').trim()).toBe('export const value = 1;');
+  expect(await readFile(renamed, 'utf8')).toBe('export const value = 1;\n');
+  await expect(readFile(f.path)).rejects.toMatchObject({ code: 'ENOENT' });
+}, 30_000);
+
+it('stages an unstaged edit on the rename destination without staging the recreated source', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  const path = 'project/renamed.ts';
+  f.git('mv', 'project/file.ts', path);
+  await writeFile(join(f.root, path), 'export const value = 20;\n');
+  await writeFile(f.path, 'recreated source\n');
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  expect(view.items).toEqual(expect.arrayContaining([
+    expect.objectContaining({ path, side: 'staged', status: 'R', actionable: true }),
+    expect.objectContaining({ path, side: 'unstaged', status: 'M', actionable: true })
+  ]));
+
+  await local.stage(view.snapshotId, path, 'stage', f.signal);
+  expect(f.git('ls-files', '-z', '--', 'project/file.ts', path)).toBe(`${path}\0`);
+  expect(f.git('show', `:${path}`).trim()).toBe('export const value = 20;');
+  expect(await readFile(f.path, 'utf8')).toBe('recreated source\n');
+}, 30_000);
+
+it('refuses rename unstage for a stale snapshot or a rename crossing the opened project', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  const path = 'project/renamed.ts';
+  const indexPath = join(f.root, '.git', 'index');
+  f.git('mv', 'outside.txt', path);
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  await writeFile(join(f.root, path), 'changed since review\n');
+  const index = await readFile(indexPath);
+  await expect(local.stage(view.snapshotId, path, 'unstage', f.signal)).rejects.toThrow('R3_STALE_VIEW');
+  expect(await readFile(indexPath)).toEqual(index);
+
+  const nested = new LocalGitOperations(join(f.root, 'project'));
+  const current = await nested.read(f.signal);
+  if (!current.snapshotId) throw new Error('Missing snapshot.');
+  expect(current.items).toEqual([]);
+  await expect(nested.stage(current.snapshotId, 'renamed.ts', 'unstage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+  expect(await readFile(indexPath)).toEqual(index);
+  expect(await readFile(join(f.root, path), 'utf8')).toBe('changed since review\n');
+}, 30_000);
+
+it('keeps both sides read-only when only the unstaged side is a rename', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  const source = 'project/new.ts';
+  const target = 'project/renamed.ts';
+  await writeFile(join(f.root, source), 'new staged source\n');
+  f.git('add', source);
+  await unlink(join(f.root, source));
+  await writeFile(join(f.root, target), 'new staged source\n');
+  f.git('add', '-N', target);
+  // Replace only status output so the combined XY record is independent of the installed Git version.
+  const runLocalGit = localGitCommand.runLocalGit;
+  const command = vi.spyOn(localGitCommand, 'runLocalGit').mockImplementation((exe, cwd, args, signal, options) =>
+    args[0] === 'status' ? Promise.resolve(`AR ${target}\0${source}\0`) : runLocalGit(exe, cwd, args, signal, options));
+  try {
+    const view = await local.read(f.signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    expect(view.items).toMatchObject([
+      { path: target, side: 'staged', status: 'A', actionable: false },
+      { path: target, originalPath: source, side: 'unstaged', status: 'R', actionable: false }
+    ]);
+    const indexPath = join(f.root, '.git', 'index');
+    const index = await readFile(indexPath);
+    await expect(local.stage(view.snapshotId, target, 'unstage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+    await expect(local.stage(view.snapshotId, target, 'stage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+    expect(await readFile(indexPath)).toEqual(index);
+  } finally {
+    command.mockRestore();
+  }
+}, 30_000);
+
+it('refuses to unstage a rename whose original path is ignored by Codryn', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  const target = 'project/renamed.ts';
+  f.git('mv', 'project/file.ts', target);
+  await writeFile(join(f.root, '.codrynignore'), 'project/file.ts\n');
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  expect(view.items.some(item => item.path === target)).toBe(false);
+  const indexPath = join(f.root, '.git', 'index');
+  const index = await readFile(indexPath);
+  await expect(local.stage(view.snapshotId, target, 'unstage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+  expect(await readFile(indexPath)).toEqual(index);
+}, 30_000);
+
+it('preserves a separately staged descendant of the original path when refusing rename unstage', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  const path = 'project/renamed.ts';
+  const indexPath = join(f.root, '.git', 'index');
+  f.git('mv', 'project/file.ts', path);
+  await mkdir(f.path);
+  const child = join(f.path, 'child.ts');
+  await writeFile(child, 'staged descendant\n');
+  f.git('add', 'project/file.ts/child.ts');
+  await unlink(child);
+  await rmdir(f.path);
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  expect(view.items).toContainEqual(expect.objectContaining({ path, side: 'staged', status: 'R' }));
+  const index = await readFile(indexPath);
+
+  await expect(local.stage(view.snapshotId, path, 'unstage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+  expect(await readFile(indexPath)).toEqual(index);
+  expect(f.git('show', ':project/file.ts/child.ts').trim()).toBe('staged descendant');
+}, 30_000);
 
 it('rejects stage and unstage when the reviewed Git snapshot is stale', async () => {
   const f = await fixture(), local = new LocalGitOperations(f.root);
