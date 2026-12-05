@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
+import { gitFixtureEnvironment } from '@codryn/test-support';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 
@@ -14,7 +15,7 @@ async function fixture() {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r4-git-')));
   roots.push(root);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, windowsHide: true, timeout: 5000,
-    env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' }, encoding: 'utf8' });
+    env: gitFixtureEnvironment(), encoding: 'utf8' });
   git('init', '-b', 'main');
   git('config', 'user.name', 'Codryn Test'); git('config', 'user.email', 'test@example.invalid');
   await mkdir(join(root, 'project'));
@@ -42,6 +43,31 @@ it('exposes staged and unstaged sides for a nested project and refuses outside s
   expect(f.git('log', '-1', '--format=%s').trim()).toBe('initial');
 });
 
+it('reports divergence from a configured local upstream without changing Git state', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  expect(await local.read(f.signal)).toMatchObject({
+    mode: 'git', branch: 'main', upstream: null, ahead: null, behind: null, items: []
+  });
+
+  f.git('checkout', '-b', 'tracking');
+  f.git('commit', '--allow-empty', '-m', 'Upstream change');
+  f.git('checkout', 'main');
+  f.git('commit', '--allow-empty', '-m', 'First local change');
+  f.git('commit', '--allow-empty', '-m', 'Second local change');
+  f.git('branch', '--set-upstream-to=tracking', 'main');
+  const head = f.git('rev-parse', 'HEAD').trim();
+  const trackingHead = f.git('rev-parse', 'tracking').trim();
+  const indexPath = join(f.root, '.git', 'index');
+  const indexBefore = await readFile(indexPath);
+
+  expect(await local.read(f.signal)).toMatchObject({
+    mode: 'git', branch: 'main', upstream: 'tracking', head, ahead: 2, behind: 1, items: []
+  });
+  expect(await readFile(indexPath)).toEqual(indexBefore);
+  expect(f.git('rev-parse', 'HEAD').trim()).toBe(head);
+  expect(f.git('rev-parse', 'tracking').trim()).toBe(trackingHead);
+}, 30_000);
+
 it('shows every required Git status and opens diffs from the current index and worktree', async () => {
   const f = await fixture(), local = new LocalGitOperations(f.root);
   await writeFile(join(f.root, 'changed.ts'), 'export const staged = 1;\n');
@@ -63,6 +89,7 @@ it('shows every required Git status and opens diffs from the current index and w
   await writeFile(join(f.root, 'changed.ts'), 'export const unstaged = 3;\n');
   await unlink(join(f.root, 'deleted.ts'));
   await writeFile(join(f.root, 'new.ts'), 'export const fresh = true;\n');
+  f.git('mv', 'project/file.ts', 'project/renamed.ts');
 
   const view = await local.read(f.signal);
   expect(view.items).toEqual(expect.arrayContaining([
@@ -70,7 +97,8 @@ it('shows every required Git status and opens diffs from the current index and w
     expect.objectContaining({ path: 'changed.ts', side: 'unstaged', status: 'M' }),
     expect.objectContaining({ path: 'deleted.ts', side: 'unstaged', status: 'D' }),
     expect.objectContaining({ path: 'new.ts', side: 'untracked', status: '?' }),
-    expect.objectContaining({ path: 'conflict.ts', side: 'conflict', status: 'U' })
+    expect.objectContaining({ path: 'conflict.ts', side: 'conflict', status: 'U' }),
+    expect.objectContaining({ path: 'project/renamed.ts', originalPath: 'project/file.ts', side: 'staged', status: 'R' })
   ]));
   if (!view.snapshotId) throw new Error('Missing snapshot.');
   expect((await local.diff(view.snapshotId, 'changed.ts', 'staged', f.signal)).text).toContain('+export const staged = 2;');
@@ -78,7 +106,10 @@ it('shows every required Git status and opens diffs from the current index and w
   expect((await local.diff(view.snapshotId, 'deleted.ts', 'unstaged', f.signal)).text).toContain('-remove me');
   expect((await local.diff(view.snapshotId, 'new.ts', 'untracked', f.signal)).text).toContain('+export const fresh = true;');
   expect((await local.diff(view.snapshotId, 'conflict.ts', 'conflict', f.signal)).text).toContain('diff --cc conflict.ts');
-});
+  const renameDiff = await local.diff(view.snapshotId, 'project/renamed.ts', 'staged', f.signal);
+  expect(renameDiff.text).toContain('--- a/project/file.ts');
+  expect(renameDiff.text).toContain('+++ b/project/renamed.ts');
+}, 30_000);
 
 it('stages and unstages the exact file, commits only the reviewed tree and safely switches a clean branch', async () => {
   const f = await fixture(), local = new LocalGitOperations(f.root);
@@ -101,6 +132,35 @@ it('stages and unstages the exact file, commits only the reviewed tree and safel
   expect(view.branch).toBe('other');
   expect(await readFile(f.path, 'utf8')).toContain('value = 1');
 });
+
+it('rejects stage and unstage when the reviewed Git snapshot is stale', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  const path = 'project/file.ts';
+  const indexPath = join(f.root, '.git', 'index');
+  await writeFile(f.path, 'export const value = 2;\n');
+  const beforeStage = await local.read(f.signal);
+  if (!beforeStage.snapshotId) throw new Error('Missing snapshot.');
+  expect(beforeStage.items).toMatchObject([{ path, side: 'unstaged', actionable: true }]);
+
+  await writeFile(f.path, 'export const value = 30;\n');
+  const unstagedIndex = await readFile(indexPath);
+  await expect(local.stage(beforeStage.snapshotId, path, 'stage', f.signal)).rejects.toThrow('R3_STALE_VIEW');
+  expect(await readFile(indexPath)).toEqual(unstagedIndex);
+  expect(await readFile(f.path, 'utf8')).toBe('export const value = 30;\n');
+
+  f.git('add', path);
+  const beforeUnstage = await local.read(f.signal);
+  if (!beforeUnstage.snapshotId) throw new Error('Missing snapshot.');
+  expect(beforeUnstage.items).toMatchObject([{ path, side: 'staged', actionable: true }]);
+
+  await writeFile(f.path, 'export const value = 400;\n');
+  f.git('add', path);
+  const updatedIndex = await readFile(indexPath);
+  await expect(local.stage(beforeUnstage.snapshotId, path, 'unstage', f.signal)).rejects.toThrow('R3_STALE_VIEW');
+  expect(await readFile(indexPath)).toEqual(updatedIndex);
+  expect(f.git('show', `:${path}`).trim()).toBe('export const value = 400;');
+  expect(await readFile(f.path, 'utf8')).toBe('export const value = 400;\n');
+}, 30_000);
 
 it('sends only staged changes to a fake provider, rejects an old confirmation, and commits the edited message', async () => {
   const f = await fixture();

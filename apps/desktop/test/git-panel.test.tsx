@@ -6,11 +6,12 @@ import { GitPanel } from '../src/renderer/components/git-panel.js';
 import { R3Client } from '../src/renderer/r3-client.js';
 
 afterEach(cleanup);
-it('renders all five required Git statuses and opens each item diff from the current snapshot', async () => {
+it('renders local upstream divergence and Git statuses and opens each diff from the current snapshot', async () => {
   const snapshotId = 'a'.repeat(64), projectId = '11111111-1111-4111-8111-111111111111';
-  const ready: GitSnapshot = { mode:'git',snapshotId,projectPrefix:'',head:'b'.repeat(40),branch:'main',upstream:null,ahead:null,behind:null,
+  const ready: GitSnapshot = { mode:'git',snapshotId,projectPrefix:'',head:'b'.repeat(40),branch:'main',upstream:'tracking',ahead:2,behind:1,
     branches:['main'],items:[
       {path:'changed.ts',side:'staged',status:'M',actionable:false},
+      {path:'renamed.ts',originalPath:'original.ts',side:'staged',status:'R',actionable:false},
       {path:'changed.ts',side:'unstaged',status:'M',actionable:false},
       {path:'deleted.ts',side:'unstaged',status:'D',actionable:false},
       {path:'new.ts',side:'untracked',status:'?',actionable:false},
@@ -28,8 +29,12 @@ it('renders all five required Git statuses and opens each item diff from the cur
   });
   const mounted = render(<GitPanel client={client} projectId={projectId} busy={false} close={vi.fn()} onChange={vi.fn()} />);
   try {
+    await screen.findByText('tracking · před 2 · za 1');
+    expect(screen.getByText('main', { selector:'strong' })).toBeDefined();
+    expect(screen.getByText(`· ${'b'.repeat(10)}`)).toBeDefined();
     const items = [
       { section:'Připravené', label:'M · changed.ts', path:'changed.ts', side:'staged' },
+      { section:'Připravené', label:'R · original.ts → renamed.ts', path:'renamed.ts', side:'staged' },
       { section:'Nepřipravené', label:'M · changed.ts', path:'changed.ts', side:'unstaged' },
       { section:'Nepřipravené', label:'D · deleted.ts', path:'deleted.ts', side:'unstaged' },
       { section:'Nové', label:'? · new.ts', path:'new.ts', side:'untracked' },
