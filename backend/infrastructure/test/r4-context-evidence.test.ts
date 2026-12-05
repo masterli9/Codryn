@@ -9,7 +9,10 @@ import { createR2Project } from '@codryn/test-support';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { createDesktopRuntimeFactory } from '../src/model/r3-runtime-factory.js';
 import { scanRepoMap } from '../src/context/repo-map-scan.js';
+import { RepoMapStore } from '../src/context/repo-map-store.js';
+import { ContextPathPolicy } from '../src/filesystem/context-path-policy.js';
 import { ProjectFilesystem } from '../src/filesystem/project-filesystem.js';
+import { executeTypeScriptQuery } from '../src/typescript/typescript-query-engine.js';
 
 const secret = 'SYNTHETIC_R4_CONTEXT_CANARY';
 const visible = 'R4_VISIBLE_EXCERPT';
@@ -99,6 +102,87 @@ it('opens the desktop project during a held scan and audits an explicit excerpt 
     console.log(JSON.stringify({ profile: 'R4 held-worker desktop backend', openMs, executionMs, indexStateAtOpen: 'indexing', modelCalls: requests.length }));
   } finally { release(); await host.shutdown(AbortSignal.timeout(10_000)); host.close(); await fixture.close(); }
 }, 45_000);
+
+it('applies the same exclusions to crawl, search, TypeScript, map and audited desktop context', async () => {
+  const fixture = await createR2Project('non-git');
+  const signal = AbortSignal.timeout(45_000);
+  const allowed = 'src/Visible.ts', hidden = 'src/Hidden.ts', sibling = 'src/Sibling.ts', built = 'build/Generated.ts';
+  const needle = 'R4_POLICY_SEARCH_MARKER';
+  const requests: ModelRequest[] = [];
+  const model: ModelAdapter = { descriptor: r3ModelDescriptor('demo'), async *stream(request) {
+    requests.push(request);
+    yield { type: 'text_delta', text: 'Hotovo.' };
+    yield { type: 'completed' };
+  } };
+  const host = await createR3Infrastructure({
+    userDataPath: fixture.userData,
+    runtimeFactory: resources => createDesktopRuntimeFactory({ ...resources, userDataPath: fixture.userData, nodeExecutable: process.execPath, providerFactory: async () => ({ model, dispose() {} }) }),
+    repoMapWorker: request => scanRepoMap(request, request.signal, request.report)
+  });
+  try {
+    await mkdir(join(fixture.root, 'src'));
+    await mkdir(join(fixture.root, 'build'));
+    for (const [path, name] of [[allowed, 'Visible'], [hidden, 'Hidden'], [sibling, 'Sibling'], [built, 'Generated']] as const) {
+      await writeFile(join(fixture.root, path), `export const ${name} = '${needle}';\n`);
+    }
+    const ignoreFile = join(fixture.root, '.codrynignore');
+    await writeFile(ignoreFile, `${hidden}\n${sibling}\n`);
+    const project = await host.projects.open(fixture.root, signal);
+    const root = await host.projects.root(project.id);
+    const chat = await host.chats.create(project.id, 'R4 shared ignore policy');
+    const filesystem = new ProjectFilesystem(root);
+    const observer = await host.resources.observer(project.id);
+    const map = host.resources.repoMap;
+    const mapStore = new RepoMapStore(host.resources.database);
+    const assertPaths = (paths: readonly string[], visiblePath: string, excludedPaths: readonly string[]) => {
+      expect(paths).toContain(visiblePath);
+      for (const path of excludedPaths) expect(paths).not.toContain(path);
+    };
+    const checkPolicy = async (visiblePath: string, symbol: string, excludedPaths: readonly string[]) => {
+      const { observedPaths } = await observer.inspect(signal);
+      if (!observedPaths) throw new Error('The workspace observer returned no path inventory.');
+      assertPaths(observedPaths, visiblePath, excludedPaths);
+      assertPaths((await filesystem.searchText({ query: needle }, signal)).matches.map(item => item.path), visiblePath, excludedPaths);
+      const policy = await ContextPathPolicy.fromProjectRoot(root);
+      const exportsOf = (path: string) => executeTypeScriptQuery({ kind: 'exports', path, maxResults: 20 }, { root, policy, expectedRevision: 1, signal });
+      expect(await exportsOf(visiblePath)).toMatchObject({ items: [{ name: symbol }] });
+      for (const path of excludedPaths) expect(await exportsOf(path)).toMatchObject({ status: 'unsupported', items: [] });
+      assertPaths(mapStore.current(project.id)?.items.map(item => item.path) ?? [], visiblePath, excludedPaths);
+
+      const references = (await host.referenceSearch(project.id, chat.id, { query: 'src' }, signal)).items;
+      const directory = references.find(item => item.path === 'src' && item.kind === 'directory');
+      expect(directory).toBeDefined();
+      if (!directory) throw new Error('Missing fixture directory reference.');
+      const result = await host.manager.submit({ requestId: randomUUID(), chatId: chat.id, mode: 'demo', maxSteps: 3, task: `Najdi ${symbol}.`, references: [directory] });
+      expect((await host.manager.wait(result.jobId)).result?.status).toBe('completed');
+      const context = JSON.stringify(requests.at(-1)?.context);
+      expect(context).toContain(visiblePath);
+      for (const path of excludedPaths) expect(context).not.toContain(path);
+      const audit = (await host.inspectRun(chat.id, result.requestId, signal)).contextAudit;
+      expect(audit?.sources).toContainEqual(expect.objectContaining({ source: 'project_reference', used: 1 }));
+    };
+
+    await map.drain(signal);
+    expect(map.status(project.id)).toMatchObject({ mode: 'quick', state: 'ready' });
+    await checkPolicy(allowed, 'Visible', [hidden, sibling, built]);
+
+    await writeFile(ignoreFile, `${allowed}\n${sibling}\n`);
+    expect(await map.deepen(project.id, 'Visible', [], signal)).toMatchObject({ items: [], omitted: [{ path: null, reason: 'policy_changed' }] });
+    await map.drain(signal);
+    expect(await map.init(project.id, signal).done).toMatchObject({ mode: 'deep', state: 'ready' });
+    await checkPolicy(hidden, 'Hidden', [allowed, sibling, built]);
+
+    const requestId = randomUUID();
+    const permit = await host.referencePermit(project.id, chat.id, requestId, { path: allowed, kind: 'ignored' }, signal);
+    await expect(host.manager.submit({ requestId, chatId: chat.id, mode: 'demo', maxSteps: 3, task: 'Přečti referenci.', references: [{ ...permit, path: sibling }] }))
+      .rejects.toMatchObject({ code: 'R1_CONTEXT_REFERENCE_INVALID', message: `${sibling}: Cestu vylučuje pravidlo .codrynignore.` });
+    const submitted = await host.manager.submit({ requestId, chatId: chat.id, mode: 'demo', maxSteps: 3, task: 'Přečti referenci.', references: [permit] });
+    expect((await host.manager.wait(submitted.jobId)).result?.status).toBe('completed');
+    expect(requests.at(-1)?.context).toContainEqual(expect.objectContaining({ path: allowed, reason: 'loaded_excerpt', content: expect.stringContaining(needle) }));
+    await expect(host.manager.submit({ requestId: randomUUID(), chatId: chat.id, mode: 'demo', maxSteps: 3, task: 'Přečti referenci.', references: [permit] })).rejects.toMatchObject({ code: 'R1_CONTEXT_REFERENCE_INVALID' });
+    expect(requests).toHaveLength(3);
+  } finally { await host.shutdown(AbortSignal.timeout(10_000)); host.close(); await fixture.close(); }
+}, 60_000);
 
 it('compares map and baseline for the fixed lookup cases with a deterministic fake model', async () => {
   const fixture = await createR2Project('non-git');
