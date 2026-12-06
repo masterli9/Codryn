@@ -36,6 +36,8 @@ Cílená sada historie, panelu a kontraktů prošla 29/29 před doplněním omez
 
 Po dokončení úprav historie prošla úplná sada 835 testů, čtyři byly přeskočeny; ze 136 souborů prošlo 133 a tři byly přeskočeny. Dřívější úplný běh se při přerušení relace nedochoval, proto nebyl započítán.
 
+Samostatný komponentový test následně ověřil automatické obnovení Git panelu po externí změně: staré potvrzení zmizí a nové používá nový snapshot. Test používá řízené hodiny a náhradu IPC; prošel 1/1, ostatní případy byly odfiltrovány. Backendové odmítnutí zastaralého indexu je doloženo samostatným desktopovým Git průchodem. Úplná sada po doplnění tohoto samotného testu znovu neběžela.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)

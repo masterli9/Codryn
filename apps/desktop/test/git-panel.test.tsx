@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GitSnapshot } from '@codryn/shared';
 import { GitPanel } from '../src/renderer/components/git-panel.js';
@@ -7,6 +7,49 @@ import { R3Client } from '../src/renderer/r3-client.js';
 
 afterEach(cleanup);
 const unstagedFile = { path: 'src.ts', side: 'unstaged', status: 'M', actionable: true } satisfies GitSnapshot['items'][number];
+
+it('refreshes an externally changed Git snapshot and requires fresh confirmation', async () => {
+  const projectId = '11111111-1111-4111-8111-111111111111';
+  const initial: GitSnapshot = { mode: 'git', snapshotId: 'a'.repeat(64), projectPrefix: '', head: 'b'.repeat(40),
+    branch: 'main', upstream: null, ahead: null, behind: null, branches: ['main'],
+    items: [{ ...unstagedFile, side: 'staged' }], limited: false, reason: null, canCommit: true, canSwitch: false };
+  const updated: GitSnapshot = { ...initial, snapshotId: 'c'.repeat(64), head: 'd'.repeat(40),
+    items: [{ ...unstagedFile, path: 'external.ts', side: 'staged' }] };
+  const client = new R3Client({ invoke: vi.fn(), onUpdate: () => () => undefined });
+  const call = vi.spyOn(client, 'call').mockResolvedValueOnce(initial).mockResolvedValue(updated);
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value: vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', ''); }) },
+    close: { configurable: true, value: vi.fn() }
+  });
+  vi.useFakeTimers();
+  const mounted = render(<GitPanel client={client} projectId={projectId} busy={false} close={vi.fn()} onChange={vi.fn()} />);
+  try {
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'M · src.ts' })).toBeDefined();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Zpráva commitu' }), { target: { value: 'Zpráva' } });
+    const createCommit = () => fireEvent.click(screen.getByRole('button', { name: 'Vytvořit commit' }));
+    createCommit();
+    expect(screen.getByRole('button', { name: 'Potvrdit commit' })).toBeDefined();
+
+    await act(async () => { await vi.advanceTimersToNextTimerAsync(); });
+
+    expect(call.mock.calls).toEqual([['git.status', { projectId }], ['git.status', { projectId }]]);
+    expect(screen.queryByRole('button', { name: 'Potvrdit commit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'M · src.ts' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'M · external.ts' })).toBeDefined();
+    expect(screen.getByText('· dddddddddd')).toBeDefined();
+
+    createCommit();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Potvrdit commit' })); });
+    expect(call).toHaveBeenLastCalledWith('git.commit', { projectId, snapshotId: updated.snapshotId, message: 'Zpráva' });
+  } finally {
+    mounted.unmount();
+    vi.useRealTimers();
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+  }
+});
+
 it.each([
   { reason: 'Před přepnutím větve vyřešte necommitnuté změny v repozitáři.', status: { items: [unstagedFile] } },
   { reason: 'Před přepnutím větve dokončete nebo zastavte aktivní běh.', busy: true, status: { canSwitch: true } },
