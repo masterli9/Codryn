@@ -5,19 +5,20 @@ import { Dialog } from './dialog.js';
 
 const sides = { staged: 'Připravené', unstaged: 'Nepřipravené', untracked: 'Nové', conflict: 'Konflikty' } as const;
 type HistoryPage = R3ResponseFor<'git.history'>;
-type CommitItem = Extract<HistoryPage,{ok:true}>['value']['commits'][number];
+type CommitItem = Extract<HistoryPage,{ok:true}>['value']['commits'][number] & { cursor: number };
+type CommitDetail = Extract<R3ResponseFor<'git.commitFiles'>,{ok:true}>['value'] & { hash: string };
 
 export function GitPanel({ client, projectId, busy, close, onChange }: { client: R3Client; projectId: string; busy: boolean; close(): void; onChange(): void }) {
   const [view, setView] = useState<GitSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null), [pending, setPending] = useState(false);
   const [patch, setPatch] = useState<{ label: string; text: string; truncated: boolean } | null>(null);
   const [history, setHistory] = useState<{ commits: CommitItem[]; next: number | null } | null>(null);
-  const [files, setFiles] = useState<{ hash: string; paths: string[] } | null>(null);
+  const [commitDetail, setCommitDetail] = useState<CommitDetail | null>(null);
   const [message, setMessage] = useState(''), [proposal, setProposal] = useState<string | null>(null);
   const [branch, setBranch] = useState(''), [confirm, setConfirm] = useState<'switch'|'commit'|null>(null);
   const gitReasonId = useId(), switchReasonId = useId();
   const epoch = useRef(0), actionLock = useRef(false), current = useRef<string | null>(null);
-  const clearDerived = () => { setPatch(null); setHistory(null); setFiles(null); setProposal(null); setConfirm(null); };
+  const clearDerived = () => { setPatch(null); setHistory(null); setCommitDetail(null); setProposal(null); setConfirm(null); };
 
   function apply(next: GitSnapshot) {
     if (current.current !== next.snapshotId) clearDerived();
@@ -74,7 +75,10 @@ export function GitPanel({ client, projectId, busy, close, onChange }: { client:
   });
   const showHistory = (cursor: number) => run(async snapshotId => {
     const page = await client.call('git.history', { projectId, snapshotId, cursor });
-    if (snapshotId === current.current) setHistory(last => ({ commits: cursor ? [...(last?.commits ?? []), ...page.commits] : page.commits, next: page.next }));
+    const commits = page.commits.map(item => ({ ...item, cursor }));
+    if (page.snapshotId === current.current) setHistory(last => ({
+      commits: cursor ? [...(last?.commits ?? []), ...commits] : commits, next: page.next
+    }));
   });
   let switchReason: string | null = null;
   if (busy) switchReason = 'Před přepnutím větve dokončete nebo zastavte aktivní běh.';
@@ -133,12 +137,19 @@ export function GitPanel({ client, projectId, busy, close, onChange }: { client:
         {!history ? <button disabled={pending || !view.head} onClick={() => void showHistory(0)}>Načíst historii</button> : <>
           <ul className="git-paths">{history.commits.map(item => <li key={item.hash}><div>
             <button disabled={pending} onClick={() => void run(async snapshotId => {
-              const selected = await client.call('git.commitFiles', { projectId, snapshotId, hash: item.hash });
-              if (selected.snapshotId === current.current) setFiles({ hash: item.hash, paths: selected.paths });
+              const selected = await client.call('git.commitFiles', { projectId, snapshotId, hash: item.hash, cursor: item.cursor });
+              if (selected.snapshotId === current.current) setCommitDetail({ ...selected, hash: item.hash });
             })}>{item.hash.slice(0, 10)} · {item.title}</button>
             <p className="meta">{item.author} · {item.at}{item.refs ? ` · ${item.refs}` : ''}</p>
             {item.parents.length > 0 && <p className="meta">Rodiče {item.parents.map(parent => parent.slice(0, 10)).join(', ')}</p>}
-            {files?.hash === item.hash && <ul>{files.paths.map(path => <li key={path}>{path}</li>)}</ul>}
+            {commitDetail?.hash === item.hash && <>
+              <p className="meta"><code>{item.hash}</code></p>
+              <pre>{commitDetail.message || 'Commit je bez zprávy.'}</pre>
+              {commitDetail.messageTruncated && <p className="meta">Zpráva commitu je zkrácená.</p>}
+              {commitDetail.paths.length ? <ul>{commitDetail.paths.map(path => <li key={path}>{path}</li>)}</ul>
+                : <p className="meta">Žádné změněné soubory k zobrazení.</p>}
+              {commitDetail.truncated && <p className="meta">Seznam souborů je zkrácený.</p>}
+            </>}
           </div></li>)}</ul>
           {history.next !== null && <button disabled={pending} onClick={() => void showHistory(history.next ?? 0)}>Další commity</button>}
         </>}

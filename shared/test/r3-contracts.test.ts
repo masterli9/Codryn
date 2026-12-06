@@ -30,6 +30,18 @@ describe('R3 boundary contracts', () => {
     expect(r3ResponseSchemas['chat.archive'].safeParse({ ok: true, value: { archived: true, key: 'secret' } }).success).toBe(false);
     expect(r3ResponseSchemas['settings.get'].safeParse({ ok: true, value: { key: 'secret' } }).success).toBe(false);
   });
+  it('requires the history cursor and bounds the commit detail message independently of its file list', () => {
+    const snapshotId = 'a'.repeat(64);
+    const request = { operation: 'git.commitFiles', requestId: id, projectId: id, snapshotId, hash: 'b'.repeat(40) };
+    expect(r3IpcRequestSchema.safeParse({ ...request, cursor: 20 }).success).toBe(true);
+    for (const cursor of [undefined, -1, 0.5, 5001]) {
+      expect(r3IpcRequestSchema.safeParse({ ...request, cursor }).success).toBe(false);
+    }
+    const schema = r3ResponseSchemas['git.commitFiles'];
+    const value = { snapshotId, paths: ['src.ts'], truncated: false, message: 'Subject\n\nBody', messageTruncated: true };
+    expect(schema.safeParse({ ok: true, value }).success).toBe(true);
+    expect(schema.safeParse({ ok: true, value: { ...value, message: '🧪'.repeat(4097) } }).success).toBe(false);
+  });
   it('preserves unsupported capabilities and separates phase from desktop state', () => {
     const model = { adapterId: 'demo', modelId: 'demo', capabilities: { streaming: 'supported', toolCalling: 'supported', structuredOutput: 'unsupported', imageInput: 'unknown', usageMetadata: 'unknown', contextLimit: 'unknown', compaction: 'unsupported' } };
     const view = { jobId: id, requestId: id, runId: null, state: 'running', phase: 'waiting_for_approval', mode: 'demo', model, maxSteps: 16, result: null, failure: null, stepCount: 0, startedAt: null, endedAt: null, usage: null, providerError: null };

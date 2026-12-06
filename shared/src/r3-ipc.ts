@@ -8,7 +8,7 @@ import { r3ActivityViewSchema, r3ChangeViewSchema, r3OutputPageSchema, r3RevertI
 import { permissionDecisionInputSchema } from './r2-permission.js';
 import { r4RepoMapStatusSchema } from './r4-repo-map.js';
 import { r4ReferenceSchema, r4ReferencePermitInputSchema, r4ReferenceSearchPageSchema, r4ReferenceSearchSchema } from './r4-context.js';
-import { gitBranchSchema, gitCommitFilesSchema, gitDiffSchema, gitHistorySchema, gitMessageSchema, gitObjectIdSchema, gitPathSchema, gitSideSchema, gitSnapshotIdSchema, gitSnapshotSchema, gitSuggestionSchema } from './r4-git.js';
+import { gitBranchSchema, gitCommitFilesSchema, gitDiffSchema, gitHistoryCursorSchema, gitHistorySchema, gitMessageSchema, gitObjectIdSchema, gitPathSchema, gitSideSchema, gitSnapshotIdSchema, gitSnapshotSchema, gitSuggestionSchema } from './r4-git.js';
 import { questionSchema, questionAnswerSchema } from './r4-question.js';
 const request = { requestId: uuidSchema };
 const chat = { ...request, chatId: uuidSchema };
@@ -24,8 +24,8 @@ export const r3IpcRequestSchema = z.discriminatedUnion('operation', [
   operation('question.decline', { ...owned, runId: uuidSchema, questionId: uuidSchema }),
   operation('git.status', gitProject),
   operation('git.diff', { ...gitView, path: gitPathSchema, side: gitSideSchema }),
-  operation('git.history', { ...gitView, cursor: z.number().int().min(0).max(5000) }),
-  operation('git.commitFiles', { ...gitView, hash: gitObjectIdSchema }),
+  operation('git.history', { ...gitView, cursor: gitHistoryCursorSchema }),
+  operation('git.commitFiles', { ...gitView, hash: gitObjectIdSchema, cursor: gitHistoryCursorSchema }),
   operation('git.stage', { ...gitView, path: gitPathSchema }), operation('git.unstage', { ...gitView, path: gitPathSchema }),
   operation('git.switchBranch', { ...gitView, branch: gitBranchSchema }),
   operation('git.suggestMessage', gitView), operation('git.commit', { ...gitView, message: gitMessageSchema }),

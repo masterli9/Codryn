@@ -28,6 +28,14 @@ Nově sestavený a ověřený balíček prošel R3 packaged 8/8 (`.r3-artifacts/
 
 Git panel nyní vysvětluje, proč nelze přepnout větev; důvod je viditelný a propojený s volbou větve i tlačítkem. Komponentový test pokrývá necommitnuté změny, aktivní běh, podadresář, chybějící první commit a důvod backendu. Úplná sada po úpravě prošla 830 testů, 4 byly přeskočeny; desktopový Git průchod prošel 1/1. Ověřený nový balíček má zdroj `5330a545c8b60dfdbab865d198500e476fb48e00fb62ac0442fff51d0e751e2f`, ASAR `7f3635fad28f6aa929e02d0ada53b29d3282bb4b7dc922d90fe93934a48c03ce` a EXE `cd14fd362f07318494d16dce87e0f0bf57fa02e1d2340de1b94fcdae94c774a7`.
 
+## Git historie — 6. prosince 2026
+
+Detail commitu zobrazuje víceřádkovou zprávu a seznam změněných souborů; merge se porovnává s prvním rodičem. Přístup je omezen na hash z aktuálně vypočtené stránky projektové historie a kontrolovaný snapshot. Cesty se filtrují podle stejné kontextové politiky; volnou zprávu zpracuje existující redakce známých klíčů a rozpoznaných přiřazení před zkrácením na 16 KiB UTF-8. Seznam cest má samostatný limit 250; extrémní výstup nad procesní limit může být odmítnut. Git log výslovně zakazuje follow a zobrazuje relevantní merge i pro otevřený podadresář; rodiče se načítají ze skutečných commitů.
+
+Cílená sada historie, panelu a kontraktů prošla 29/29 před doplněním omezení Git logu. Po něm prošly tři dotčené integrační scénáře a samostatná regrese podadresáře. Desktopový test na čerstvém balíčku prošel 1/1 se skutečným merge, oběma rodiči, zprávou a souborem. Balíček má zdroj `400318c5fde8528cea3cbea47d6fc19b0146e0d71fe6daa318588384cb806a64`, ASAR `c88d18cab2b0a5485e0a06da960cac79b6dd1f5acd604648e9b761b44a9e4250` a EXE `82332c0ea4fcaf2b2cbb604118908bbaa091a8107aa23ad01b241095dcc133b8`. Prázdný detail a překročení limitu se rozlišují; toto není živý modelový ani autorský průchod.
+
+Po dokončení úprav historie prošla úplná sada 835 testů, čtyři byly přeskočeny; ze 136 souborů prošlo 133 a tři byly přeskočeny. Dřívější úplný běh se při přerušení relace nedochoval, proto nebyl započítán.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)

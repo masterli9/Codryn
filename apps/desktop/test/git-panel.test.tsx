@@ -93,6 +93,45 @@ it('renders local upstream divergence and Git statuses and opens each diff from 
   }
 });
 
+it('opens a commit from its original history page and renders its full detail', async () => {
+  const projectId = '11111111-1111-4111-8111-111111111111', snapshotId = 'a'.repeat(64);
+  const head = 'b'.repeat(40), older = 'c'.repeat(40);
+  const item = { author: 'Test fixture', at: '2026-12-05T12:00:00Z', parents: [], refs: '' };
+  const ready: GitSnapshot = { mode: 'git', snapshotId, projectPrefix: '', head, branch: 'main', upstream: null,
+    ahead: null, behind: null, branches: ['main'], items: [], limited: false, reason: null, canCommit: false, canSwitch: true };
+  const message = 'Older subject\n\nBody line one.\nBody line two.';
+  const client = new R3Client({ invoke: vi.fn(), onUpdate: () => () => undefined });
+  const call = vi.spyOn(client, 'call').mockImplementation((async (operation: string, input: { cursor?: number }) => {
+    if (operation === 'git.history') return input.cursor === 0
+      ? { snapshotId, commits: [{ ...item, hash: head, title: 'Recent subject' }], next: 20 }
+      : { snapshotId, commits: [{ ...item, hash: older, title: 'Older subject' }], next: null };
+    if (operation === 'git.commitFiles') return { snapshotId, paths: ['src.ts'], truncated: true, message, messageTruncated: true };
+    return ready;
+  }) as typeof client.call);
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value: vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', ''); }) },
+    close: { configurable: true, value: vi.fn() }
+  });
+  const mounted = render(<GitPanel client={client} projectId={projectId} busy={false} close={vi.fn()} onChange={vi.fn()} />);
+  try {
+    fireEvent.click(await screen.findByRole('button', { name: 'Načíst historii' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Další commity' }));
+    fireEvent.click(await screen.findByRole('button', { name: `${older.slice(0, 10)} · Older subject` }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('git.commitFiles', { projectId, snapshotId, hash: older, cursor: 20 }));
+    const body = await screen.findByText('Older subject Body line one. Body line two.');
+    expect(body.textContent).toBe(message);
+    expect(screen.getByText('src.ts')).toBeDefined();
+    expect(screen.getByText('Zpráva commitu je zkrácená.')).toBeDefined();
+    expect(screen.getByText('Seznam souborů je zkrácený.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: `${head.slice(0, 10)} · Recent subject` }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('git.commitFiles', { projectId, snapshotId, hash: head, cursor: 0 }));
+  } finally {
+    mounted.unmount();
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+  }
+});
+
 it('keeps an editable staged proposal and requires separate explicit confirmation for commit', async () => {
   const snapshotId = 'a'.repeat(64), projectId = '11111111-1111-4111-8111-111111111111';
   const ready: GitSnapshot = { mode:'git',snapshotId,projectPrefix:'',head:'b'.repeat(40),branch:'main',upstream:null,ahead:null,behind:null,

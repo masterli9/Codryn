@@ -29,7 +29,7 @@ export function createR3Handler(dependencies:{services:R3Services|undefined;asse
         case 'git.status':value=await services.localGit.status(request.projectId,signal);break;
         case 'git.diff':value=await services.localGit.diff(request.projectId,request.snapshotId,request.path,request.side,signal);break;
         case 'git.history':value=await services.localGit.history(request.projectId,request.snapshotId,request.cursor,signal);break;
-        case 'git.commitFiles':value=await services.localGit.files(request.projectId,request.snapshotId,request.hash,signal);break;
+        case 'git.commitFiles':value=await services.localGit.files(request.projectId,request.snapshotId,request.hash,request.cursor,signal);break;
         case 'git.stage':case 'git.unstage':value=await services.localGit.mutate(request.projectId,request.requestId,request.operation==='git.stage'?'stage':'unstage',request.snapshotId,request.path,signal);break;
         case 'git.switchBranch':value=await services.localGit.mutate(request.projectId,request.requestId,'switch',request.snapshotId,request.branch,signal);break;
         case 'git.commit':value=await services.localGit.mutate(request.projectId,request.requestId,'commit',request.snapshotId,request.message,signal);break;

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdtemp, open, realpath, rename, rmdir, unlink, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
-import { gitBranchSchema, gitHistorySchema, gitMessageSchema, gitObjectIdSchema, gitPathSchema, gitSnapshotSchema } from '@codryn/shared';
+import { gitBranchSchema, gitCommitMessageMaxBytes, gitHistoryCursorSchema, gitHistorySchema, gitMessageSchema, gitObjectIdSchema, gitPathSchema, gitSnapshotSchema } from '@codryn/shared';
 import type { GitItem, GitSide, GitSnapshot } from '@codryn/shared';
 import { ContextPathPolicy } from '../filesystem/context-path-policy.js';
 import { readBoundedContextFile } from '../filesystem/read-bounded-context-file.js';
@@ -15,6 +15,7 @@ const boundedText = (raw: string, limit = 32768) => {
 };
 const safePath = (path: string) => gitPathSchema.safeParse(path).success;
 const diffFlags = ['--no-ext-diff', '--no-textconv', '--no-color', '--no-renames'];
+const historyFlags = ['--no-follow', '--no-notes', '--no-patch', '--no-show-signature', '--encoding=UTF-8', '-z'];
 const safeError = (code: string) => new Error(code);
 
 interface StatusEntry { path: string; old?: string; xy: string }
@@ -29,6 +30,7 @@ interface Snapshot {
   headRef: string | null;
   entries: StatusEntry[];
   identity: string;
+  policy: ContextPathPolicy;
 }
 
 function parseStatus(raw: string): StatusEntry[] {
@@ -158,7 +160,7 @@ export class LocalGitOperations {
     const view = gitSnapshotSchema.parse({ mode: 'git', snapshotId: identity, projectPrefix: prefix, head, branch, upstream, ahead, behind, branches,
       items: items.slice(0, 250), limited, reason, canCommit: !limited && nativeMutation && !!branchName && !hasConflict && !outsideStaged && entries.some(isStaged),
       canSwitch: !limited && nativeMutation && !!branchName && !!head && !prefix && entries.length === 0 });
-    return { view, root, executable, gitDir, commonDir, index, indexHash, headRef, entries, identity };
+    return { view, root, executable, gitDir, commonDir, index, indexHash, headRef, entries, identity, policy };
   }
 
   async read(signal: AbortSignal): Promise<GitSnapshot> {
@@ -210,28 +212,52 @@ export class LocalGitOperations {
     return { snapshotId, ...boundedText(raw) };
   }
 
-  async history(snapshotId: string, cursor: number, signal: AbortSignal) {
-    const state = await this.require(snapshotId, signal);
-    const raw = state.view.head ? await this.command(state, ['log', '-z', '--format=%H%x00%an%x00%aI%x00%P%x00%D%x00%s',
-      `--skip=${cursor}`, '-n21', state.view.head, '--', ...(state.view.projectPrefix ? [state.view.projectPrefix] : [])], signal) : '';
-    const fields = raw.split('\0'), commits = [];
-    for (let index = 0; index + 5 < fields.length; index += 6) commits.push({
-      hash: fields[index], author: fields[index + 1]?.slice(0, 256), at: fields[index + 2], parents: fields[index + 3]?.split(' ').filter(Boolean).slice(0, 32),
-      refs: fields[index + 4]?.slice(0, 1024), title: fields[index + 5]?.slice(0, 1024)
-    });
-    await this.require(snapshotId, signal);
-    return gitHistorySchema.parse({ snapshotId, commits: commits.slice(0, 20), next: commits.length > 20 && cursor < 4980 ? cursor + 20 : null });
+  private async historyHashes(state: Snapshot, cursor: number, count: number, signal: AbortSignal) {
+    gitHistoryCursorSchema.parse(cursor);
+    if (!state.view.head) return [];
+    const raw = await this.command(state, ['log', '--show-pulls', ...historyFlags, '--format=%H', `--skip=${cursor}`, `-n${count}`,
+      state.view.head, '--', ...(state.view.projectPrefix ? [state.view.projectPrefix] : [])], signal);
+    return raw.split('\0').filter(Boolean).map(hash => gitObjectIdSchema.parse(hash));
   }
 
-  async commitFiles(snapshotId: string, hash: string, signal: AbortSignal) {
+  async history(snapshotId: string, cursor: number, signal: AbortSignal, redact = (text: string) => text) {
+    const state = await this.require(snapshotId, signal);
+    const hashes = await this.historyHashes(state, cursor, 21, signal);
+    // Path-limited traversal can rewrite parents. Read the selected commits directly.
+    const page = hashes.slice(0, 20);
+    const raw = page.length ? await this.command(state, ['log', '--no-walk=unsorted', ...historyFlags,
+      '--format=%H%x00%an%x00%aI%x00%P%x00%D%x00%s', ...page, '--'], signal) : '';
+    const fields = raw.split('\0'), commits = [];
+    if (fields.length !== page.length * 6 + 1 || fields.at(-1) !== '' ||
+      page.some((hash, index) => fields[index * 6] !== hash)) throw safeError('R4_GIT_FAILED');
+    for (let index = 0; index + 5 < fields.length; index += 6) commits.push({
+      hash: fields[index], author: redact(fields[index + 1] ?? '').slice(0, 256), at: fields[index + 2],
+      parents: fields[index + 3]?.split(' ').filter(Boolean).slice(0, 32),
+      refs: redact(fields[index + 4] ?? '').slice(0, 1024), title: redact(fields[index + 5] ?? '').slice(0, 1024)
+    });
+    await this.require(snapshotId, signal);
+    return gitHistorySchema.parse({ snapshotId, commits, next: hashes.length > 20 && cursor < 4980 ? cursor + 20 : null });
+  }
+
+  async commitFiles(snapshotId: string, hash: string, signal: AbortSignal, options: { cursor: number; redact: (text: string) => string }) {
     const state = await this.require(snapshotId, signal);
     gitObjectIdSchema.parse(hash);
+    const hashes = await this.historyHashes(state, options.cursor, 20, signal);
+    if (!hashes.includes(hash)) throw safeError('R3_NOT_FOUND');
+
     const pathspec = state.view.projectPrefix ? [state.view.projectPrefix] : [];
-    const raw = await this.command(state, ['diff-tree', '--root', '--no-commit-id', '--name-only', '-r', '-z', hash, '--', ...pathspec], signal);
-    const policy = await ContextPathPolicy.fromProjectRoot(this.projectRoot), paths = raw.split('\0').filter(Boolean)
-      .map(path => projectPath(state.view.projectPrefix, path)).filter((path): path is string => !!path && policy.decide(path, 'context', { kind: 'file' }).allowed);
+    const raw = await this.command(state, ['show', '--no-show-signature', '--format=', '--root', '--diff-merges=first-parent',
+      '--name-only', '-r', '-z', ...diffFlags, hash, '--', ...pathspec], signal);
+    const paths = raw.split('\0').filter(Boolean).map(path => projectPath(state.view.projectPrefix, path))
+      .filter((path): path is string => !!path && state.policy.decide(path, 'context', { kind: 'file' }).allowed);
+    const message = await this.command(state, ['show', '--no-show-signature', '--no-patch', '--encoding=UTF-8', '--format=format:%B', hash, '--'], signal);
+    const safeMessage = options.redact(message);
+    const bytes = Buffer.from(safeMessage);
+    const messageTruncated = bytes.length > gitCommitMessageMaxBytes;
+    const boundedMessage = messageTruncated ? new TextDecoder('utf-8', { ignoreBOM: true })
+      .decode(bytes.subarray(0, gitCommitMessageMaxBytes), { stream: true }) : safeMessage;
     await this.require(snapshotId, signal);
-    return { snapshotId, paths: paths.slice(0, 250), truncated: paths.length > 250 };
+    return { snapshotId, paths: paths.slice(0, 250), truncated: paths.length > 250, message: boundedMessage, messageTruncated };
   }
 
   async stagedDiff(snapshotId: string, signal: AbortSignal): Promise<string> {

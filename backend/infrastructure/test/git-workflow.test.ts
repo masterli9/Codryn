@@ -134,6 +134,128 @@ it('stages and unstages the exact file, commits only the reviewed tree and safel
   expect(await readFile(f.path, 'utf8')).toContain('value = 1');
 });
 
+it('keeps a clean nested-project merge in history while excluding sibling changes', async () => {
+  const f = await fixture(), local = new LocalGitOperations(join(f.root, 'project'));
+  const firstParent = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', '-c', 'project-topic');
+  await writeFile(f.path, 'export const value = 2;\n');
+  await writeFile(join(f.root, 'outside.txt'), 'sibling change\n');
+  f.git('add', '.');
+  f.git('commit', '-m', 'Project and sibling changes');
+  const topic = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', 'main');
+  f.git('merge', '--no-ff', '-m', 'Clean project merge', 'project-topic');
+  const merge = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', '-c', 'sibling-topic');
+  await writeFile(join(f.root, 'outside.txt'), 'sibling-only change\n');
+  f.git('commit', '-am', 'Sibling only');
+  const sibling = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', 'main');
+  f.git('merge', '--no-ff', '-m', 'Clean sibling merge', 'sibling-topic');
+  const siblingMerge = f.git('rev-parse', 'HEAD').trim();
+
+  const { snapshotId } = await local.read(f.signal);
+  if (!snapshotId) throw new Error('Missing snapshot.');
+  const history = await local.history(snapshotId, 0, f.signal);
+  expect(history.commits.map(item => item.hash)).toEqual([merge, topic, firstParent]);
+  expect(history.commits[0]?.parents).toEqual([firstParent, topic]);
+  const detailOptions = { cursor: 0, redact: (text: string) => text };
+  await expect(local.commitFiles(snapshotId, merge, f.signal, detailOptions)).resolves.toMatchObject({ paths: ['file.ts'] });
+  await expect(local.commitFiles(snapshotId, sibling, f.signal, detailOptions)).rejects.toThrow('R3_NOT_FOUND');
+  await expect(local.commitFiles(snapshotId, siblingMerge, f.signal, detailOptions)).rejects.toThrow('R3_NOT_FOUND');
+}, 45_000);
+
+it('opens a bounded commit message and first-parent merge files only from the scoped history page', async () => {
+  const f = await fixture(), project = join(f.root, 'project');
+  await writeFile(join(project, '.codrynignore'), 'hidden.ts\n');
+  f.git('add', 'project/.codrynignore');
+  f.git('commit', '-m', 'Project policy');
+  const firstParent = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', '-c', 'topic');
+  await writeFile(join(project, 'added.ts'), 'export const added = true;\n');
+  await writeFile(join(project, 'hidden.ts'), 'export const hidden = true;\n');
+  await writeFile(join(f.root, 'outside.txt'), 'outside change\n');
+  f.git('add', '.');
+  f.git('commit', '-m', 'Topic');
+  const secondParent = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', 'main');
+  f.git('merge', '--no-ff', '--no-commit', 'topic');
+  await writeFile(join(project, 'resolved.ts'), 'export const resolved = true;\n');
+  f.git('add', 'project/resolved.ts');
+  f.git('commit', '-m', 'Merge topic', '-m', 'First line.\nSecond line.');
+  f.git('tag', 'documented-merge');
+  const merge = f.git('rev-parse', 'HEAD').trim();
+  await writeFile(join(f.root, 'outside.txt'), 'outside only\n');
+  f.git('add', 'outside.txt');
+  f.git('commit', '-m', 'Outside the project');
+  const outside = f.git('rev-parse', 'HEAD').trim();
+  f.git('config', '--local', 'log.follow', 'true');
+
+  const local = new LocalGitOperations(project);
+  const { snapshotId } = await local.read(f.signal);
+  if (!snapshotId) throw new Error('Missing snapshot.');
+  const history = await local.history(snapshotId, 0, f.signal);
+  expect(history.commits[0]).toMatchObject({ hash: merge, title: 'Merge topic', parents: [firstParent, secondParent],
+    refs: expect.stringContaining('documented-merge') });
+  const redact = (text: string) => text;
+  expect(await local.commitFiles(snapshotId, merge, f.signal, { cursor: 0, redact })).toEqual({
+    snapshotId, paths: ['added.ts', 'resolved.ts'], truncated: false,
+    message: 'Merge topic\n\nFirst line.\nSecond line.\n', messageTruncated: false
+  });
+  await expect(local.commitFiles(snapshotId, merge, f.signal, { cursor: 1, redact })).rejects.toThrow('R3_NOT_FOUND');
+  await expect(local.commitFiles(snapshotId, outside, f.signal, { cursor: 0, redact })).rejects.toThrow('R3_NOT_FOUND');
+
+  const ignore = join(project, '.codrynignore');
+  const runLocalGit = localGitCommand.runLocalGit;
+  let changedPolicy = false;
+  const command = vi.spyOn(localGitCommand, 'runLocalGit').mockImplementation(async (exe, cwd, args, signal, options) => {
+    const result = await runLocalGit(exe, cwd, args, signal, options);
+    if (args.includes('--diff-merges=first-parent')) {
+      await writeFile(ignore, '');
+      changedPolicy = true;
+    } else if (args.includes('--format=format:%B')) {
+      await writeFile(ignore, 'hidden.ts\n');
+    }
+    return result;
+  });
+  try {
+    const detail = await local.commitFiles(snapshotId, merge, f.signal, { cursor: 0, redact });
+    expect(changedPolicy).toBe(true);
+    expect(detail.paths).toEqual(['added.ts', 'resolved.ts']);
+  } finally {
+    command.mockRestore();
+  }
+}, 45_000);
+
+it('redacts commit metadata before truncation and keeps the detail message on a UTF-8 character boundary', async () => {
+  const f = await fixture();
+  const profile = await mkdtemp(join(tmpdir(), 'codryn-r4-git-profile-'));
+  roots.push(profile);
+  const title = `${'a'.repeat(1018)} TOKEN=synthetic-title-value`;
+  const safeTitle = `${'a'.repeat(1018)} [redacted]`;
+  const prefix = `${'b'.repeat(16370 - Buffer.byteLength(`${safeTitle}\n\n `))} `;
+  const messageFile = join(profile, 'message.txt');
+  await writeFile(messageFile, `${title}\n\n${prefix}TOKEN=synthetic-body-value 🧪tail\n`);
+  await writeFile(f.path, 'changed\n');
+  f.git('add', 'project/file.ts');
+  f.git('commit', '-F', messageFile);
+  const host = await createR3Infrastructure({
+    userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git history should not start an agent run.'); }
+  });
+  try {
+    const project = await host.projects.open(f.root, f.signal);
+    const { snapshotId, head } = await host.localGit.status(project.id, f.signal);
+    if (!snapshotId || !head) throw new Error('Missing Git snapshot.');
+    const history = await host.localGit.history(project.id, snapshotId, 0, f.signal);
+    expect(history.commits[0]?.title).toBe(safeTitle.slice(0, 1024));
+    const detail = await host.localGit.files(project.id, snapshotId, head, 0, f.signal);
+    expect(detail).toMatchObject({ messageTruncated: true, truncated: false, paths: ['project/file.ts'] });
+    expect(detail.message).toBe(`${safeTitle}\n\n${prefix}[redacted] `);
+    expect(Buffer.byteLength(detail.message)).toBe(16381);
+  } finally { host.close(); }
+}, 45_000);
+
 it('unstages both paths of a staged rename and preserves unrelated staged and working files', async () => {
   const f = await fixture(), local = new LocalGitOperations(join(f.root, 'project'));
   const renamed = join(f.root, 'project', 'renamed.ts');

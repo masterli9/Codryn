@@ -211,11 +211,10 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         const view = await (await gitPort(projectId)).diff(snapshotId, file, side, signal);
         return { ...view, text: (await safeText())(view.text) };
       },
-      history: async (projectId: string, snapshotId: string, cursor: number, signal: AbortSignal) => {
-        const page = await (await gitPort(projectId)).history(snapshotId, cursor, signal), safe = await safeText();
-        return { ...page, commits: page.commits.map(item => ({ ...item, title: safe(item.title), author: safe(item.author), refs: safe(item.refs) })) };
-      },
-      files: async (projectId: string, snapshotId: string, hash: string, signal: AbortSignal) => (await gitPort(projectId)).commitFiles(snapshotId, hash, signal),
+      history: async (projectId: string, snapshotId: string, cursor: number, signal: AbortSignal) =>
+        (await gitPort(projectId)).history(snapshotId, cursor, signal, await safeText()),
+      files: async (projectId: string, snapshotId: string, hash: string, cursor: number, signal: AbortSignal) =>
+        (await gitPort(projectId)).commitFiles(snapshotId, hash, signal, { cursor, redact: await safeText() }),
       mutate: async (projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit', snapshotId: string, value: string, signal: AbortSignal) => {
         const port = await gitPort(projectId);
         const service = new LocalGitService(gitLocks, async (operation,status) => {
