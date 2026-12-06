@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup,fireEvent,render,screen,act } from '@testing-library/react';
+import { cleanup,fireEvent,render,screen,act,within } from '@testing-library/react';
 import { afterEach,beforeAll,expect,it,vi } from 'vitest';
 import type { R3ChangeView,R3Snapshot } from '@codryn/shared';
 import { R3Client } from '../src/renderer/r3-client.js';
@@ -29,6 +29,46 @@ it('distinguishes a rejected diff from loading and reports a recovered empty dif
   await screen.findByText('Sada neobsahuje žádné změny k zobrazení.');
   expect(screen.queryByText(failure)).toBeNull();
   expect(screen.getByText(activityError)).toBeTruthy();
+});
+it('distinguishes existing user Git changes from agent changes in the run detail', async () => {
+  const changes = { setId: id(42), entryCount: 1, recoveryRequired: false };
+  const path = 'src/value.ts';
+  const head = 'a'.repeat(40);
+  const detail: R3ChangeView = {
+    summary: changes, observedSetSequence: 1, workspaceRevision: 2,
+    baseline: {
+      mode: 'git', branch: 'main', head, conflicts: [],
+      status: [{ path, xy: ' M' }, { path: 'notes.txt', xy: '??' }]
+    },
+    entries: [{ id: id(43), path, sequence: 1, kind: 'patch', reversesId: null }],
+    diffs: [{
+      path, beforeHash: 'b'.repeat(64), afterHash: 'c'.repeat(64), status: 'changed', truncated: false,
+      lines: [
+        { kind: 'context', text: '// Existing user edit' },
+        { kind: 'removed', text: 'export const value = 1;' },
+        { kind: 'added', text: 'export const value = 2;' }
+      ]
+    }]
+  };
+  const { show } = setup(async () => detail);
+  render(show({ ...snapshot(), changes }));
+
+  const disclosure = await screen.findByText('Výchozí Git stav');
+  fireEvent.click(disclosure);
+  const baseline = disclosure.closest('details');
+  if (!baseline) throw new Error('Missing Git baseline disclosure.');
+  expect(baseline.open).toBe(true);
+  expect(within(baseline).getByText(`Větev main · ${head}`)).toBeTruthy();
+  expect(within(baseline).getByText('M src/value.ts')).toBeTruthy();
+  expect(within(baseline).getByText('?? notes.txt')).toBeTruthy();
+  expect(within(baseline).queryByRole('button', { name: 'Vrátit změnu' })).toBeNull();
+
+  const agentChange = screen.getByRole('article');
+  expect(within(agentChange).getByRole('heading', { name: 'src/value.ts · změněno' })).toBeTruthy();
+  expect(within(agentChange).getByText('// Existing user edit').className).toBe('context');
+  expect(within(agentChange).getByText('+ export const value = 2;').className).toBe('added');
+  expect(within(agentChange).queryByText(/notes\.txt/u)).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^Vrátit změnu$/u })).toHaveLength(1);
 });
 it('retains older activity through refresh, deduplicates overlap and keeps the oldest cursor',async()=>{
   const read=vi.fn(async()=>({items:[activity(1),activity(2)],beforeSequence:null})),{show}=setup(read),value=snapshot();const view=render(show(value));

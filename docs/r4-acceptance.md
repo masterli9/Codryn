@@ -38,6 +38,12 @@ Po dokončení úprav historie prošla úplná sada 835 testů, čtyři byly př
 
 Samostatný komponentový test následně ověřil automatické obnovení Git panelu po externí změně: staré potvrzení zmizí a nové používá nový snapshot. Test používá řízené hodiny a náhradu IPC; prošel 1/1, ostatní případy byly odfiltrovány. Backendové odmítnutí zastaralého indexu je doloženo samostatným desktopovým Git průchodem. Úplná sada po doplnění tohoto samotného testu znovu neběžela.
 
+Detail běhu má nový komponentový důkaz oddělení výchozích uživatelských změn a agentního diffu nad stejným souborem. Samostatné integrační testy ověřily bezpečně omezený detached HEAD a nedostupný Git; panel při chybějícím programu výslovně vysvětluje, že Git operace nelze provést. Cílené testy prošly: detail 1/1, Git stavy 2/2 a zobrazení nedostupnosti 1/1; ostatní testy v těchto příkazech byly odfiltrovány.
+
+Rozšířený skutečný Git běh ověřuje, že po dokončení úkolu zůstal stejný HEAD, branch i seznam lokálních větví. Cílený běh mimo sandbox prošel 1/1, sedm testů bylo odfiltrováno. Dva předchozí pokusy skončily již při čekání na schválení příkazu; nejde o další úspěchy. Samostatný důkaz schváleného či zamítnutého vytvoření větve zůstává otevřený.
+
+Společná regrese po doplnění omezených Git stavů a vysvětlení nedostupného programu prošla 840 testů, čtyři byly přeskočeny. Následně typová kontrola našla chybný parametr v testu detailu; po opravě tohoto samotného testu prošel cílený průchod znovu 1/1, úplná sada se neopakovala. Nový balíček prošel desktopovými Git a Git historie scénáři 2/2; jeho zdroj má SHA-256 `60338d28d26fcf70d6760b5b586b6746d36f50c281ab0c50b05c1171e5d4f070`, ASAR `08490aa712b5354f69979831399e0cc8eb46b7e6a46ba199e33f5c8ea2284d26` a EXE `7c8876ceccb69c17b6e35b4f2084dbcc6d6739eb9c24a3aaf0c881ec3328a8e5`.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)

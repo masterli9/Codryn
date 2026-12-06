@@ -85,6 +85,30 @@ it.each([
   }
 });
 
+it('shows why Git operations are unavailable when the executable is missing', async () => {
+  const reason = 'Program Git není dostupný. Git operace nelze provést.';
+  const unavailable: GitSnapshot = { mode: 'unavailable', snapshotId: null, projectPrefix: '', head: null,
+    branch: null, upstream: null, ahead: null, behind: null, branches: [], items: [],
+    limited: true, reason, canCommit: false, canSwitch: false };
+  const client = new R3Client({ invoke: vi.fn(), onUpdate: () => () => undefined });
+  vi.spyOn(client, 'call').mockResolvedValue(unavailable);
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value: vi.fn(function (this: HTMLDialogElement) { this.setAttribute('open', ''); }) },
+    close: { configurable: true, value: vi.fn() }
+  });
+  const mounted = render(<GitPanel client={client} projectId="11111111-1111-4111-8111-111111111111" busy={false} close={vi.fn()} onChange={vi.fn()} />);
+  try {
+    const panel = within(screen.getByRole('dialog', { name: 'Lokální Git' }));
+    expect(await panel.findByText(reason, { exact: true })).toBe(panel.getByRole('status'));
+    expect(panel.queryByRole('button', { name: 'Vytvořit commit' })).toBeNull();
+    expect(panel.queryByRole('button', { name: 'Načíst historii' })).toBeNull();
+  } finally {
+    mounted.unmount();
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+  }
+});
+
 it('renders local upstream divergence and Git statuses and opens each diff from the current snapshot', async () => {
   const snapshotId = 'a'.repeat(64), projectId = '11111111-1111-4111-8111-111111111111';
   const ready: GitSnapshot = { mode:'git',snapshotId,projectPrefix:'',head:'b'.repeat(40),branch:'main',upstream:'tracking',ahead:2,behind:1,

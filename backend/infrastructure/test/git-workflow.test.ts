@@ -44,6 +44,32 @@ it('exposes staged and unstaged sides for a nested project and refuses outside s
   expect(f.git('log', '-1', '--format=%s').trim()).toBe('initial');
 });
 
+it('allows reading staged changes but blocks writes when HEAD is detached', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root);
+  f.git('checkout', '--detach');
+  await writeFile(f.path, 'export const value = 2;\n');
+  f.git('add', 'project/file.ts');
+  const view = await local.read(f.signal);
+  expect(view).toMatchObject({
+    mode: 'git', branch: null, head: f.git('rev-parse', 'HEAD').trim(),
+    items: [{ path: 'project/file.ts', side: 'staged', actionable: false }],
+    canCommit: false, canSwitch: false, reason: 'HEAD není na podporované lokální větvi.'
+  });
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  expect((await local.diff(view.snapshotId, 'project/file.ts', 'staged', f.signal)).text).toContain('+export const value = 2;');
+  await expect(local.stage(view.snapshotId, 'project/file.ts', 'unstage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+  await expect(local.commit(view.snapshotId, 'Blocked commit', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+  await expect(local.switchBranch(view.snapshotId, 'main', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+});
+
+it('returns a limited view with no actions when the Git executable is missing', async () => {
+  const f = await fixture(), local = new LocalGitOperations(f.root, join(f.root, 'missing-git.exe'));
+  expect(await local.read(f.signal)).toMatchObject({
+    mode: 'unavailable', snapshotId: null, items: [], limited: true, canCommit: false, canSwitch: false,
+    reason: 'Program Git není dostupný. Git operace nelze provést.'
+  });
+});
+
 it('reports divergence from a configured local upstream without changing Git state', async () => {
   const f = await fixture(), local = new LocalGitOperations(f.root);
   expect(await local.read(f.signal)).toMatchObject({

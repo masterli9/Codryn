@@ -168,6 +168,7 @@ export class LocalGitOperations {
     catch (error) {
       signal.throwIfAborted();
       if (error instanceof GitFailure && error.reason === 'non-git') return baseView('non-git', 'Projekt je mimo Git worktree.');
+      if (error instanceof GitFailure && error.reason === 'unavailable') return baseView('unavailable', 'Program Git není dostupný. Git operace nelze provést.');
       if (error instanceof Error && error.message === 'R3_STALE_VIEW') return baseView('unavailable', 'Git stav se mění. Načtěte jej znovu.');
       if (error instanceof Error && error.message === 'R4_GIT_UNSAFE') return baseView('unavailable', 'Git má nakonfigurované externí filtry.');
       return baseView('unavailable', 'Git stav nelze bezpečně načíst.');

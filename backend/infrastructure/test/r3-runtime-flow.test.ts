@@ -139,20 +139,24 @@ for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} ap
   const host=await createR3Infrastructure({userDataPath:fixture.userData,runtimeFactory:resources=>createDesktopRuntimeFactory({...resources,userDataPath:fixture.userData,nodeExecutable:process.execPath})});
   try {
     let expectedBaseline: R3ChangeView['baseline'] | undefined;
+    let expectedRefs: string | undefined;
+    const readGit = async (args: string[]) => (await execFileAsync('git', args, {
+      cwd: fixture.root, env: gitFixtureEnvironment(), shell: false, timeout: 10_000, maxBuffer: 64 * 1024
+    })).stdout.trim();
+    const localRefs = ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads'];
     if (mode === 'git') {
       await appendFile(join(fixture.root, '.git', 'info', 'exclude'), '\n/user-data/\n');
       const path = 'before-run.txt';
       await writeFile(join(fixture.root, path), 'Existing untracked work.\n');
-      const readGit = async (args: string[]) => (await execFileAsync('git', args, {
-        cwd: fixture.root, env: gitFixtureEnvironment(), shell: false, timeout: 10_000, maxBuffer: 64 * 1024
-      })).stdout.trim();
-      const [head, branch, status] = await Promise.all([
+      const [head, branch, status, refs] = await Promise.all([
         readGit(['rev-parse', '--verify', 'HEAD']),
         readGit(['symbolic-ref', '--short', 'HEAD']),
-        readGit(['status', '--porcelain=v1', '--untracked-files=all'])
+        readGit(['status', '--porcelain=v1', '--untracked-files=all']),
+        readGit(localRefs)
       ]);
       expect(status).toBe(`?? ${path}`);
       expectedBaseline = { mode: 'git', head, branch, status: [{ path, xy: '??' }], conflicts: [] };
+      expectedRefs = refs;
     }
     const project=await host.projects.open(fixture.root,signal),chat=await host.chats.create(project.id,'Reference');
     const accepted=await host.manager.submit({requestId:randomUUID(),chatId:chat.id,mode:'demo',maxSteps:16,task:'Oprav součet a ověř jej.'});
@@ -162,7 +166,14 @@ for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} ap
     const finished=await host.manager.wait(accepted.jobId);expect(finished.result).toMatchObject({status:'completed',verification:{status:'verified'}});
     snapshot=await host.snapshot(chat.id,signal);expect(snapshot.verification?.status).toBe('verified');expect(snapshot.messages.at(-1)).toMatchObject({state:'complete'});expect(snapshot.commands[0]?.treeStopped).toBe(true);
     const setId=snapshot.changes?.setId;if(!setId)throw new Error('missing set');const diff=await host.diff(chat.id,setId,signal);expect(diff.diffs[0]?.lines.some(line=>line.kind==='added'&&line.text.includes('a + b'))).toBe(true);
-    if (expectedBaseline) expect(diff.baseline).toEqual(expectedBaseline);
+    if (expectedBaseline?.mode === 'git') {
+      expect(diff.baseline).toEqual(expectedBaseline);
+      expect(await Promise.all([
+        readGit(['rev-parse', '--verify', 'HEAD']),
+        readGit(['symbolic-ref', '--short', 'HEAD']),
+        readGit(localRefs)
+      ])).toEqual([expectedBaseline.head, expectedBaseline.branch, expectedRefs]);
+    }
     const input={requestId:randomUUID(),chatId:chat.id,setId,expectedSetSequence:diff.observedSetSequence,expectedWorkspaceRevision:diff.workspaceRevision};
     const [first,duplicate]=await Promise.all([host.revert(input,signal),host.revert(input,signal)]);expect(first).toMatchObject({status:'reverted'});expect(duplicate).toEqual(first);expect(await host.revert(input,signal)).toMatchObject({status:'reverted'});expect(await readFile(join(fixture.root,'sum.mjs'),'utf8')).toContain('a - b');
     expect(host.resources.database.prepare("SELECT state FROM tool_calls WHERE tool_id='change.revert'").all()).toEqual([{state:'succeeded'}]);
