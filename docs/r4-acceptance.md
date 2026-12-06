@@ -44,6 +44,16 @@ Rozšířený skutečný Git běh ověřuje, že po dokončení úkolu zůstal s
 
 Společná regrese po doplnění omezených Git stavů a vysvětlení nedostupného programu prošla 840 testů, čtyři byly přeskočeny. Následně typová kontrola našla chybný parametr v testu detailu; po opravě tohoto samotného testu prošel cílený průchod znovu 1/1, úplná sada se neopakovala. Nový balíček prošel desktopovými Git a Git historie scénáři 2/2; jeho zdroj má SHA-256 `60338d28d26fcf70d6760b5b586b6746d36f50c281ab0c50b05c1171e5d4f070`, ASAR `08490aa712b5354f69979831399e0cc8eb46b7e6a46ba199e33f5c8ea2284d26` a EXE `7c8876ceccb69c17b6e35b4f2084dbcc6d6739eb9c24a3aaf0c881ec3328a8e5`.
 
+## Konvence commit zprávy a schválení větve — 6. prosince 2026
+
+Návrh commit zprávy používá redigovaný staged diff a případné povolené konvence z indexové verze kořenového `AGENTS.md` otevřeného projektu, nikoli jeho nepřipravené změny. Konvence jsou omezené na 4 KiB a předané jako nedůvěryhodná data pro formát. Režim poskytovatele, souhlas a redaktor se načítají uvnitř společného lease. Diff a konvence pocházejí z ověřené kopie indexu a pevného HEAD, případně prázdného stromu před prvním commitem; submoduly jsou omezené na identitu reference. Cílené testy pokrývají změny indexu, redakci, ignorovanou cestu, první commit, přepnutí režimu a konfiguraci submodulu.
+
+Kopie indexu v systémovém TEMP je při běžném dokončení, chybě či zrušení odstraněna a její hash se kontroluje před a po každém čtení. Po tvrdém pádu může zůstat v TEMP. Kontroly nedokládají ochranu proti úmyslnému přepsání a obnovení kopie procesem se stejnými právy mezi kontrolami; práva TEMP a případná zbylá kopie jsou provozní hranicí. Konkrétní Git větev se v samostatném testu vytvoří až po jednorázovém schválení; zamítnutý příkaz nemá záznam spuštěného procesu. Společný cílený běh obou integračních souborů prošel 23/23.
+
+Po sestavení prošla úplná sada 844 testů, čtyři byly přeskočeny; desktopový Git a historie prošly 2/2. Po následné opravě nepoužitého parametru v testovacím poskytovateli prošel dotčený test znovu 1/1; úplná sada se po této samotné úpravě testu neopakovala. Ověřená identita sestavení: zdroj `cdb68d24e92cf390b76dde22f93a4189dec3f09e07eca48f46e0ceeac47f8147`, ASAR `01d3f3b69ba83633a20fd81fd8d932e8a4cf83aa1863bb16d95399280c6fa48b`, EXE `f5c2b89997ebacb2390bb20df2c09bda16956f9dd400d47426c65a17b7452c54`.
+
+Po této změně prošla úplná sada 844 testů, čtyři byly přeskočeny; 134 souborů prošlo a tři byly přeskočeny. Nový balíček prošel desktopovými Git a Git historie scénáři 2/2. Ověřená identita: zdroj `cdb68d24e92cf390b76dde22f93a4189dec3f09e07eca48f46e0ceeac47f8147`, ASAR `01d3f3b69ba83633a20fd81fd8d932e8a4cf83aa1863bb16d95399280c6fa48b` a EXE `f5c2b89997ebacb2390bb20df2c09bda16956f9dd400d47426c65a17b7452c54`.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)

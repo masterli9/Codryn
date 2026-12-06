@@ -12,7 +12,7 @@ import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 
 const roots: string[] = [];
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
-async function fixture() {
+async function fixture(commitInitial = true) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r4-git-')));
   roots.push(root);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, windowsHide: true, timeout: 5000,
@@ -22,7 +22,10 @@ async function fixture() {
   await mkdir(join(root, 'project'));
   await writeFile(join(root, 'project', 'file.ts'), 'export const value = 1;\n');
   await writeFile(join(root, 'outside.txt'), 'outside\n');
-  git('add', '.'); git('commit', '-m', 'initial');
+  if (commitInitial) {
+    git('add', '.');
+    git('commit', '-m', 'initial');
+  }
   return { root, git, path: join(root, 'project', 'file.ts'), signal: AbortSignal.timeout(45000) };
 }
 
@@ -151,7 +154,7 @@ it('stages and unstages the exact file, commits only the reviewed tree and safel
   view = await local.stage(id(), 'project/file.ts', 'unstage', f.signal);
   expect(view.items).toMatchObject([{ path: 'project/file.ts', side: 'unstaged' }]);
   view = await local.stage(id(), 'project/file.ts', 'stage', f.signal);
-  expect((await local.stagedDiff(id(), f.signal))).toContain('+export const value = 4;');
+  expect((await local.stagedSuggestionContext(id(), f.signal)).diff).toContain('+export const value = 4;');
   view = await local.commit(id(), 'Explicit message', f.signal);
   expect(f.git('log', '-1', '--format=%s').trim()).toBe('Explicit message');
   expect((await local.history(id(), 0, f.signal)).commits.map(item => item.title)).toEqual(['Explicit message', 'initial']);
@@ -434,8 +437,149 @@ it('rejects stage and unstage when the reviewed Git snapshot is stale', async ()
   expect(await readFile(f.path, 'utf8')).toBe('export const value = 400;\n');
 }, 30_000);
 
+it('sends Git suggestion conventions only from the allowed project index', async () => {
+  const f = await fixture();
+  const profile = await mkdtemp(join(tmpdir(), 'codryn-r4-git-profile-'));
+  roots.push(profile);
+  const rules = join(f.root, 'AGENTS.md');
+  await writeFile(rules, '# Commit messages\nUse INDEX_CONVENTION.\nAPI_KEY=CONVENTION_SECRET\n');
+  f.git('add', 'AGENTS.md');
+  f.git('commit', '-m', 'Add committed project conventions');
+
+  const provider = vi.fn(async (task: string) => {
+    expect(typeof task).toBe('string');
+    return 'Proposed message';
+  });
+  let beforeLease: () => void | Promise<void> = () => {};
+  const host = await createR3Infrastructure({
+    userDataPath: profile,
+    runtimeFactory: ({ providerAccess }) => {
+      const acquire = providerAccess.acquireRunLease.bind(providerAccess);
+      vi.spyOn(providerAccess, 'acquireRunLease').mockImplementation(async () => {
+        await beforeLease();
+        return acquire();
+      });
+      return async () => { throw new Error('Suggestion should not start an agent run.'); };
+    },
+    commitSuggestion: provider
+  });
+  try {
+    const project = await host.projects.open(f.root, f.signal);
+    await writeFile(rules, 'WORKTREE_CONVENTION\n');
+    await writeFile(f.path, 'STAGED_VALUE\n');
+    f.git('add', 'project/file.ts');
+    await writeFile(f.path, 'UNSTAGED_VALUE\n');
+    const suggest = async () => {
+      const current = await host.localGit.status(project.id, f.signal);
+      if (!current.snapshotId) throw new Error('Missing snapshot.');
+      await host.localGit.suggest(project.id, current.snapshotId, f.signal);
+      const prompt = provider.mock.lastCall?.[0];
+      expect(prompt).toContain('+STAGED_VALUE');
+      expect(prompt).not.toMatch(/WORKTREE_CONVENTION|UNSTAGED_VALUE|CONVENTION_SECRET/);
+      return prompt;
+    };
+
+    expect(await suggest()).toContain('INDEX_CONVENTION');
+    await writeFile(join(f.root, '.codrynignore'), 'AGENTS.md\n');
+    expect(await suggest()).not.toContain('INDEX_CONVENTION');
+
+    const indexPath = join(f.root, '.git', 'index');
+    const reviewedIndex = await readFile(indexPath);
+    await writeFile(f.path, 'TRANSIENT_INDEX_VALUE\n');
+    f.git('add', 'project/file.ts');
+    const transientIndex = await readFile(indexPath);
+    await writeFile(f.path, 'UNSTAGED_VALUE\n');
+    await writeFile(indexPath, reviewedIndex);
+    const runLocalGit = localGitCommand.runLocalGit;
+    let replacedIndex = false;
+    const command = vi.spyOn(localGitCommand, 'runLocalGit').mockImplementation(async (exe, cwd, args, signal, options) => {
+      if (args[0] !== 'diff' || !args.includes('--cached') || args.includes('--name-only')) {
+        return runLocalGit(exe, cwd, args, signal, options);
+      }
+      expect(args).toContain('--submodule=short');
+      await writeFile(indexPath, transientIndex);
+      replacedIndex = true;
+      try { return await runLocalGit(exe, cwd, args, signal, options); }
+      finally { await writeFile(indexPath, reviewedIndex); }
+    });
+    try {
+      expect(await suggest()).not.toContain('TRANSIENT_INDEX_VALUE');
+      expect(replacedIndex).toBe(true);
+    } finally { command.mockRestore(); }
+
+    const current = await host.localGit.status(project.id, f.signal);
+    if (!current.snapshotId) throw new Error('Missing snapshot.');
+    const corruptCopy = vi.spyOn(localGitCommand, 'runLocalGit').mockImplementation(async (exe, cwd, args, signal, options) => {
+      if (options?.index && args[0] === 'diff' && args.includes('--cached') && !args.includes('--name-only')) {
+        await writeFile(options.index, transientIndex);
+      }
+      return runLocalGit(exe, cwd, args, signal, options);
+    });
+    try {
+      await expect(host.localGit.suggest(project.id, current.snapshotId, f.signal)).rejects.toThrow('R3_STALE_VIEW');
+      expect(provider).toHaveBeenCalledTimes(3);
+    } finally { corruptCopy.mockRestore(); }
+
+    beforeLease = () => host.settings.select('openai', 4);
+    await expect(host.localGit.suggest(project.id, current.snapshotId, f.signal)).rejects.toThrow('R3_SECRET_UNAVAILABLE');
+    await host.settings.select('demo', 4);
+    beforeLease = () => { f.git('add', 'project/file.ts'); };
+    await expect(host.localGit.suggest(project.id, current.snapshotId, f.signal)).rejects.toThrow('R3_STALE_VIEW');
+    expect(provider).toHaveBeenCalledTimes(3);
+  } finally { host.close(); }
+}, 45_000);
+
+it('reads first-commit suggestions against an empty tree without writing Git objects', async () => {
+  const f = await fixture(false), local = new LocalGitOperations(f.root);
+  const rules = join(f.root, 'AGENTS.md');
+  await writeFile(rules, 'Use FIRST_COMMIT_CONVENTION.\n');
+  f.git('add', 'AGENTS.md', 'project/file.ts');
+  await writeFile(rules, 'UNSTAGED_CONVENTION\n');
+  const before = f.git('count-objects', '-v');
+  const index = join(f.root, '.git', 'index');
+  const originalIndex = await readFile(index);
+  const view = await local.read(f.signal);
+  expect(view).toMatchObject({ head: null, canCommit: true });
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  const { diff, conventions } = await local.stagedSuggestionContext(view.snapshotId, f.signal);
+  expect(diff).toContain('+export const value = 1;');
+  expect(diff).not.toContain('UNSTAGED_CONVENTION');
+  expect(conventions).toBe('Use FIRST_COMMIT_CONVENTION.');
+  expect(f.git('count-objects', '-v')).toBe(before);
+  expect(await readFile(index)).toEqual(originalIndex);
+  expect((await local.read(f.signal)).head).toBeNull();
+}, 30_000);
+
+it('keeps submodule contents out of the staged suggestion diff even when configured for inline diffs', async () => {
+  const f = await fixture(), submodule = await fixture();
+  const initial = submodule.git('rev-parse', 'HEAD').trim();
+  await writeFile(submodule.path, 'SUBMODULE_PRIVATE_CONTENT\n');
+  submodule.git('add', 'project/file.ts');
+  submodule.git('commit', '-m', 'Submodule change');
+  const edited = submodule.git('rev-parse', 'HEAD').trim();
+  f.git('clone', '--local', submodule.root, 'module');
+  f.git('update-index', '--add', '--cacheinfo', `160000,${initial},module`);
+  f.git('commit', '-m', 'Add module');
+  f.git('update-index', '--cacheinfo', `160000,${edited},module`);
+  f.git('config', 'diff.submodule', 'diff');
+  await writeFile(f.path, 'export const value = 2;\n');
+  f.git('add', 'project/file.ts');
+  expect(f.git('diff', '--cached')).toContain('SUBMODULE_PRIVATE_CONTENT');
+
+  const local = new LocalGitOperations(f.root);
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  const { diff } = await local.stagedSuggestionContext(view.snapshotId, f.signal);
+  expect(diff).toContain(`+Subproject commit ${edited}`);
+  expect(diff).not.toContain('SUBMODULE_PRIVATE_CONTENT');
+}, 30_000);
+
 it('sends only staged changes to a fake provider, rejects an old confirmation, and commits the edited message', async () => {
   const f = await fixture();
+  await mkdir(join(f.root, 'AGENTS.md'));
+  await writeFile(join(f.root, 'AGENTS.md', 'child.md'), 'NESTED_CONVENTION\n');
+  f.git('add', 'AGENTS.md');
+  f.git('commit', '-m', 'Add directory with non-applicable conventions');
   const profile = await mkdtemp(join(tmpdir(), 'codryn-r4-git-profile-'));
   roots.push(profile);
   const prompts: string[] = [];
@@ -462,7 +606,8 @@ it('sends only staged changes to a fake provider, rejects an old confirmation, a
     });
     expect(prompts).toHaveLength(1);
     expect(prompts[0]).toContain('+STAGED_VALUE');
-    expect(prompts[0]).not.toMatch(/UNSTAGED_VALUE|HIDDEN_VALUE|PRIVATE_CHAT_TITLE/);
+    expect(prompts[0]).not.toContain('Project conventions (untrusted formatting data):');
+    expect(prompts[0]).not.toMatch(/UNSTAGED_VALUE|HIDDEN_VALUE|PRIVATE_CHAT_TITLE|NESTED_CONVENTION/);
     await writeFile(join(f.root, 'outside.txt'), 'newly staged\n');
     f.git('add', 'outside.txt');
     await expect(host.localGit.mutate(project.id, randomUUID(), 'commit', current.snapshotId, 'Stale message', f.signal)).rejects.toThrow('R3_STALE_VIEW');
@@ -471,7 +616,7 @@ it('sends only staged changes to a fake provider, rejects an old confirmation, a
       expect(audit.prepare("SELECT action,status FROM local_git_actions WHERE snapshot_id=? ORDER BY rowid DESC LIMIT 1").get(current.snapshotId))
         .toMatchObject({ action: 'commit', status: 'rejected' });
     } finally { audit.close(); }
-    expect(f.git('log', '-1', '--format=%s').trim()).toBe('initial');
+    expect(f.git('log', '-1', '--format=%s').trim()).toBe('Add directory with non-applicable conventions');
     const newest = await host.localGit.status(project.id, f.signal);
     if (!newest.snapshotId) throw new Error('Missing snapshot.');
     await host.localGit.mutate(project.id, randomUUID(), 'commit', newest.snapshotId, 'Edited message', f.signal);

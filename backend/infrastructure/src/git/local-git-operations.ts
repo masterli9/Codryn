@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdtemp, open, realpath, rename, rmdir, unlink, utimes, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { gitBranchSchema, gitCommitMessageMaxBytes, gitHistoryCursorSchema, gitHistorySchema, gitMessageSchema, gitObjectIdSchema, gitPathSchema, gitSnapshotSchema } from '@codryn/shared';
 import type { GitItem, GitSide, GitSnapshot } from '@codryn/shared';
@@ -261,19 +262,63 @@ export class LocalGitOperations {
     return { snapshotId, paths: paths.slice(0, 250), truncated: paths.length > 250, message: boundedMessage, messageTruncated };
   }
 
-  async stagedDiff(snapshotId: string, signal: AbortSignal): Promise<string> {
+  private async indexedConventions(
+    state: Snapshot, readIndex: (args: readonly string[]) => Promise<string>, signal: AbortSignal
+  ): Promise<string> {
+    const path = 'AGENTS.md';
+    if (!state.policy.decide(path, 'context', { kind: 'file' }).allowed) return '';
+    const gitPath = state.view.projectPrefix ? `${state.view.projectPrefix}/${path}` : path;
+    const entry = await readIndex(['ls-files', '--stage', '-z', '--', gitPath]);
+    const record = /^100(?:644|755) ([0-9a-f]{40}|[0-9a-f]{64}) 0\t([^\0]+)\0$/u.exec(entry);
+    if (!record?.[1] || record[2] !== gitPath) return '';
+    const objectId = record[1];
+    const size = Number((await this.command(state, ['cat-file', '-s', objectId], signal)).trim());
+    if (!Number.isSafeInteger(size) || size <= 0 || size > 4096) return '';
+    const text = await this.command(state, ['cat-file', 'blob', objectId], signal);
+    return text.includes('\0') || text.includes('\uFFFD') ? '' : text.trim();
+  }
+
+  async stagedSuggestionContext(snapshotId: string, signal: AbortSignal): Promise<{ diff: string; conventions: string }> {
     const state = await this.require(snapshotId, signal);
     if (!state.view.canCommit) throw safeError('R4_GIT_UNSAFE');
-    const policy = await ContextPathPolicy.fromProjectRoot(this.projectRoot);
-    const changed = (await this.command(state, ['diff', '--cached', '--name-only', '-z', ...diffFlags, '--'], signal)).split('\0').filter(Boolean);
-    if (!changed.length || changed.some(rootPath => {
-      const path = projectPath(state.view.projectPrefix, rootPath);
-      return path === null || !policy.decide(path, 'context', { kind: 'file' }).allowed;
-    })) throw safeError('R4_GIT_UNSAFE');
-    const raw = await this.command(state, ['diff', '--cached', ...diffFlags, '--', ...changed], signal);
+    // Git recognizes the empty tree by its hash. Without -w, hash-object does not store it.
+    const base = state.view.head ?? gitObjectIdSchema.parse(
+      (await this.command(state, ['hash-object', '-t', 'tree', '--stdin'], signal)).trim()
+    );
+    const info = await lstat(state.index);
+    if (!info.isFile() || await realpath(state.index) !== state.index) throw safeError('R3_STALE_VIEW');
+    const bytes = await readBoundedContextFile(state.index, 32 * 1024 * 1024, info);
+    if (!bytes || digest(bytes) !== state.indexHash) throw safeError('R3_STALE_VIEW');
+    // Keep this outside the repository so a process crash can only leave an OS temp file.
+    const directory = await mkdtemp(join(tmpdir(), 'codryn-suggestion-'));
+    const index = join(directory, 'index');
+    let result: { diff: string; conventions: string };
+    try {
+      await writeFile(index, bytes, { flag: 'wx', mode: 0o600 });
+      const verifyIndex = async () => {
+        if (await regularDigest(index, 32 * 1024 * 1024) !== state.indexHash) throw safeError('R3_STALE_VIEW');
+      };
+      const readIndex = async (args: readonly string[]) => {
+        await verifyIndex();
+        try { return await this.command(state, args, signal, { index }); }
+        finally { await verifyIndex(); }
+      };
+      const flags = [...diffFlags, '--submodule=short'];
+      const changed = (await readIndex(['diff', '--cached', '--name-only', '-z', ...flags, base, '--'])).split('\0').filter(Boolean);
+      if (!changed.length || changed.some(rootPath => {
+        const path = projectPath(state.view.projectPrefix, rootPath);
+        return path === null || !state.policy.decide(path, 'context', { kind: 'file' }).allowed;
+      })) throw safeError('R4_GIT_UNSAFE');
+      const diff = await readIndex(['diff', '--cached', ...flags, base, '--', ...changed]);
+      if (!diff.trim() || Buffer.byteLength(diff) > 24000) throw safeError('R4_GIT_UNSAFE');
+      const conventions = await this.indexedConventions(state, readIndex, signal);
+      result = { diff, conventions };
+    } finally {
+      await unlink(index).catch(() => undefined);
+      await rmdir(directory);
+    }
     await this.require(snapshotId, signal);
-    if (!raw.trim() || Buffer.byteLength(raw) > 24000) throw safeError('R4_GIT_UNSAFE');
-    return raw;
+    return result;
   }
 
   private async withIndex<T>(snapshotId: string, signal: AbortSignal, action: (state: Snapshot, temporary: string, publish: () => Promise<void>) => Promise<T>) {
