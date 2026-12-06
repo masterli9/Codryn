@@ -13,6 +13,7 @@ export interface ChatStore {
 }
 export interface DesktopProjectStore {
   remember(projectId: Uuid, root: string, displayName: string): Promise<R3Project>;
+  recordOpenedGitMode(id: Uuid, mode: R3Project['mode']): Promise<void>;
   get(id: Uuid): Promise<R3Project | null>;
   list(): Promise<readonly R3Project[]>;
   root(id: Uuid): Promise<string>;

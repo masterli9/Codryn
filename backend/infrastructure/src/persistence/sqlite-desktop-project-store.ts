@@ -9,8 +9,15 @@ export class SqliteDesktopProjectStore implements DesktopProjectStore {
   async remember(projectId: Uuid, root: string, displayName: string): Promise<R3Project> {
     const existing = this.database.prepare('SELECT root FROM desktop_projects WHERE project_id=?').get(uuidSchema.parse(projectId));
     if (existing && existing.root !== root) throw new Error('R3_PROJECT_UNAVAILABLE');
-    this.database.prepare('INSERT INTO desktop_projects VALUES(?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET display_name=excluded.display_name').run(projectId, root, displayName, this.clock.now());
+    this.database.prepare(`INSERT INTO desktop_projects (project_id, root, display_name, created_at)
+      VALUES (?,?,?,?) ON CONFLICT(project_id) DO UPDATE SET display_name=excluded.display_name`)
+      .run(projectId, root, displayName, this.clock.now());
     const project = await this.get(projectId); if (!project) throw new Error('R3_NOT_FOUND'); return project;
+  }
+  async recordOpenedGitMode(id: Uuid, mode: R3Project['mode']): Promise<void> {
+    const result = this.database.prepare('UPDATE desktop_projects SET last_opened_git_mode=? WHERE project_id=?')
+      .run(r3ProjectSchema.shape.mode.parse(mode), uuidSchema.parse(id));
+    if (result.changes === 0) throw new Error('R3_NOT_FOUND');
   }
   async get(id: Uuid): Promise<R3Project | null> {
     const row = this.database.prepare('SELECT * FROM desktop_projects WHERE project_id=?').get(uuidSchema.parse(id));

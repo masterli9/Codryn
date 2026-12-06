@@ -17,6 +17,9 @@ const r4CheckInputsSql = `CREATE TABLE r4_verification_inputs (
   tool_paths_json TEXT NOT NULL CHECK(json_valid(tool_paths_json))
 ) STRICT;`;
 
+const r4ProjectOpeningModeSql = `ALTER TABLE desktop_projects ADD COLUMN last_opened_git_mode TEXT
+  CHECK (last_opened_git_mode IN ('git', 'non-git', 'git-unavailable'));`;
+
 const r4WorkspaceSql = `
 ALTER TABLE workspaces ADD COLUMN observed_at TEXT;
 ALTER TABLE workspaces ADD COLUMN change_source TEXT NOT NULL DEFAULT 'unknown';
@@ -245,5 +248,6 @@ export const migrations: readonly Migration[] = [
   { version: 13, name: 'r4_repo_map', sql: r4RepoMapSql, checksum: sha256(r4RepoMapSql) },
   { version: 14, name: 'r4_check_inputs', sql: r4CheckInputsSql, checksum: sha256(r4CheckInputsSql) },
   { version: 15, name: 'r4_workspace_git', sql: r4WorkspaceSql, checksum: sha256(r4WorkspaceSql) },
-  { version: 16, name: 'r4_durable_questions', sql: r4QuestionSql, checksum: sha256(r4QuestionSql) }
+  { version: 16, name: 'r4_durable_questions', sql: r4QuestionSql, checksum: sha256(r4QuestionSql) },
+  { version: 17, name: 'r4_project_opening_mode', sql: r4ProjectOpeningModeSql, checksum: sha256(r4ProjectOpeningModeSql) }
 ];
