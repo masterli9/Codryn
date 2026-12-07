@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { lstat, mkdir, realpath, stat } from 'node:fs/promises';
 import { dirname, join, win32 } from 'node:path';
 
@@ -12,6 +13,21 @@ export interface GitProcessIdentity {
 export interface GitResource {
   readonly commonDir: string;
   readonly identity: string;
+}
+
+export interface GitWorktreeIdentity {
+  readonly gitDir: string;
+  readonly identity: string;
+}
+
+export type GitResourceOperationReservation =
+  | { readonly kind: 'branch-switch' | 'worktree-mutation' | 'index-only' | 'commit'; readonly worktreeId: GitWorktreeIdentity }
+  | { readonly kind: 'git-mutation' };
+
+export interface AgentRunLease {
+  readonly runId: string;
+  /** Call only after the agent and every process it could use to write the worktree have stopped. */
+  release(): Promise<void>;
 }
 
 export interface GitResourceLease {
@@ -34,6 +50,20 @@ export interface GitResourceCoordinatorOptions {
   readonly databasePathForResource?: (resource: GitResource) => string;
 }
 
+interface ActiveLeaseCapability {
+  readonly resourceIdentity: string;
+  active: boolean;
+}
+
+const activeLeaseCapabilities = new WeakMap<object, ActiveLeaseCapability>();
+
+export function assertActiveGitResourceLease(lease: unknown, resource: GitResource): asserts lease is GitResourceLease {
+  if (!lease || typeof lease !== 'object') throw new Error('R4_GIT_LEASE_REQUIRED');
+  const capability = activeLeaseCapabilities.get(lease);
+  if (!capability || !capability.active) throw new Error('R4_GIT_LEASE_REQUIRED');
+  if (capability.resourceIdentity !== resource.identity) throw new Error('R4_GIT_LEASE_RESOURCE_MISMATCH');
+}
+
 interface OwnerRow {
   readonly owner_token: string;
   readonly operation_id: string;
@@ -41,11 +71,13 @@ interface OwnerRow {
   readonly host_pid: number;
   readonly host_creation_file_time: string;
   readonly phase: 'reserved' | 'prepared' | 'stopped';
+  readonly operation_kind: 'git-mutation' | 'branch-switch' | 'worktree-mutation' | 'index-only' | 'commit';
+  readonly worktree_id: string | null;
   readonly process_pid: number | null;
   readonly process_creation_file_time: string | null;
 }
 
-const schemaVersion = 1;
+const schemaVersion = 3;
 
 function identityValid(identity: GitProcessIdentity): boolean {
   return Number.isSafeInteger(identity.pid) && identity.pid > 0 && /^\d{1,20}$/u.test(identity.creationFileTime);
@@ -90,11 +122,15 @@ async function requireCoordinationTarget(resource: GitResource, filename: string
 }
 
 function readOwner(database: DatabaseSync): OwnerRow | undefined {
-  const row = database.prepare('SELECT owner_token, operation_id, profile_id, host_pid, host_creation_file_time, phase, process_pid, process_creation_file_time FROM git_resource_owner WHERE singleton=1').get();
+  const row = database.prepare('SELECT owner_token, operation_id, profile_id, host_pid, host_creation_file_time, phase, operation_kind, worktree_id, process_pid, process_creation_file_time FROM git_resource_owner WHERE singleton=1').get();
   if (row === undefined) return undefined;
   if (typeof row.owner_token !== 'string' || typeof row.operation_id !== 'string' || typeof row.profile_id !== 'string'
     || typeof row.host_pid !== 'number' || typeof row.host_creation_file_time !== 'string'
     || (row.phase !== 'reserved' && row.phase !== 'prepared' && row.phase !== 'stopped')
+    || (row.operation_kind !== 'git-mutation' && row.operation_kind !== 'branch-switch'
+      && row.operation_kind !== 'worktree-mutation' && row.operation_kind !== 'index-only' && row.operation_kind !== 'commit')
+    || (row.worktree_id !== null && typeof row.worktree_id !== 'string')
+    || ((row.operation_kind === 'git-mutation') === (row.worktree_id !== null))
     || (row.process_pid !== null && typeof row.process_pid !== 'number')
     || (row.process_creation_file_time !== null && typeof row.process_creation_file_time !== 'string')) {
     throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
@@ -106,9 +142,19 @@ function readOwner(database: DatabaseSync): OwnerRow | undefined {
     host_pid: row.host_pid,
     host_creation_file_time: row.host_creation_file_time,
     phase: row.phase,
+    operation_kind: row.operation_kind,
+    worktree_id: row.worktree_id,
     process_pid: row.process_pid,
     process_creation_file_time: row.process_creation_file_time,
   };
+}
+
+function hasAgentRun(database: DatabaseSync, worktreeId: string): boolean {
+  return database.prepare('SELECT run_token FROM git_resource_agent_run WHERE worktree_id=? LIMIT 1').get(worktreeId) !== undefined;
+}
+
+function hasAnyAgentRun(database: DatabaseSync): boolean {
+  return database.prepare('SELECT run_token FROM git_resource_agent_run LIMIT 1').get() !== undefined;
 }
 
 function beginImmediate<T>(database: DatabaseSync, effect: () => T): T {
@@ -138,20 +184,38 @@ function openCoordinationDatabase(filename: string): DatabaseSync {
     const journal = database.prepare('PRAGMA journal_mode').get()?.journal_mode;
     if (sync !== 2 || journal !== 'wal') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
     beginImmediate(database, () => {
-      const currentVersion = database.prepare('PRAGMA user_version').get()?.user_version;
-      if (currentVersion !== 0 && currentVersion !== schemaVersion) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
-      database.exec(`CREATE TABLE IF NOT EXISTS git_resource_owner (
-        singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-        owner_token TEXT NOT NULL,
-        operation_id TEXT NOT NULL,
-        profile_id TEXT NOT NULL,
-        host_pid INTEGER NOT NULL CHECK(host_pid > 0),
-        host_creation_file_time TEXT NOT NULL,
-        phase TEXT NOT NULL CHECK(phase IN ('reserved','prepared','stopped')),
-        process_pid INTEGER,
-        process_creation_file_time TEXT,
-        CHECK((process_pid IS NULL) = (process_creation_file_time IS NULL))
-      ) STRICT;`);
+      let currentVersion = database.prepare('PRAGMA user_version').get()?.user_version;
+      if (currentVersion === 1) {
+        database.exec('ALTER TABLE git_resource_owner RENAME TO git_resource_owner_v1;');
+        createOwnerSchemaV3(database);
+        createAgentRunSchema(database);
+        database.exec(`INSERT INTO git_resource_owner (
+          singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
+          operation_kind,worktree_id,process_pid,process_creation_file_time
+        ) SELECT singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
+          'git-mutation',NULL,process_pid,process_creation_file_time FROM git_resource_owner_v1;`);
+        database.exec('DROP TABLE git_resource_owner_v1;');
+        currentVersion = 3;
+      } else if (currentVersion === 2) {
+        database.exec('ALTER TABLE git_resource_owner RENAME TO git_resource_owner_v2;');
+        createOwnerSchemaV3(database);
+        database.exec(`INSERT INTO git_resource_owner (
+          singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
+          operation_kind,worktree_id,process_pid,process_creation_file_time
+        ) SELECT singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
+          operation_kind,worktree_id,process_pid,process_creation_file_time FROM git_resource_owner_v2;`);
+        database.exec('DROP TABLE git_resource_owner_v2;');
+        currentVersion = 3;
+      } else if (currentVersion === 0) {
+        const existing = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_owner'").get();
+        const existingRuns = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_agent_run'").get();
+        if (existing !== undefined || existingRuns !== undefined) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+        createOwnerSchemaV3(database);
+        createAgentRunSchema(database);
+        currentVersion = 3;
+      } else if (currentVersion !== schemaVersion) {
+        throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+      }
       database.exec(`PRAGMA user_version=${schemaVersion};`);
     });
     return database;
@@ -159,6 +223,36 @@ function openCoordinationDatabase(filename: string): DatabaseSync {
     database.close();
     throw error;
   }
+}
+
+function createOwnerSchemaV3(database: DatabaseSync): void {
+  database.exec(`CREATE TABLE git_resource_owner (
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+        owner_token TEXT NOT NULL,
+        operation_id TEXT NOT NULL,
+        profile_id TEXT NOT NULL,
+        host_pid INTEGER NOT NULL CHECK(host_pid > 0),
+        host_creation_file_time TEXT NOT NULL,
+        phase TEXT NOT NULL CHECK(phase IN ('reserved','prepared','stopped')),
+        operation_kind TEXT NOT NULL CHECK(operation_kind IN ('git-mutation','branch-switch','worktree-mutation','index-only','commit')),
+        worktree_id TEXT,
+        process_pid INTEGER,
+        process_creation_file_time TEXT,
+        CHECK((process_pid IS NULL) = (process_creation_file_time IS NULL)),
+        CHECK((operation_kind='git-mutation') = (worktree_id IS NULL))
+      ) STRICT;`);
+}
+
+function createAgentRunSchema(database: DatabaseSync): void {
+  database.exec(`CREATE TABLE git_resource_agent_run (
+    run_token TEXT PRIMARY KEY,
+    worktree_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    profile_id TEXT NOT NULL,
+    host_pid INTEGER NOT NULL CHECK(host_pid > 0),
+    host_creation_file_time TEXT NOT NULL,
+    UNIQUE(worktree_id,run_id)
+  ) STRICT;`);
 }
 
 function isFixedLocalVolume(root: string): boolean {
@@ -200,6 +294,50 @@ function sameResource(left: GitResource, right: GitResource): boolean {
   return left.identity === right.identity && left.commonDir.toLocaleLowerCase('en-US') === right.commonDir.toLocaleLowerCase('en-US');
 }
 
+function validateWorktreeIdentity(resource: GitResource, candidate: GitWorktreeIdentity): GitWorktreeIdentity {
+  if (!candidate || typeof candidate.gitDir !== 'string' || typeof candidate.identity !== 'string'
+    || !win32.isAbsolute(candidate.gitDir) || !/^[a-f0-9]{1,16}:[a-f0-9]{1,32}$/iu.test(candidate.identity)) {
+    throw new Error('R4_GIT_WORKTREE_UNAVAILABLE');
+  }
+  try {
+    const commonDir = realpathSync.native(resource.commonDir);
+    const worktreeGitDir = realpathSync.native(candidate.gitDir);
+    const requestedPath = win32.resolve(candidate.gitDir).toLocaleLowerCase('en-US');
+    if (requestedPath !== win32.resolve(worktreeGitDir).toLocaleLowerCase('en-US')) throw new Error('R4_GIT_WORKTREE_CHANGED');
+    const commonDirDetails = statSync(commonDir, { bigint: true });
+    if (!commonDirDetails.isDirectory() || fileIdentity(commonDirDetails) !== resource.identity) throw new Error('R4_GIT_RESOURCE_CHANGED');
+    const gitDirEntry = lstatSync(candidate.gitDir, { bigint: true });
+    if (!gitDirEntry.isDirectory() || gitDirEntry.isSymbolicLink()) throw new Error('R4_GIT_WORKTREE_CHANGED');
+    const gitDirDetails = statSync(worktreeGitDir, { bigint: true });
+    if (!gitDirDetails.isDirectory() || fileIdentity(gitDirDetails) !== candidate.identity.toLowerCase()) {
+      throw new Error('R4_GIT_WORKTREE_CHANGED');
+    }
+    if (worktreeGitDir.toLocaleLowerCase('en-US') !== commonDir.toLocaleLowerCase('en-US')) {
+      const worktreesDir = join(commonDir, 'worktrees');
+      const worktreesEntry = lstatSync(worktreesDir, { bigint: true });
+      if (!worktreesEntry.isDirectory() || worktreesEntry.isSymbolicLink()) throw new Error('R4_GIT_WORKTREE_CHANGED');
+      const canonicalWorktreesDir = realpathSync.native(worktreesDir);
+      if (canonicalWorktreesDir.toLocaleLowerCase('en-US') !== worktreesDir.toLocaleLowerCase('en-US')) throw new Error('R4_GIT_WORKTREE_CHANGED');
+      const relativeGitDir = win32.relative(canonicalWorktreesDir, worktreeGitDir);
+      if (!relativeGitDir || relativeGitDir === '..' || relativeGitDir.startsWith(`..${win32.sep}`)
+        || win32.isAbsolute(relativeGitDir) || win32.dirname(relativeGitDir) !== '.') {
+        throw new Error('R4_GIT_WORKTREE_CHANGED');
+      }
+      const commonDirPointer = join(worktreeGitDir, 'commondir');
+      const pointerEntry = lstatSync(commonDirPointer, { bigint: true });
+      if (!pointerEntry.isFile() || pointerEntry.isSymbolicLink()) throw new Error('R4_GIT_WORKTREE_CHANGED');
+      const commonDirReference = readFileSync(commonDirPointer, 'utf8').trim();
+      if (!commonDirReference || win32.isAbsolute(commonDirReference)) throw new Error('R4_GIT_WORKTREE_CHANGED');
+      const pointedCommonDir = realpathSync.native(win32.resolve(worktreeGitDir, commonDirReference));
+      if (pointedCommonDir.toLocaleLowerCase('en-US') !== commonDir.toLocaleLowerCase('en-US')) throw new Error('R4_GIT_WORKTREE_CHANGED');
+    }
+    return { gitDir: worktreeGitDir, identity: fileIdentity(gitDirDetails) };
+  } catch (error) {
+    if (error instanceof Error && (error.message === 'R4_GIT_WORKTREE_CHANGED' || error.message === 'R4_GIT_WORKTREE_UNAVAILABLE')) throw error;
+    throw new Error('R4_GIT_WORKTREE_UNAVAILABLE');
+  }
+}
+
 function asProcessIdentity(pid: number, creationFileTime: string): GitProcessIdentity {
   const identity = { pid, creationFileTime };
   if (!identityValid(identity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
@@ -231,11 +369,18 @@ export class GitResourceCoordinator {
     operationId: string,
     signal: AbortSignal,
     run: (lease: GitResourceLease) => Promise<T>,
+    reservation?: GitResourceOperationReservation,
   ): Promise<T> {
     if (!operationId || operationId.length > 200) throw new Error('R4_GIT_OPERATION_INVALID');
+    if (reservation !== undefined && reservation.kind !== 'git-mutation' && reservation.kind !== 'branch-switch'
+      && reservation.kind !== 'worktree-mutation' && reservation.kind !== 'index-only' && reservation.kind !== 'commit') {
+      throw new Error('R4_GIT_OPERATION_INVALID');
+    }
     signal.throwIfAborted();
     const resource = await resolveGitResource(resourceInput.commonDir);
     if (!sameResource(resourceInput, resource)) throw new Error('R4_GIT_RESOURCE_CHANGED');
+    const worktreeIdInput = reservation && reservation.kind !== 'git-mutation' ? reservation.worktreeId : undefined;
+    const worktree = worktreeIdInput ? validateWorktreeIdentity(resource, worktreeIdInput) : undefined;
     const hostIdentity = await this.getCurrentProcessIdentity();
     if (!identityValid(hostIdentity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
     const filename = this.databasePathForResource(resource);
@@ -267,8 +412,15 @@ export class GitResourceCoordinator {
       await requireCoordinationTarget(resource, filename, databaseIdentity);
       const inserted = beginImmediate(database, () => {
         if (readOwner(database)) return false;
-        database.prepare('INSERT INTO git_resource_owner (singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,process_pid,process_creation_file_time) VALUES(1,?,?,?,?,?,?,NULL,NULL)')
-          .run(token, operationId, this.profileId, hostIdentity.pid, hostIdentity.creationFileTime, 'reserved');
+        if (worktree && worktreeIdInput) {
+          const transactionWorktree = validateWorktreeIdentity(resource, worktreeIdInput);
+          if (transactionWorktree.identity !== worktree.identity) return false;
+          if ((reservation?.kind === 'branch-switch' || reservation?.kind === 'worktree-mutation')
+            && hasAgentRun(database, transactionWorktree.identity)) return false;
+        }
+        if ((reservation === undefined || reservation.kind === 'git-mutation') && hasAnyAgentRun(database)) return false;
+        database.prepare('INSERT INTO git_resource_owner (singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,operation_kind,worktree_id,process_pid,process_creation_file_time) VALUES(1,?,?,?,?,?,?,?,?,NULL,NULL)')
+          .run(token, operationId, this.profileId, hostIdentity.pid, hostIdentity.creationFileTime, 'reserved', reservation?.kind ?? 'git-mutation', worktree?.identity ?? null);
         return true;
       });
       if (!inserted) throw new Error('R3_PROJECT_BUSY');
@@ -276,12 +428,14 @@ export class GitResourceCoordinator {
       const lease: GitResourceLease = {
         operationId,
         recordNotStarted: async (identity) => {
+          assertActiveGitResourceLease(lease, resource);
           if (identity !== undefined) {
             if (!identityValid(identity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
             const processStatus = await this.inspectSafely(identity);
             if (processStatus !== 'stopped' && processStatus !== 'reused') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           }
           await requireCoordinationTarget(resource, filename, databaseIdentity);
+          assertActiveGitResourceLease(lease, resource);
           beginImmediate(database, () => {
             const updated = database.prepare("UPDATE git_resource_owner SET phase='stopped' WHERE singleton=1 AND owner_token=? AND phase='reserved' AND process_pid IS NULL AND process_creation_file_time IS NULL")
               .run(token);
@@ -291,8 +445,10 @@ export class GitResourceCoordinator {
           recordStopped = true;
         },
         recordPrepared: async (identity) => {
+          assertActiveGitResourceLease(lease, resource);
           if (!identityValid(identity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           await requireCoordinationTarget(resource, filename, databaseIdentity);
+          assertActiveGitResourceLease(lease, resource);
           beginImmediate(database, () => {
             const result = database.prepare("UPDATE git_resource_owner SET phase='prepared',process_pid=?,process_creation_file_time=? WHERE singleton=1 AND owner_token=? AND phase='reserved' AND process_pid IS NULL")
               .run(identity.pid, identity.creationFileTime, token);
@@ -301,8 +457,10 @@ export class GitResourceCoordinator {
           await requireCoordinationTarget(resource, filename, databaseIdentity);
         },
         recordStopped: async (identity) => {
+          assertActiveGitResourceLease(lease, resource);
           if (!identityValid(identity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           await requireCoordinationTarget(resource, filename, databaseIdentity);
+          assertActiveGitResourceLease(lease, resource);
           beginImmediate(database, () => {
             const result = database.prepare("UPDATE git_resource_owner SET phase='stopped' WHERE singleton=1 AND owner_token=? AND phase='prepared' AND process_pid=? AND process_creation_file_time=?")
               .run(token, identity.pid, identity.creationFileTime);
@@ -313,18 +471,97 @@ export class GitResourceCoordinator {
         },
       };
       let result: T;
+      activeLeaseCapabilities.set(lease, { resourceIdentity: resource.identity, active: true });
       try {
         result = await run(lease);
       } catch (error) {
+        activeLeaseCapabilities.delete(lease);
         if (recordStopped) await this.release(database, token, resource, filename, databaseIdentity);
         throw error;
       }
+      activeLeaseCapabilities.delete(lease);
       if (!recordStopped) throw new Error('R4_GIT_RECOVERY_REQUIRED');
       await this.release(database, token, resource, filename, databaseIdentity);
       return result;
     } finally {
       activeDatabase?.close();
     }
+  }
+
+  async registerAgentRun(
+    resourceInput: GitResource,
+    worktreeIdInput: GitWorktreeIdentity,
+    runId: string,
+    signal: AbortSignal,
+  ): Promise<AgentRunLease> {
+    if (!runId || runId.length > 200) throw new Error('R4_GIT_OPERATION_INVALID');
+    signal.throwIfAborted();
+    const resource = await resolveGitResource(resourceInput.commonDir);
+    if (!sameResource(resourceInput, resource)) throw new Error('R4_GIT_RESOURCE_CHANGED');
+    const worktreeId = validateWorktreeIdentity(resource, worktreeIdInput);
+    const hostIdentity = await this.getCurrentProcessIdentity();
+    if (!identityValid(hostIdentity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+    const filename = this.databasePathForResource(resource);
+    const token = randomUUID();
+    let activeDatabase: DatabaseSync | undefined;
+    let databaseIdentity: string | undefined;
+    try {
+      const preOpenIdentity = await ensureCoordinationTarget(resource, filename);
+      const database = openCoordinationDatabase(filename);
+      activeDatabase = database;
+      try {
+        const openedIdentity = await ensureCoordinationTarget(resource, filename);
+        if (openedIdentity === null || (preOpenIdentity !== null && openedIdentity !== preOpenIdentity)) throw new Error('R4_GIT_RESOURCE_CHANGED');
+        databaseIdentity = openedIdentity;
+        await requireCoordinationTarget(resource, filename, openedIdentity);
+      } catch (error) {
+        database.close();
+        activeDatabase = undefined;
+        throw error;
+      }
+      await this.recoverOwner(database, resource, filename, databaseIdentity);
+      signal.throwIfAborted();
+      await requireCoordinationTarget(resource, filename, databaseIdentity);
+      const inserted = beginImmediate(database, () => {
+        const owner = readOwner(database);
+        if (owner && (owner.operation_kind === 'git-mutation'
+          || ((owner.operation_kind === 'branch-switch' || owner.operation_kind === 'worktree-mutation')
+            && owner.worktree_id === worktreeId.identity))) return false;
+        if (hasAgentRun(database, worktreeId.identity)) return false;
+        const verifiedWorktree = validateWorktreeIdentity(resource, worktreeId);
+        if (verifiedWorktree.identity !== worktreeId.identity) return false;
+        database.prepare('INSERT INTO git_resource_agent_run (run_token,worktree_id,run_id,profile_id,host_pid,host_creation_file_time) VALUES(?,?,?,?,?,?)')
+          .run(token, worktreeId.identity, runId, this.profileId, hostIdentity.pid, hostIdentity.creationFileTime);
+        return true;
+      });
+      await requireCoordinationTarget(resource, filename, databaseIdentity);
+      if (!inserted) throw new Error('R3_PROJECT_BUSY');
+    } finally {
+      activeDatabase?.close();
+    }
+
+    let released = false;
+    return {
+      runId,
+      release: async () => {
+        if (released) return;
+        const currentResource = await resolveGitResource(resource.commonDir);
+        if (!sameResource(resource, currentResource)) throw new Error('R4_GIT_RESOURCE_CHANGED');
+        const verifiedWorktree = validateWorktreeIdentity(resource, worktreeId);
+        if (verifiedWorktree.identity !== worktreeId.identity) throw new Error('R4_GIT_WORKTREE_CHANGED');
+        const releaseDatabase = openCoordinationDatabase(filename);
+        try {
+          await requireCoordinationTarget(resource, filename, databaseIdentity as string);
+          const removed = beginImmediate(releaseDatabase, () => releaseDatabase.prepare('DELETE FROM git_resource_agent_run WHERE run_token=? AND worktree_id=? AND run_id=? AND profile_id=?')
+            .run(token, worktreeId.identity, runId, this.profileId).changes === 1);
+          if (!removed) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          await requireCoordinationTarget(resource, filename, databaseIdentity as string);
+          released = true;
+        } finally {
+          releaseDatabase.close();
+        }
+      },
+    };
   }
 
   private async recoverOwner(database: DatabaseSync, resource: GitResource, filename: string, databaseIdentity: string): Promise<void> {
@@ -346,6 +583,7 @@ export class GitResourceCoordinator {
       const current = readOwner(database);
       if (!current || current.owner_token !== owner.owner_token || current.phase !== owner.phase
         || current.host_pid !== owner.host_pid || current.host_creation_file_time !== owner.host_creation_file_time
+        || current.operation_kind !== owner.operation_kind || current.worktree_id !== owner.worktree_id
         || current.process_pid !== owner.process_pid || current.process_creation_file_time !== owner.process_creation_file_time) return false;
       if (hostStatus !== 'stopped' && hostStatus !== 'reused') return false;
       if (processStatus !== null && processStatus !== 'stopped' && processStatus !== 'reused') return false;

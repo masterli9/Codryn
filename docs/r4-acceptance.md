@@ -64,6 +64,8 @@ Explicitní otevření uloží poslední zjištěný Git režim k projektu; sezn
 
 Rozpracovaný audit FR-VCS-20 nebyl zařazen do sestavení: lokální kopie patche je v `.r3-artifacts/r4-git-audit-wip-2026-12-06.patch` (SHA-256 `281221bbf470d6241018e2192c573e2b24f02051034488e661425641fb635478`). Nezávislé review zjistilo, že po tvrdém pádu hosta může jeho Git proces ještě zapisovat, zatímco zámek profilu už je uvolněn. Dokončení vyžaduje bezpečné vlastnictví a ověření ukončení procesu napříč propojenými worktrees i profily; existující Git locky nelze bez důkazu vlastnictví automaticky mazat. Patch není dokončené řešení a FR-VCS-20 zůstává otevřené.
 
+Následně zrekonstruovaný audit a koordinace agentních běhů jsou zatím nezapojené prototypy. Společný cílený běh koordinátoru, agent-run a auditu prošel 27/27, po starším běhu 39/39. Staré auditní akce zůstávají blokované a nejistá registrace agenta selhává uzavřeně; produkční zapojení stále chybí a FR-VCS-20 zůstává otevřené.
+
 Po této změně prošla úplná sada 844 testů, čtyři byly přeskočeny; 134 souborů prošlo a tři byly přeskočeny. Nový balíček prošel desktopovými Git a Git historie scénáři 2/2. Ověřená identita: zdroj `cdb68d24e92cf390b76dde22f93a4189dec3f09e07eca48f46e0ceeac47f8147`, ASAR `01d3f3b69ba83633a20fd81fd8d932e8a4cf83aa1863bb16d95399280c6fa48b` a EXE `f5c2b89997ebacb2390bb20df2c09bda16956f9dd400d47426c65a17b7452c54`.
 
 ## Proveditelnost obnovy Git procesu — 7. prosince 2026
