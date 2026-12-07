@@ -1,5 +1,11 @@
 # R4 — ověření návaznosti chatu
 
+## Průběžný stav koordinace Git — 7. prosince 2026
+
+Nový `GitResourceCoordinator` a `WindowsGitMutationExecutor` jsou zatím izolované prototypy; nejsou zapojené do `LocalGitService` ani do produkčních Git mutací. Procesní testy v `host-integration` prošly 30/30. Pokrývají skutečné procesy, ověřený Git a pracovní kopie včetně odmítnutého verifieru a chyby startu workeru. Tento dílčí výsledek neuzavírá implementační úkol 2.
+
+Koordinátor zůstává fail-closed: rezervace `reserved` bez identity procesu se při obnově automaticky neuvolní. Uvolnění bez identity vyžaduje explicitní `recordNotStarted` při živém lease a důkaz, že worker vůbec nevznikl; u identifikovaného pozastaveného dítěte se vyžaduje potvrzený konec dítěte přes jeho procesní handle i ukončení workeru. Registrace agentních běhů podle fyzické identity worktree (`registerAgentRun`) zatím není implementována, takže sdílená ochrana proti souběhu aktivního agenta a Git mutace není doložena. `FR-VCS-20` zůstává otevřené.
+
 ## Průběžná regrese — 5. prosince 2026
 
 Úplná sada mimo sandbox prošla: 814 testů, 4 přeskočené, 133 souborů prošlo a 3 byly přeskočeny. Typecheck, lint a kontrola hranic závislostí prošly (405 modulů / 1 386 vazeb). První běh v sandboxu skončil před testy chybou přejmenování dočasných souborů. Další běh se změněným TEMP byl po více než deseti minutách a několika selháních přerušen. Samostatný test guarded writer v sandboxu selhal 5/13, mimo sandbox prošel 13/13; sandbox odmítl mimo jiné pevný odkaz a junction. Tyto výsledky nenahrazují vyhodnocení ostatních přerušených případů.
