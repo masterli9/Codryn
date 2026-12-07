@@ -60,6 +60,12 @@ Rozpracovaný audit FR-VCS-20 nebyl zařazen do sestavení: lokální kopie patc
 
 Po této změně prošla úplná sada 844 testů, čtyři byly přeskočeny; 134 souborů prošlo a tři byly přeskočeny. Nový balíček prošel desktopovými Git a Git historie scénáři 2/2. Ověřená identita: zdroj `cdb68d24e92cf390b76dde22f93a4189dec3f09e07eca48f46e0ceeac47f8147`, ASAR `01d3f3b69ba83633a20fd81fd8d932e8a4cf83aa1863bb16d95399280c6fa48b` a EXE `f5c2b89997ebacb2390bb20df2c09bda16956f9dd400d47426c65a17b7452c54`.
 
+## Proveditelnost obnovy Git procesu — 7. prosince 2026
+
+Bezpečný spike v [runneru](../scripts/spikes/r4-git-ownership-probe.mjs) a jeho [Win32 helperu](../scripts/spikes/r4-git-ownership-probe.cs) proběhl na Windows 11 Pro s Node 24.19.0 a Git for Windows 2.55.0.windows.5. Pět scénářů ukončení hosta nebo workeru před/po GO signalizovalo přímé handle přesného procesu; před GO nevznikl kontrolní soubor, po GO vznikl. Child-process policy odmítla pokus o potomka. Oddělené příkazy na dočasném repozitáři prošly přes přímo rozlišený Git for Windows executable včetně add, restore --staged, rm --cached, write-tree, UTF-8 commit-tree, update-ref, checkout a branch s checkout.workers=1. Experiment byl nezávisle zopakován; naměřené časy jsou závislé na běhu.
+
+Brána úkolu 1 neprošla celým rozsahem a úkoly 2–5 se tím neodemykají. Procesní scénáře používají řízené PowerShell dítě, zatímco skutečné Git příkazy se ověřují odděleně; nebyl prokázán nezměněný HEAD, index a pracovní soubor napříč pádem při Git mutaci. Chybí také opakování na každé podporované instalaci Gitu a trvalý reprodukční protokol běhu. Spike neprokazuje produkční Codryn koordinátor, SQLite přípravu ani souběh profilů. FR-VCS-20 zůstává otevřené; bez doplnění těchto důkazů se pokračovat nemá.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)
