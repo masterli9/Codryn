@@ -20,6 +20,7 @@ namespace R4GitOwnershipProbe
         const uint WAIT_OBJECT_0 = 0;
         const uint INFINITE = 0xFFFFFFFF;
         const uint STARTF_USESTDHANDLES = 0x00000100;
+        const uint HANDLE_FLAG_INHERIT = 0x00000001;
 
         [StructLayout(LayoutKind.Sequential)]
         struct STARTUPINFO
@@ -32,6 +33,8 @@ namespace R4GitOwnershipProbe
         struct STARTUPINFOEX { public STARTUPINFO StartupInfo; public IntPtr lpAttributeList; }
         [StructLayout(LayoutKind.Sequential)]
         struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public uint dwProcessId, dwThreadId; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct SECURITY_ATTRIBUTES { public int nLength; public IntPtr lpSecurityDescriptor; public int bInheritHandle; }
         [StructLayout(LayoutKind.Sequential)]
         struct IO_COUNTERS { public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount; }
         [StructLayout(LayoutKind.Sequential)]
@@ -81,11 +84,158 @@ namespace R4GitOwnershipProbe
         [DllImport("kernel32.dll", SetLastError=true)]
         static extern IntPtr GetStdHandle(int standardHandle);
         [DllImport("kernel32.dll", SetLastError=true)]
+        static extern bool CreatePipe(out IntPtr readPipe, out IntPtr writePipe, ref SECURITY_ATTRIBUTES attributes, uint size);
+        [DllImport("kernel32.dll", SetLastError=true)]
+        static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
+        [DllImport("kernel32.dll", SetLastError=true)]
+        static extern bool WriteFile(IntPtr file, byte[] buffer, uint count, out uint written, IntPtr overlapped);
+        [DllImport("kernel32.dll", SetLastError=true)]
         static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
 
         static Exception Win32(string operation) { return new Win32Exception(Marshal.GetLastWin32Error(), operation); }
         static void Check(bool ok, string operation) { if (!ok) throw Win32(operation); }
         static string Q(string value) { return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
+
+        public static int RunGitCommand(string gitPath, string cwd, string arguments, string stdinBase64)
+        {
+            IntPtr job = IntPtr.Zero, list = IntPtr.Zero, jobValue = IntPtr.Zero, policyValue = IntPtr.Zero;
+            IntPtr inputRead = IntPtr.Zero, inputWrite = IntPtr.Zero;
+            PROCESS_INFORMATION pi = new PROCESS_INFORMATION();
+            try
+            {
+                job = CreateJobObjectW(IntPtr.Zero, null);
+                if (job == IntPtr.Zero) throw Win32("CreateJobObjectW(git command)");
+                EXTENDED_LIMIT_INFORMATION limits = new EXTENDED_LIMIT_INFORMATION();
+                limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+                limits.BasicLimitInformation.ActiveProcessLimit = 1;
+                IntPtr limitsPtr = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(EXTENDED_LIMIT_INFORMATION)));
+                try { Marshal.StructureToPtr(limits, limitsPtr, false); Check(SetInformationJobObject(job, 9, limitsPtr, (uint)Marshal.SizeOf(typeof(EXTENDED_LIMIT_INFORMATION))), "SetInformationJobObject(git command)"); }
+                finally { Marshal.FreeHGlobal(limitsPtr); }
+
+                IntPtr size = IntPtr.Zero;
+                InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
+                list = Marshal.AllocHGlobal(size);
+                Check(InitializeProcThreadAttributeList(list, 2, 0, ref size), "InitializeProcThreadAttributeList(git command)");
+                jobValue = Marshal.AllocHGlobal(IntPtr.Size);
+                Marshal.WriteIntPtr(jobValue, job);
+                Check(UpdateProcThreadAttribute(list, 0, new IntPtr(PROC_THREAD_ATTRIBUTE_JOB_LIST), jobValue, new IntPtr(IntPtr.Size), IntPtr.Zero, IntPtr.Zero), "UpdateProcThreadAttribute(GIT_JOB_LIST)");
+                policyValue = Marshal.AllocHGlobal(sizeof(uint));
+                Marshal.WriteInt32(policyValue, unchecked((int)PROCESS_CREATION_CHILD_PROCESS_RESTRICTED));
+                Check(UpdateProcThreadAttribute(list, 0, new IntPtr(PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY), policyValue, new IntPtr(sizeof(uint)), IntPtr.Zero, IntPtr.Zero), "UpdateProcThreadAttribute(GIT_CHILD_PROCESS_POLICY)");
+
+                SECURITY_ATTRIBUTES pipeAttributes = new SECURITY_ATTRIBUTES();
+                pipeAttributes.nLength = Marshal.SizeOf(typeof(SECURITY_ATTRIBUTES));
+                pipeAttributes.bInheritHandle = 1;
+                Check(CreatePipe(out inputRead, out inputWrite, ref pipeAttributes, 0), "CreatePipe(git stdin)");
+                Check(SetHandleInformation(inputWrite, HANDLE_FLAG_INHERIT, 0), "SetHandleInformation(git stdin)");
+
+                string command = Q(gitPath) + " " + arguments;
+                STARTUPINFOEX startup = new STARTUPINFOEX();
+                startup.StartupInfo.cb = (uint)Marshal.SizeOf(typeof(STARTUPINFOEX));
+                startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+                startup.StartupInfo.hStdInput = inputRead;
+                startup.StartupInfo.hStdOutput = GetStdHandle(-11);
+                startup.StartupInfo.hStdError = GetStdHandle(-12);
+                startup.lpAttributeList = list;
+                Check(CreateProcessW(gitPath, new StringBuilder(command), IntPtr.Zero, IntPtr.Zero, true,
+                    CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, IntPtr.Zero, cwd, ref startup, out pi), "CreateProcessW(git command)");
+                Check(CloseHandle(inputRead), "CloseHandle(git stdin read parent)"); inputRead = IntPtr.Zero;
+                byte[] stdin = Convert.FromBase64String(stdinBase64 ?? "");
+                if (stdin.Length > 0)
+                {
+                    uint written;
+                    Check(WriteFile(inputWrite, stdin, (uint)stdin.Length, out written, IntPtr.Zero), "WriteFile(git stdin)");
+                    if (written != stdin.Length) throw new IOException("Git stdin was only partially written");
+                }
+                Check(CloseHandle(inputWrite), "CloseHandle(git stdin write)"); inputWrite = IntPtr.Zero;
+                long creation, exit, kernel, user;
+                Check(GetProcessTimes(pi.hProcess, out creation, out exit, out kernel, out user), "GetProcessTimes(git command)");
+                Console.WriteLine("READY " + pi.dwProcessId + " " + creation);
+                Console.Out.Flush();
+                string go = Console.ReadLine();
+                if (go != "GO") throw new InvalidOperationException("Git command was not granted GO");
+                Check(ResumeThread(pi.hThread) != 0xFFFFFFFF, "ResumeThread(git command)");
+                Console.WriteLine("GO"); Console.Out.Flush();
+                uint wait = WaitForSingleObject(pi.hProcess, INFINITE);
+                if (wait != WAIT_OBJECT_0) throw Win32("WaitForSingleObject(git command)");
+                uint code; Check(GetExitCodeProcess(pi.hProcess, out code), "GetExitCodeProcess(git command)");
+                Console.WriteLine("EXIT " + code); Console.Out.Flush();
+                return (int)code;
+            }
+            finally
+            {
+                if (inputRead != IntPtr.Zero) CloseHandle(inputRead);
+                if (inputWrite != IntPtr.Zero) CloseHandle(inputWrite);
+                if (pi.hThread != IntPtr.Zero) CloseHandle(pi.hThread);
+                if (pi.hProcess != IntPtr.Zero) CloseHandle(pi.hProcess);
+                if (list != IntPtr.Zero) { DeleteProcThreadAttributeList(list); Marshal.FreeHGlobal(list); }
+                if (jobValue != IntPtr.Zero) Marshal.FreeHGlobal(jobValue);
+                if (policyValue != IntPtr.Zero) Marshal.FreeHGlobal(policyValue);
+                if (job != IntPtr.Zero) CloseHandle(job);
+            }
+        }
+
+        public static int RunSuspendedGit(string gitPath, string cwd, string marker)
+        {
+            IntPtr job = IntPtr.Zero, list = IntPtr.Zero, jobValue = IntPtr.Zero, policyValue = IntPtr.Zero;
+            PROCESS_INFORMATION pi = new PROCESS_INFORMATION();
+            try
+            {
+                job = CreateJobObjectW(IntPtr.Zero, null);
+                if (job == IntPtr.Zero) throw Win32("CreateJobObjectW(git)");
+                EXTENDED_LIMIT_INFORMATION limits = new EXTENDED_LIMIT_INFORMATION();
+                limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+                limits.BasicLimitInformation.ActiveProcessLimit = 1;
+                IntPtr limitsPtr = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(EXTENDED_LIMIT_INFORMATION)));
+                try { Marshal.StructureToPtr(limits, limitsPtr, false); Check(SetInformationJobObject(job, 9, limitsPtr, (uint)Marshal.SizeOf(typeof(EXTENDED_LIMIT_INFORMATION))), "SetInformationJobObject(git)"); }
+                finally { Marshal.FreeHGlobal(limitsPtr); }
+
+                IntPtr size = IntPtr.Zero;
+                InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
+                list = Marshal.AllocHGlobal(size);
+                Check(InitializeProcThreadAttributeList(list, 2, 0, ref size), "InitializeProcThreadAttributeList(git)");
+                jobValue = Marshal.AllocHGlobal(IntPtr.Size);
+                Marshal.WriteIntPtr(jobValue, job);
+                Check(UpdateProcThreadAttribute(list, 0, new IntPtr(PROC_THREAD_ATTRIBUTE_JOB_LIST), jobValue, new IntPtr(IntPtr.Size), IntPtr.Zero, IntPtr.Zero), "UpdateProcThreadAttribute(GIT_JOB_LIST)");
+                policyValue = Marshal.AllocHGlobal(sizeof(uint));
+                Marshal.WriteInt32(policyValue, unchecked((int)PROCESS_CREATION_CHILD_PROCESS_RESTRICTED));
+                Check(UpdateProcThreadAttribute(list, 0, new IntPtr(PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY), policyValue, new IntPtr(sizeof(uint)), IntPtr.Zero, IntPtr.Zero), "UpdateProcThreadAttribute(GIT_CHILD_PROCESS_POLICY)");
+
+                string command = Q(gitPath) + " -c checkout.workers=1 status --porcelain";
+                STARTUPINFOEX startup = new STARTUPINFOEX();
+                startup.StartupInfo.cb = (uint)Marshal.SizeOf(typeof(STARTUPINFOEX));
+                startup.lpAttributeList = list;
+                Check(CreateProcessW(gitPath, new StringBuilder(command), IntPtr.Zero, IntPtr.Zero, false,
+                    CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, IntPtr.Zero, cwd, ref startup, out pi), "CreateProcessW(git)");
+                long creation, exit, kernel, user;
+                Check(GetProcessTimes(pi.hProcess, out creation, out exit, out kernel, out user), "GetProcessTimes(git)");
+                Console.WriteLine("READY " + pi.dwProcessId + " " + creation);
+                Console.Out.Flush();
+                string go = Console.ReadLine();
+                if (go == "GO")
+                {
+                    Check(ResumeThread(pi.hThread) != 0xFFFFFFFF, "ResumeThread(git)");
+                    Console.WriteLine("GO");
+                    Console.Out.Flush();
+                    uint wait = WaitForSingleObject(pi.hProcess, INFINITE);
+                    if (wait != WAIT_OBJECT_0) throw Win32("WaitForSingleObject(git)");
+                    uint code; Check(GetExitCodeProcess(pi.hProcess, out code), "GetExitCodeProcess(git)");
+                    Console.WriteLine("EXIT " + code);
+                    Console.Out.Flush();
+                }
+                if (!String.IsNullOrEmpty(marker)) File.WriteAllText(marker, "created-suspended");
+                return 0;
+            }
+            finally
+            {
+                if (pi.hThread != IntPtr.Zero) CloseHandle(pi.hThread);
+                if (pi.hProcess != IntPtr.Zero) CloseHandle(pi.hProcess);
+                if (list != IntPtr.Zero) { DeleteProcThreadAttributeList(list); Marshal.FreeHGlobal(list); }
+                if (jobValue != IntPtr.Zero) Marshal.FreeHGlobal(jobValue);
+                if (policyValue != IntPtr.Zero) Marshal.FreeHGlobal(policyValue);
+                if (job != IntPtr.Zero) CloseHandle(job);
+            }
+        }
 
         public static int RunWorker(string marker, string descendantAllowed, string descendantRejected)
         {
