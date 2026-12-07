@@ -19,6 +19,24 @@ describe('FileWorkspaceObserver', () => {
     } finally { observer.close(); await rm(root, { recursive: true, force: true }); }
   });
 
+  it('ignores coordination database writes while still observing Git metadata changes', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'codryn-r4-observer-'));
+    await mkdir(join(root, '.git', 'codryn'), { recursive: true });
+    const observer = new FileWorkspaceObserver(root);
+    try {
+      await writeFile(join(root, 'file.txt'), 'fixture');
+      const before = await observer.inspect(new AbortController().signal);
+      await writeFile(join(root, '.git', 'codryn', 'git-coordination.sqlite-wal'), 'internal');
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const afterCoordination = await observer.inspect(new AbortController().signal);
+      expect(afterCoordination.watcherGeneration).toBe(before.watcherGeneration);
+      await writeFile(join(root, '.git', 'HEAD'), 'ref: refs/heads/main');
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const afterHead = await observer.inspect(new AbortController().signal);
+      expect(afterHead.watcherGeneration).not.toBe(afterCoordination.watcherGeneration);
+    } finally { observer.close(); await rm(root, { recursive: true, force: true }); }
+  });
+
   it.each(['head', 'branch', 'indexHash', 'conflicts'] as const)('includes Git %s in verification identity', async (field) => {
     const root = await mkdtemp(join(tmpdir(), 'codryn-r2-git-identity-'));
     const baseline = { mode: 'git' as const, head: 'head', branch: 'main', indexHash: 'index', conflicts: [] as string[], status: [], worktreeIdentity: root };

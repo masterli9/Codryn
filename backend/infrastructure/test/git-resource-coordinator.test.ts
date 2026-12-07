@@ -490,6 +490,109 @@ describe('GitResourceCoordinator', () => {
     }
   });
 
+  it('allows sequential prepared processes under one lease after no-start and stopped proofs', async () => {
+    const api = await loadApi();
+    const current = await fixture();
+    const nextChild = { pid: 41006, creationFileTime: '134411200000000006' };
+    try {
+      const resource = await api.resolveGitResource(current.commonDir);
+      const owner = coordinator(api, 'profile-sequential', firstHost, stopped);
+      let firstToken: unknown;
+      let secondToken: unknown;
+      await expect(owner.withExclusive(resource, 'operation-sequential', AbortSignal.timeout(10_000), async (lease) => {
+        await lease.recordNotStarted();
+        await lease.recordPrepared(child);
+        await lease.recordStopped(child);
+        const { DatabaseSync } = await import('node:sqlite');
+        const db = new DatabaseSync(join(current.commonDir, 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+        try {
+          firstToken = db.prepare('SELECT owner_token FROM git_resource_owner WHERE singleton=1').get()?.owner_token;
+        } finally {
+          db.close();
+        }
+        await lease.recordPrepared(nextChild);
+        const verify = new DatabaseSync(join(current.commonDir, 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+        try {
+          const row = verify.prepare('SELECT owner_token, phase, process_pid, process_creation_file_time FROM git_resource_owner WHERE singleton=1').get();
+          secondToken = row?.owner_token;
+          expect(row).toMatchObject({ phase: 'prepared', process_pid: nextChild.pid, process_creation_file_time: nextChild.creationFileTime });
+        } finally {
+          verify.close();
+        }
+        await expect(lease.recordStopped(child)).rejects.toThrow('R4_GIT_COORDINATION_UNAVAILABLE');
+        await lease.recordStopped(nextChild);
+        return 'sequential';
+      })).resolves.toBe('sequential');
+      expect(secondToken).toBe(firstToken);
+    } finally {
+      await rm(current.root, { recursive: true, force: true });
+    }
+  });
+
+  it('accepts a later no-start result while retaining the prior stopped identity', async () => {
+    const api = await loadApi();
+    const current = await fixture();
+    const nextChild = { pid: 41008, creationFileTime: '134411200000000008' };
+    try {
+      const resource = await api.resolveGitResource(current.commonDir);
+      const owner = coordinator(api, 'profile-sequential-no-start', firstHost, stopped);
+      await expect(owner.withExclusive(resource, 'operation-sequential-no-start', AbortSignal.timeout(10_000), async (lease) => {
+        await lease.recordPrepared(child);
+        await lease.recordStopped(child);
+        await lease.recordNotStarted(nextChild);
+        return 'stopped';
+      })).resolves.toBe('stopped');
+    } finally {
+      await rm(current.root, { recursive: true, force: true });
+    }
+  });
+
+  it('does not release an earlier stopped identity if its next preparation cannot prove it stopped', async () => {
+    const api = await loadApi();
+    const current = await fixture();
+    const nextChild = { pid: 41009, creationFileTime: '134411200000000009' };
+    let previousStatus: 'stopped' | 'running' = 'stopped';
+    const inspect = async (identity: TestProcessIdentity) => identity.pid === child.pid ? previousStatus : 'stopped' as const;
+    try {
+      const resource = await api.resolveGitResource(current.commonDir);
+      const owner = coordinator(api, 'profile-sequential-uncertain', firstHost, inspect);
+      await expect(owner.withExclusive(resource, 'operation-sequential-uncertain', AbortSignal.timeout(10_000), async (lease) => {
+        await lease.recordPrepared(child);
+        await lease.recordStopped(child);
+        previousStatus = 'running';
+        await expect(lease.recordPrepared(nextChild)).rejects.toThrow('R4_GIT_COORDINATION_UNAVAILABLE');
+      })).rejects.toThrow('R4_GIT_RECOVERY_REQUIRED');
+
+      const contender = coordinator(api, 'profile-sequential-uncertain-contender', secondHost, inspect);
+      await expect(contender.withExclusive(resource, 'operation-sequential-uncertain-contender', AbortSignal.timeout(10_000), async (lease) => {
+        await lease.recordNotStarted();
+      })).rejects.toThrow('R3_PROJECT_BUSY');
+    } finally {
+      await rm(current.root, { recursive: true, force: true });
+    }
+  });
+  it('keeps the lease blocked if a later prepared process exits its owner without stop proof', async () => {
+    const api = await loadApi();
+    const current = await fixture();
+    const nextChild = { pid: 41007, creationFileTime: '134411200000000007' };
+    const inspect = async (identity: TestProcessIdentity) => identity.pid === nextChild.pid ? 'running' as const : 'stopped' as const;
+    try {
+      const resource = await api.resolveGitResource(current.commonDir);
+      const owner = coordinator(api, 'profile-sequential-crash', firstHost, inspect);
+      await expect(owner.withExclusive(resource, 'operation-sequential-crash', AbortSignal.timeout(10_000), async (lease) => {
+        await lease.recordPrepared(child);
+        await lease.recordStopped(child);
+        await lease.recordPrepared(nextChild);
+      })).rejects.toThrow('R4_GIT_RECOVERY_REQUIRED');
+
+      const contender = coordinator(api, 'profile-sequential-contender', secondHost, inspect);
+      await expect(contender.withExclusive(resource, 'operation-sequential-contender', AbortSignal.timeout(10_000), async (lease) => {
+        await lease.recordNotStarted();
+      })).rejects.toThrow('R3_PROJECT_BUSY');
+    } finally {
+      await rm(current.root, { recursive: true, force: true });
+    }
+  });
   it('does not complete recordPrepared until the FULL commit is visible, and requires recordStopped to release', async () => {
     const api = await loadApi();
     const current = await fixture();

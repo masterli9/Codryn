@@ -34,6 +34,7 @@ export interface GitMutationResult {
   readonly processIdentity?: GitProcessIdentity;
   readonly failureCode?: string;
   readonly terminationConfirmed: boolean;
+  readonly notStarted?: true;
 }
 export interface WindowsGitMutationExecutorOptions {
   readonly verifyExecutable: (executable: string) => Promise<VerifiedGitInstallation | null>;
@@ -56,7 +57,7 @@ function result(status: GitMutationResult['status'], started: number, patch: Par
   return { status, exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0), truncated: false, durationMs: Date.now() - started, terminationConfirmed: false, ...patch };
 }
 async function noStart(lease: GitResourceLease, started: number, status: GitMutationResult['status'], failureCode: string, identity?: GitProcessIdentity): Promise<GitMutationResult> {
-  try { await lease.recordNotStarted(identity); return result(status, started, { failureCode, terminationConfirmed: true, ...(identity ? { processIdentity: identity } : {}) }); }
+  try { await lease.recordNotStarted(identity); return result(status, started, { failureCode, terminationConfirmed: true, notStarted: true, ...(identity ? { processIdentity: identity } : {}) }); }
   catch { return result('indeterminate', started, { failureCode: 'lease_not_started_unrecorded' }); }
 }
 function validRequest(spec: WindowsGitMutationSpec): boolean {
@@ -78,7 +79,7 @@ function validProof(path: string, version: string, proof: VerifiedGitInstallatio
 function externalAssetPath(value: string): string {
   return value.includes('.asar' + sep) ? value.replace('.asar' + sep, '.asar.unpacked' + sep) : value;
 }
-function safeEnvironment(source: Record<string, string | undefined>): Record<string, string> {
+export function protectedGitEnvironment(source: Record<string, string | undefined> = process.env): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) if (SAFE_ENVIRONMENT.has(key.toUpperCase()) && value !== undefined) out[key] = value;
   return out;
@@ -110,11 +111,22 @@ export async function verifyGitInstallation(executable: string): Promise<Verifie
     if (!trustedGitRoots.has(installRoot.toLowerCase()) && !trustedWindowsApps) return null;
     const file = await stat(canonical);
     if (!file.isFile()) return null;
-    const child = spawnSync(canonical, ['--version'], { windowsHide: true, shell: false, encoding: 'buffer', timeout: 3_000, maxBuffer: 4_096, env: safeEnvironment(process.env) });
+    const child = spawnSync(canonical, ['--version'], { windowsHide: true, shell: false, encoding: 'buffer', timeout: 3_000, maxBuffer: 4_096, env: protectedGitEnvironment() });
     const version = Buffer.isBuffer(child.stdout) ? child.stdout.toString('utf8').trim() : '';
     if (child.error || child.status !== 0 || !/^git version \d+\.\d+(?:\.\d+)?(?:\.windows\.\d+)?$/i.test(version)) return null;
     return { executable: canonical, installRoot, layout, version, sha256: await hashFile(canonical) };
   } catch { return null; }
+}
+
+export async function verifiedGitExecutable(command: string): Promise<string> {
+  const canonical = await realpath(command);
+  const folder = dirname(canonical);
+  const installRoot = dirname(folder);
+  for (const candidate of [canonical, join(installRoot, 'mingw64', 'bin', 'git.exe'), join(installRoot, 'ucrt64', 'bin', 'git.exe')]) {
+    const proof = await verifyGitInstallation(candidate);
+    if (proof) return proof.executable;
+  }
+  throw new Error('R4_GIT_RESOURCE_UNAVAILABLE');
 }
 
 interface WorkerMessage { type: string; [key: string]: unknown }
@@ -130,7 +142,7 @@ export class WindowsGitMutationExecutor {
     this.workerPath = externalAssetPath(options.workerPath ?? workerDefault);
     this.jobPath = externalAssetPath(options.jobPath ?? jobDefault);
   }
-  async run(spec: WindowsGitMutationSpec, lease: GitResourceLease, signal: AbortSignal): Promise<GitMutationResult> {
+  async run(spec: WindowsGitMutationSpec, lease: GitResourceLease, signal: AbortSignal, beforeStart?: () => Promise<void>): Promise<GitMutationResult> {
     const started = Date.now();
     if (!validRequest(spec)) return noStart(lease, started, 'failed', 'invalid_request');
     if (process.platform !== 'win32') return noStart(lease, started, 'unsupported', 'unsupported_platform');
@@ -146,7 +158,7 @@ export class WindowsGitMutationExecutor {
     if (Buffer.byteLength(wire, 'ascii') > MAX_WIRE_BYTES) return noStart(lease, started, 'failed', 'request_too_large');
     let child;
     try {
-      child = spawn(this.shellPath, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',this.workerPath,'-JobPath',this.jobPath,'-CommandJson',wire], { cwd, env: safeEnvironment(process.env), windowsHide: true, shell: false, stdio: ['pipe','pipe','pipe'] });
+      child = spawn(this.shellPath, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',this.workerPath,'-JobPath',this.jobPath,'-CommandJson',wire], { cwd, env: protectedGitEnvironment(), windowsHide: true, shell: false, stdio: ['pipe','pipe','pipe'] });
     } catch { return noStart(lease, started, 'failed', 'worker_start_failed'); }
     let pending = '';
     let stdout = Buffer.alloc(0); let stderr = Buffer.alloc(0); let identity: GitProcessIdentity | undefined;
@@ -164,7 +176,10 @@ export class WindowsGitMutationExecutor {
         if (message.type === 'prepared' && !prepared && typeof message.pid === 'number' && typeof message.creationFileTime === 'string') {
           const processIdentity: GitProcessIdentity = { pid: message.pid, creationFileTime: message.creationFileTime };
           identity = processIdentity;
-          preparePromise = Promise.resolve().then(() => lease.recordPrepared(processIdentity)).then(() => { prepared = true; if (!signal.aborted) send('start'); else send('cancel'); }, () => { workerNotStarted = true; workerNoStartIdentity = processIdentity; send('cancel'); });
+          preparePromise = Promise.resolve().then(async () => {
+            await beforeStart?.();
+            await lease.recordPrepared(processIdentity);
+          }).then(() => { prepared = true; if (!signal.aborted) send('start'); else send('cancel'); }, () => { workerNotStarted = true; workerNoStartIdentity = processIdentity; send('cancel'); });
         } else if (message.type === 'output' && typeof message.stream === 'string' && typeof message.data === 'string') {
           const bytes = Buffer.from(message.data, 'base64'); if (message.stream === 'stdout') stdout = Buffer.concat([stdout, bytes]); else if (message.stream === 'stderr') stderr = Buffer.concat([stderr, bytes]);
         } else if (message.type === 'result') {
@@ -223,7 +238,7 @@ export async function inspectProcess(identity: GitProcessIdentity): Promise<'run
 async function inspectViaWorker(input: Record<string, unknown>): Promise<Record<string, unknown>> {
   const shell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const worker = externalAssetPath(workerDefault); const job = externalAssetPath(jobDefault);
-  const child = spawn(shell, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',worker,'-JobPath',job,'-CommandJson',Buffer.from(JSON.stringify(input)).toString('base64')], { windowsHide: true, shell: false, stdio: ['ignore','pipe','ignore'], env: safeEnvironment(process.env) });
+  const child = spawn(shell, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',worker,'-JobPath',job,'-CommandJson',Buffer.from(JSON.stringify(input)).toString('base64')], { windowsHide: true, shell: false, stdio: ['ignore','pipe','ignore'], env: protectedGitEnvironment() });
   const chunks: Buffer[] = []; child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
   const exit = await new Promise<number | null>((resolveExit, reject) => { child.once('error', reject); child.once('close', resolveExit); });
   if (exit !== 0) throw new Error('identity_helper_failed');

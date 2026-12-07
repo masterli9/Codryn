@@ -77,6 +77,10 @@ public static class R4GitMutationJob
         var all=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables()) { var k=(string)e.Key; if(k.Equals("SystemRoot",StringComparison.OrdinalIgnoreCase)||k.Equals("SystemDrive",StringComparison.OrdinalIgnoreCase)||k.Equals("WINDIR",StringComparison.OrdinalIgnoreCase)||k.Equals("TEMP",StringComparison.OrdinalIgnoreCase)||k.Equals("TMP",StringComparison.OrdinalIgnoreCase)||k.Equals("PATH",StringComparison.OrdinalIgnoreCase)) all[k]=(string)e.Value; }
         foreach(var p in env) { if(!(p.Key.Equals("PATH",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("SYSTEMROOT",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("SYSTEMDRIVE",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("WINDIR",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("TEMP",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("TMP",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("COMSPEC",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("PATHEXT",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("HOME",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("USERPROFILE",StringComparison.OrdinalIgnoreCase)))throw new InvalidOperationException("unsafe_environment"); all[p.Key]=p.Value; }
+        // Match the fixed configuration of the read-only Git probes, regardless of the parent environment.
+        all["GIT_CONFIG_NOSYSTEM"]="1"; all["GIT_OPTIONAL_LOCKS"]="0"; all["GIT_TERMINAL_PROMPT"]="0";
+        all["GIT_NO_LAZY_FETCH"]="1"; all["GIT_LITERAL_PATHSPECS"]="1"; all["GIT_NO_REPLACE_OBJECTS"]="1";
+        all["GIT_PAGER"]="cat"; all["LC_ALL"]="C";
         var b=new StringBuilder();foreach(var p in all)b.Append(p.Key).Append('=').Append(p.Value).Append('\0');return b.Append('\0').ToString();
     }
     public static object Inspect(int pid,string expected,string mode) {

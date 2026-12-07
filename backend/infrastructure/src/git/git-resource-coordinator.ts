@@ -436,24 +436,72 @@ export class GitResourceCoordinator {
           }
           await requireCoordinationTarget(resource, filename, databaseIdentity);
           assertActiveGitResourceLease(lease, resource);
+          const previous = readOwner(database);
+          if (!previous || previous.owner_token !== token || (previous.phase !== 'reserved' && previous.phase !== 'stopped')) {
+            throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          if (previous.phase === 'reserved' && (previous.process_pid !== null || previous.process_creation_file_time !== null)) {
+            throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          recordStopped = false;
+          if (previous.phase === 'stopped' && previous.process_pid !== null) {
+            if (previous.process_creation_file_time === null) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            const previousIdentity = { pid: previous.process_pid, creationFileTime: previous.process_creation_file_time };
+            const processStatus = await this.inspectSafely(previousIdentity);
+            if (processStatus !== 'stopped' && processStatus !== 'reused') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          assertActiveGitResourceLease(lease, resource);
           beginImmediate(database, () => {
-            const updated = database.prepare("UPDATE git_resource_owner SET phase='stopped' WHERE singleton=1 AND owner_token=? AND phase='reserved' AND process_pid IS NULL AND process_creation_file_time IS NULL")
-              .run(token);
+            const current = readOwner(database);
+            if (!current || current.owner_token !== token || current.phase !== previous.phase
+              || current.process_pid !== previous.process_pid
+              || current.process_creation_file_time !== previous.process_creation_file_time) {
+              throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            }
+            const updated = database.prepare("UPDATE git_resource_owner SET phase='stopped' WHERE singleton=1 AND owner_token=? AND phase=? AND process_pid IS ? AND process_creation_file_time IS ?")
+              .run(token, previous.phase, previous.process_pid, previous.process_creation_file_time);
             if (updated.changes !== 1) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           });
           await requireCoordinationTarget(resource, filename, databaseIdentity);
           recordStopped = true;
         },
         recordPrepared: async (identity) => {
+          recordStopped = false;
           assertActiveGitResourceLease(lease, resource);
           if (!identityValid(identity)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           await requireCoordinationTarget(resource, filename, databaseIdentity);
           assertActiveGitResourceLease(lease, resource);
+          const previous = readOwner(database);
+          if (!previous || previous.owner_token !== token || (previous.phase !== 'reserved' && previous.phase !== 'stopped')) {
+            throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          if (previous.phase === 'reserved' && (previous.process_pid !== null || previous.process_creation_file_time !== null)) {
+            throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          if (previous.phase === 'stopped' && previous.process_pid !== null) {
+            if (previous.process_creation_file_time === null) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            const previousIdentity = { pid: previous.process_pid, creationFileTime: previous.process_creation_file_time };
+            const processStatus = await this.inspectSafely(previousIdentity);
+            if (processStatus !== 'stopped' && processStatus !== 'reused') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            if (previousIdentity.pid === identity.pid && previousIdentity.creationFileTime === identity.creationFileTime) {
+              throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            }
+          }
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          assertActiveGitResourceLease(lease, resource);
           beginImmediate(database, () => {
-            const result = database.prepare("UPDATE git_resource_owner SET phase='prepared',process_pid=?,process_creation_file_time=? WHERE singleton=1 AND owner_token=? AND phase='reserved' AND process_pid IS NULL")
-              .run(identity.pid, identity.creationFileTime, token);
+            const current = readOwner(database);
+            if (!current || current.owner_token !== token || current.phase !== previous.phase
+              || current.process_pid !== previous.process_pid
+              || current.process_creation_file_time !== previous.process_creation_file_time) {
+              throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            }
+            const result = database.prepare("UPDATE git_resource_owner SET phase='prepared',process_pid=?,process_creation_file_time=? WHERE singleton=1 AND owner_token=? AND phase=? AND process_pid IS ? AND process_creation_file_time IS ?")
+              .run(identity.pid, identity.creationFileTime, token, previous.phase, previous.process_pid, previous.process_creation_file_time);
             if (result.changes !== 1) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           });
+          recordStopped = false;
           await requireCoordinationTarget(resource, filename, databaseIdentity);
         },
         recordStopped: async (identity) => {

@@ -65,9 +65,7 @@ function requireAction(row: ActionRow | undefined, expected: 'queued' | 'started
 }
 
 /**
- * Durable Git-operation audit using only the existing `events`, `local_git_actions`,
- * `workspaces`, and `workspace_mutations` tables. This service is deliberately not
- * wired into production Git paths until the process/coordinator protection is complete.
+ * Records Git request transitions and their workspace revisions in the profile database.
  */
 export class SqliteGitOperationAudit {
   constructor(
@@ -91,6 +89,17 @@ export class SqliteGitOperationAudit {
         item.projectId, item.requestId, item.action, item.snapshotId, occurredAt
       );
       this.appendEvent(item, 'queued', occurredAt);
+    });
+  }
+
+  async rejectQueued(projectIdInput: string, requestIdInput: string): Promise<void> {
+    const projectId = uuidSchema.parse(projectIdInput);
+    const requestId = uuidSchema.parse(requestIdInput);
+    const occurredAt = safeTimestamp(this.now());
+    this.inTransaction(() => {
+      const current = requireAction(this.action(projectId, requestId), 'queued');
+      this.updateStatus(projectId, requestId, 'queued', 'rejected');
+      this.appendEvent(this.eventRequest(projectId, requestId, current), 'rejected', occurredAt);
     });
   }
 

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { r3ModelDescriptor } from '@codryn/core';
 import { mkdir, mkdtemp, readFile, realpath, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
@@ -8,6 +9,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { gitFixtureEnvironment } from '@codryn/test-support';
 import * as localGitCommand from '../src/git/local-git-command.js';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
+import { WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
+import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 
 const roots: string[] = [];
@@ -662,3 +665,122 @@ it('admits only one of two concurrent Git mutations against the same reviewed wo
     expect(f.git('log','-1','--format=%s').trim()).toBe('initial');
   }finally{await host.shutdown(AbortSignal.timeout(10000));host.close();}
 },60000);
+
+it.skipIf(process.platform !== 'win32')('blocks a branch switch from a second profile while an agent uses the same worktree', async () => {
+  const f = await fixture();
+  f.git('switch', '-c', 'topic');
+  await writeFile(f.path, 'export const value = 2;\n');
+  f.git('add', 'project/file.ts');
+  f.git('commit', '-m', 'Different content on topic');
+  const topicHead = f.git('rev-parse', 'HEAD').trim();
+  f.git('switch', 'main');
+
+  const profiles = await mkdtemp(join(tmpdir(), 'codryn-r4-two-profiles-'));
+  roots.push(profiles);
+  const started = Promise.withResolvers<undefined>();
+  const finish = Promise.withResolvers<undefined>();
+  const profileA = join(profiles, 'a');
+  const agentHost = await createR3Infrastructure({
+    userDataPath: profileA,
+    runtimeFactory: resources => async input => {
+      const runtime = await createR2Infrastructure({
+        userDataPath: profileA, projectRoot: f.root, database: resources.database,
+        allowReadOnlyCompletion: true, onRunCreated: input.onRunCreated,
+        model: {
+          descriptor: r3ModelDescriptor('demo'),
+          async *stream() {
+            started.resolve(undefined);
+            await finish.promise;
+            yield { type: 'text_delta', text: 'Read-only answer' };
+            yield { type: 'completed' };
+          }
+        }
+      });
+      return {
+        execute: () => runtime.agentLoop.executeR2({
+          requestId: input.request.requestId, projectRoot: f.root, task: input.request.task,
+          maxSteps: input.request.maxSteps, contextReferences: []
+        }, input.signal),
+        close: () => runtime.close()
+      };
+    }
+  });
+  const panelHost = await createR3Infrastructure({
+    userDataPath: join(profiles, 'b'),
+    runtimeFactory: () => async () => { throw new Error('The panel should not launch an agent.'); }
+  });
+  try {
+    const signal = AbortSignal.timeout(60_000);
+    const agentProject = await agentHost.projects.open(f.root, signal);
+    const panelProject = await panelHost.projects.open(f.root, signal);
+    const chat = await agentHost.chats.create(agentProject.id, 'Active worktree');
+    const accepted = await agentHost.manager.submit({
+      requestId: randomUUID(), chatId: chat.id, task: 'Explain the project', maxSteps: 16, mode: 'demo'
+    });
+    const job = agentHost.manager.wait(accepted.jobId);
+    await Promise.race([started.promise, job.then(result => { throw new Error('Agent stopped before reaching the model: ' + result.failure?.code); })]);
+    const readState = async () => ({
+      branch: f.git('symbolic-ref', 'HEAD').trim(),
+      head: f.git('rev-parse', 'HEAD').trim(),
+      index: createHash('sha256').update(await readFile(join(f.root, '.git', 'index'))).digest('hex'),
+      file: await readFile(f.path, 'utf8')
+    });
+    const before = await readState();
+    const view = await panelHost.localGit.status(panelProject.id, signal);
+    expect(view.canSwitch).toBe(true);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const statuses = (requestId: string) => panelHost.resources.database.prepare(
+      "SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY rowid"
+    ).all(requestId).map(row => row.status);
+    const refusedId = randomUUID();
+    const failure = await panelHost.localGit.mutate(panelProject.id, refusedId, 'switch', view.snapshotId, 'topic', signal)
+      .then(() => null, (error: unknown) => error instanceof Error ? error.message : 'unknown');
+    expect({ failure, ...await readState() }).toEqual({ failure: 'R3_PROJECT_BUSY', ...before });
+    expect(statuses(refusedId)).toEqual(['queued', 'rejected']);
+
+    finish.resolve(undefined);
+    expect((await job).result?.status).toBe('completed');
+    const fresh = await panelHost.localGit.status(panelProject.id, signal);
+    if (!fresh.snapshotId) throw new Error('Missing fresh snapshot.');
+    const appliedId = randomUUID();
+    await panelHost.localGit.mutate(panelProject.id, appliedId, 'switch', fresh.snapshotId, 'topic', signal);
+    expect(await readState()).toMatchObject({ branch: 'refs/heads/topic', head: topicHead, file: 'export const value = 2;\n' });
+    expect(statuses(appliedId)).toEqual(['queued', 'started', 'applied']);
+
+    const reviewed = await panelHost.localGit.status(panelProject.id, signal);
+    if (!reviewed.snapshotId) throw new Error('Missing reviewed snapshot.');
+    await writeFile(f.path, 'manual edit after review\n');
+    const withManualEdit = await readState();
+    const staleId = randomUUID();
+    await expect(panelHost.localGit.mutate(panelProject.id, staleId, 'switch', reviewed.snapshotId, 'main', signal))
+      .rejects.toThrow('R3_STALE_VIEW');
+    expect(await readState()).toEqual(withManualEdit);
+    expect(statuses(staleId)).toEqual(['queued', 'rejected']);
+  } finally {
+    finish.resolve(undefined);
+    await Promise.all([agentHost.shutdown(AbortSignal.timeout(15_000)), panelHost.shutdown(AbortSignal.timeout(15_000))]);
+    agentHost.close();
+    panelHost.close();
+  }
+}, 75_000);
+
+it.skipIf(process.platform !== 'win32')('rechecks the reviewed worktree immediately before a prepared checkout may start', async () => {
+  const f = await fixture();
+  f.git('branch', 'topic');
+  const local = new LocalGitOperations(f.root);
+  const view = await local.read(f.signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  const originalIndex = await readFile(join(f.root, '.git', 'index'));
+  const note = join(f.root, 'manual.txt');
+  const run = WindowsGitMutationExecutor.prototype.run;
+  const concurrentEdit = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementationOnce(async function(this: WindowsGitMutationExecutor, ...args) {
+    await writeFile(note, 'manual edit during native preparation\n');
+    return run.apply(this, args);
+  });
+  try {
+    await expect(local.switchBranch(view.snapshotId, 'topic', f.signal)).rejects.toThrow('R3_STALE_VIEW');
+    expect(f.git('symbolic-ref', 'HEAD').trim()).toBe('refs/heads/main');
+    expect(await readFile(note, 'utf8')).toBe('manual edit during native preparation\n');
+    expect(await readFile(join(f.root, '.git', 'index'))).toEqual(originalIndex);
+  } finally { concurrentEdit.mockRestore(); }
+}, 55_000);

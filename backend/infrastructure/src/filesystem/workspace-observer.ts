@@ -132,6 +132,8 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
       this.watcher = watch(root, { recursive: true }, (_event, filename) => {
         const relativeName = filename?.toString().replaceAll('\\', '/') ?? '';
         const topLevel = relativeName.split('/')[0]?.toLowerCase();
+        // Internal coordination writes do not change Git state or project inputs.
+        if (/^\.git\/codryn(?:\/git-coordination\.sqlite(?:-wal|-shm|-journal)?)?$/iu.test(relativeName)) return;
         // Git metadata and rule changes may invalidate observations even if content returns to baseline.
         if (relativeName.length === 0 || topLevel === '.git' || topLevel === '.codrynignore'
           || policy.decide(relativeName, 'crawl').allowed) this.generation += 1;

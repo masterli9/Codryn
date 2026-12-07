@@ -9,8 +9,10 @@ import { SqliteDesktopRequestStore } from '../src/persistence/sqlite-desktop-req
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
 import type { DesktopRuntimeFactory,ModelAdapter } from '@codryn/core';
-import type { DatabaseSync } from 'node:sqlite';
-import type { R3SubmitInput } from '@codryn/shared';
+import { DatabaseSync } from 'node:sqlite';
+import { GitResourceCoordinator } from '../src/git/git-resource-coordinator.js';
+import { uuidSchema } from '@codryn/shared';
+import type { R3SubmitInput,Uuid } from '@codryn/shared';
 const descriptor={adapterId:'scripted-fake',modelId:'r3-demo-reference',capabilities:{streaming:'supported',toolCalling:'supported',structuredOutput:'unsupported',imageInput:'unsupported',usageMetadata:'unknown',contextLimit:'unknown',compaction:'unsupported'}} as const;
 for(const changed of [false,true])it(`preserves concurrent request ${changed?'mismatch':'idempotency'} when the active run appears during project lookup`,async()=>{
   const root=await mkdtemp(join(tmpdir(),'codryn-r3-concurrent-')),project=join(root,'project');
@@ -94,4 +96,193 @@ it('distinguishes cancellation during factory startup from failure', async () =>
     await started; await host.manager.stop(p.id, accepted.jobId);
     expect(await host.manager.wait(accepted.jobId)).toMatchObject({ state: 'interrupted', phase: 'cancelled', failure: { code: 'R1_CANCELLED' } });
   } finally { await host.shutdown(AbortSignal.timeout(10000)); host.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+it('does not treat an unavailable project with stale non-git mode as exempt from agent lease', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'codryn-r3-agent-unavailable-')), project = join(root, 'project');
+  const { mkdir } = await import('node:fs/promises'); await mkdir(project);
+  let runtimeStarted = false;
+  const host = await createR3Infrastructure({ userDataPath: join(root, 'profile'), runtimeFactory: () => async () => ({
+    execute: async () => { runtimeStarted = true; throw new Error('unexpected_runtime'); }, close: () => undefined
+  }) });
+  try {
+    const projectRecord = await host.projects.open(project, AbortSignal.timeout(10000)), chat = await host.chats.create(projectRecord.id, 'Unavailable lease');
+    expect(projectRecord.mode).toBe('non-git');
+    const originalGet = host.projects.get.bind(host.projects);
+    let submitLookups = 0;
+    const spy = vi.spyOn(host.projects, 'get').mockImplementation(async (id, signal) => {
+      if (signal === undefined && ++submitLookups === 1) return originalGet(id, signal);
+      if (signal !== undefined && signal.reason === undefined) return { ...projectRecord, available: false };
+      return originalGet(id, signal);
+    });
+    const accepted = await host.manager.submit({ requestId: randomUUID(), chatId: chat.id, task: 'Inspect', maxSteps: 16, mode: 'demo' });
+    const result = await host.manager.wait(accepted.jobId);
+    expect(runtimeStarted).toBe(false);
+    expect(result).toMatchObject({ state: 'interrupted', failure: { code: 'R3_PROJECT_UNAVAILABLE' } });
+    spy.mockRestore();
+  } finally { await host.shutdown(AbortSignal.timeout(10000)); host.close(); await rm(root, { recursive: true, force: true }); }
+});
+
+it.skipIf(process.platform !== 'win32')('registers a Git worktree agent before runtime creation and releases it after safe completion', async () => {
+  const gitCandidates = ['C:\\Program Files\\Git\\cmd\\git.exe', 'C:\\Program Files\\Git\\bin\\git.exe'];
+  const { execFileSync } = await import('node:child_process');
+  const root = await mkdtemp(join(tmpdir(), 'codryn-r3-agent-lease-')), project = join(root, 'project');
+  const { mkdir } = await import('node:fs/promises'); await mkdir(project);
+  let git: string | undefined;
+  for (const candidate of gitCandidates) {
+    try { execFileSync(candidate, ['--version'], { stdio: 'ignore', windowsHide: true }); git = candidate; break; }
+    catch { /* try the next supported Git installation */ }
+  }
+  if (!git) throw new Error('test_git_installation_unavailable');
+  execFileSync(git, ['init', '--quiet', project], { windowsHide: true });
+  const coordinationDb = join(project, '.git', 'codryn', 'git-coordination.sqlite');
+  let releaseRuntime: () => void = () => undefined;
+  const runtimeGate = new Promise<void>(resolve => { releaseRuntime = resolve; });
+  let started = false;
+  let jobId: string | undefined;
+  let registrationDurationMs = 0;
+  const originalRegister = GitResourceCoordinator.prototype.registerAgentRun;
+  const registrationStarted = vi.spyOn(GitResourceCoordinator.prototype, 'registerAgentRun').mockImplementation(async function(this: GitResourceCoordinator, resource, worktreeId, runId, signal) {
+    const startedAt = Date.now();
+    try { return await originalRegister.call(this, resource, worktreeId, runId, signal); }
+    finally { registrationDurationMs = Date.now() - startedAt; }
+  });
+  const host = await createR3Infrastructure({ userDataPath: join(root, 'profile'), runtimeFactory: () => async () => ({
+    execute: async () => { started = true; await runtimeGate; throw new Error('synthetic completion'); },
+    close: () => undefined
+  }) });
+  try {
+    const projectRecord = await host.projects.open(project, AbortSignal.timeout(10000)), chat = await host.chats.create(projectRecord.id, 'Agent lease');
+    const accepted = await host.manager.submit({ requestId: randomUUID(), chatId: chat.id, task: 'Inspect', maxSteps: 16, mode: 'demo' }); jobId = accepted.jobId;
+    const runtimeStartDeadline = Date.now() + 25_000;
+    while (!started && Date.now() < runtimeStartDeadline) await new Promise(resolve => setTimeout(resolve, 100));
+    if (!started) throw new Error(`agent_runtime_not_started:register_calls=${registrationStarted.mock.calls.length}`);
+    expect(started).toBe(true);
+    console.info(`R4_AGENT_LEASE_REGISTER_MS=${registrationDurationMs}`);
+    const coordination = new DatabaseSync(coordinationDb, { readOnly: true });
+    try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_agent_run').get()?.n).toBe(1); }
+    finally { coordination.close(); }
+    releaseRuntime();
+    await host.manager.wait(accepted.jobId);
+    const after = new DatabaseSync(coordinationDb, { readOnly: true });
+    try { expect(after.prepare('SELECT count(*) AS n FROM git_resource_agent_run').get()?.n).toBe(0); }
+    finally { after.close(); }
+  } finally {
+    releaseRuntime();
+    await host.shutdown(AbortSignal.timeout(10000)).catch(() => undefined);
+    if (jobId) await Promise.race([host.manager.wait(jobId).catch(() => undefined), new Promise(resolve => setTimeout(resolve, 1000))]);
+    registrationStarted.mockRestore();
+    try { host.close(); } catch { /* a failed assertion may leave the test host fail-closed */ }
+    await rm(root, { recursive: true, force: true });
+  }
+}, 30_000);
+
+it('serializes resume and submit through the same project start gate', async () => {
+  const projectId = randomUUID(), chatId = randomUUID(), resumeRequestId = randomUUID(), resumeJobId = randomUUID();
+  const submitInput: R3SubmitInput = { requestId: randomUUID(), chatId, task: 'New task', maxSteps: 16, mode: 'demo' };
+  const resumeInput: R3SubmitInput = { requestId: resumeRequestId, chatId, task: 'Continue', maxSteps: 16, mode: 'demo' };
+  const resumeAccepted = { requestId: resumeRequestId, jobId: resumeJobId, messageId: randomUUID(), duplicate: false };
+  const resumeView = { jobId: resumeJobId, requestId: resumeRequestId, chatId, state: 'running', phase: 'waiting_for_user_input', failure: null };
+  const records = new Map<string, { input: R3SubmitInput; projectId: string; accepted: { requestId: string; jobId: Uuid; messageId: Uuid; duplicate: boolean }; view: typeof resumeView }>();
+  const views = new Map<string, typeof resumeView>();
+  records.set(resumeRequestId, { input: resumeInput, projectId, accepted: resumeAccepted, view: resumeView });
+  views.set(resumeJobId, resumeView);
+  const requests = {
+    getByRequestId: async (id: Uuid) => records.get(id) ?? null,
+    accept: async (input: R3SubmitInput) => {
+      const accepted = { requestId: uuidSchema.parse(input.requestId), jobId: randomUUID(), messageId: randomUUID(), duplicate: false };
+      const view = { jobId: accepted.jobId, requestId: input.requestId, chatId: input.chatId, state: 'queued', phase: 'starting', failure: null } as typeof resumeView;
+      views.set(accepted.jobId, view);
+      records.set(input.requestId, { input, projectId, accepted, view: view as typeof resumeView });
+      return accepted;
+    },
+    get: async (id: string) => views.get(id) ?? null,
+    setState: async (id: string, state: string, failure?: unknown) => {
+      const view = views.get(id);
+      if (view) Object.assign(view, { state, ...(failure ? { failure } : {}) });
+    },
+    finish: async (id: string) => { const view = views.get(id); if (view) Object.assign(view, { state: 'finished', phase: 'complete' }); },
+  };
+  const heldProjects = new Set<string>();
+  const operationLease = (id: string) => {
+    if (heldProjects.has(id)) throw new Error('R3_PROJECT_BUSY');
+    heldProjects.add(id);
+    return () => heldProjects.delete(id);
+  };
+  let releaseSubmitProvider!: () => void;
+  let submitProviderEntered!: () => void;
+  const submitProviderReady = new Promise<void>(resolve => { submitProviderEntered = resolve; });
+  const submitProviderGate = new Promise<void>(resolve => { releaseSubmitProvider = resolve; });
+  let providerCalls = 0;
+  let releaseRuntime!: () => void;
+  const runtimeGate = new Promise<void>(resolve => { releaseRuntime = resolve; });
+  const runtimeStarts: string[] = [];
+  const manager = new DesktopRunManager({
+    requests: requests as never,
+    chats: { get: async () => ({ id: chatId, projectId, archived: false }) } as never,
+    projections: {} as never,
+    projects: { get: async () => ({ id: projectId, available: true, mode: 'non-git' }) } as never,
+    providerAccess: { acquireRunLease: async () => {
+      providerCalls += 1;
+      if (providerCalls === 1) { submitProviderEntered(); await submitProviderGate; }
+      return () => undefined;
+    } } as never,
+    operationLease,
+    createRun: async ({ request }) => {
+      runtimeStarts.push(request.requestId);
+      return { execute: async () => { await runtimeGate; throw new Error('synthetic_run_finished'); }, close: () => undefined };
+    },
+  });
+  try {
+    const submit = manager.submit(submitInput);
+    await submitProviderReady;
+    const resume = manager.resume(resumeRequestId).then(() => 'resolved', error => error instanceof Error ? error.message : String(error));
+    const resumeResult = await resume;
+    releaseSubmitProvider();
+    const accepted = await submit;
+    await new Promise(resolve => setImmediate(resolve));
+
+    releaseRuntime();
+    await Promise.all([manager.wait(accepted.jobId), manager.wait(resumeJobId)]);
+    expect(resumeResult).toBe('R3_PROJECT_BUSY');
+    expect(runtimeStarts).toEqual([submitInput.requestId]);
+  } finally {
+    releaseSubmitProvider();
+    releaseRuntime();
+    await manager.shutdown(AbortSignal.timeout(10000));
+  }
+});
+
+for (const failingCleanup of ['runtime.close', 'agent lease release'] as const) it(`persists recovery-required when ${failingCleanup} fails`, async () => {
+  const projectId = randomUUID(), chatId = randomUUID(), requestId = randomUUID();
+  const input: R3SubmitInput = { requestId, chatId, task: 'Inspect', maxSteps: 16, mode: 'demo' };
+  const accepted = { requestId, jobId: randomUUID(), messageId: randomUUID(), duplicate: false };
+  const view = { jobId: accepted.jobId, requestId, chatId, state: 'queued', phase: 'starting', failure: null };
+  let finished = false, releaseAttempts = 0, acceptedAlready = false;
+  const requests = {
+    getByRequestId: async (id: Uuid) => id === requestId && acceptedAlready ? { input, projectId, accepted, view } : null,
+    accept: async () => { acceptedAlready = true; return accepted; },
+    get: async () => view,
+    setState: async (_id: string, state: string, failure?: unknown) => { Object.assign(view, { state, ...(failure ? { failure } : {}) }); },
+    finish: async () => { finished = true; Object.assign(view, { state: 'finished', phase: 'complete' }); },
+  };
+  const manager = new DesktopRunManager({
+    requests: requests as never,
+    chats: { get: async () => ({ id: chatId, projectId, archived: false }) } as never,
+    projections: {} as never,
+    projects: { get: async () => ({ id: projectId, available: true, mode: 'non-git' }) } as never,
+    providerAccess: { acquireRunLease: async () => () => undefined } as never,
+    acquireAgentRunLease: async () => async () => { releaseAttempts += 1; if (failingCleanup === 'agent lease release') throw new Error('release_failed'); },
+    createRun: async () => ({
+      execute: async () => ({ schemaVersion: 2, runId: randomUUID(), stepCount: 0, status: 'completed', finalText: '', changeSetId: null, verification: { status: 'unverified', recordId: null, reason: 'R3_READ_ONLY_RESULT' }, recoveryRequired: false }),
+      close: () => { if (failingCleanup === 'runtime.close') throw new Error('close_failed'); },
+    }),
+  });
+  try {
+    const started = await manager.submit(input);
+    const result = await manager.wait(started.jobId);
+    expect(result).toMatchObject({ state: 'interrupted', failure: { code: 'R3_RECOVERY_REQUIRED' } });
+    expect(finished).toBe(false);
+    expect(releaseAttempts).toBe(failingCleanup === 'agent lease release' ? 1 : 0);
+  } finally { await manager.shutdown(AbortSignal.timeout(10000)); }
 });

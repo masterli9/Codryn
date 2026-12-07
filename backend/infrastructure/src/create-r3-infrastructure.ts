@@ -1,5 +1,6 @@
 import { realpath,stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { resolve as resolvePath } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { ChatService,DesktopRunManager,DesktopPermissionBroker,InMemoryProviderAccessGate,R3ProjectService,SubscriptionService,ProviderSettingsService,r3ModelDescriptor } from '@codryn/core';
 import type { Clock,DesktopProjectionStore,DesktopRuntimeFactory,IdGenerator,ProviderAccessGate,SecretProtector,SecretStore,OwnedCommandStore,WorkspaceStore,WorkspaceObserver,WorkspaceObservation,ModelAdapter } from '@codryn/core';
@@ -33,6 +34,10 @@ import { recoverOwnedCommands } from './process/recover-owned-commands.js';
 import { testProviderConnection } from './model/provider-connection-test.js';
 import { createR2Infrastructure } from './create-r2-infrastructure.js';
 import { StreamRedactor } from './logging/stream-redactor.js';
+import { SqliteGitOperationAudit } from './persistence/sqlite-git-operation-audit.js';
+import { GitResourceCoordinator, resolveGitResource } from './git/git-resource-coordinator.js';
+import { gitExecutable, runLocalGit } from './git/local-git-command.js';
+import { verifiedGitExecutable } from './git/windows-git-mutation-executor.js';
 import { SystemClock } from './system/system-clock.js';
 import { UuidGenerator } from './system/uuid-generator.js';
 import { RepoMapBuilder } from './context/repo-map-builder.js';
@@ -84,6 +89,30 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const projects=new R3ProjectService({store,ids,canonicalizeRoot:async(root,signal)=>{signal.throwIfAborted();const canonical=await realpath(root);if(!(await stat(canonical)).isDirectory())throw new Error('R3_PROJECT_UNAVAILABLE');return {root:canonical,identity:process.platform==='win32'?canonical.toLowerCase():canonical};},openWorkspace:async(identity,id)=>workspace.open(identity,id),inspectGit:(root,signal)=>{const id=database.prepare('SELECT project_id FROM desktop_projects WHERE root=?').get(root)?.project_id;return filesystemEffect(String(id??root),()=>new ProjectGitState(root).inspect(signal));},
       onOpened:(id,root)=>{if(!mapLifetime.signal.aborted){mapSelection++;activateMap(id,root);}}
     });
+    const gitResourceCoordinator=new GitResourceCoordinator({profileId:createHash('sha256').update(options.userDataPath).digest('hex')});
+    const acquireAgentRunLease=async(projectId:string,leaseId:string,signal:AbortSignal):Promise<()=>Promise<void>>=>{
+      const project=await projects.get(uuidSchema.parse(projectId),signal);
+      if(!project)throw new Error('R3_NOT_FOUND');
+      if(!project.available)throw new Error('R3_PROJECT_UNAVAILABLE');
+      if(project.mode==='non-git')return async()=>undefined;
+      if(project.mode!=='git')throw new Error('R4_GIT_RESOURCE_UNAVAILABLE');
+      const root=await projects.root(projectId);
+      const executable=await verifiedGitExecutable(await gitExecutable());
+      const gitDirReported=(await runLocalGit(executable,root,['rev-parse','--absolute-git-dir'],signal)).trim();
+      const commonDirReported=(await runLocalGit(executable,root,['rev-parse','--git-common-dir'],signal)).trim();
+      if(!gitDirReported||!commonDirReported)throw new Error('R4_GIT_WORKTREE_UNAVAILABLE');
+      const gitDir=await realpath(resolvePath(root,gitDirReported));
+      const commonDir=await realpath(resolvePath(root,commonDirReported));
+      const gitDirDetails=await stat(gitDir,{bigint:true});
+      if(!gitDirDetails.isDirectory()||gitDirDetails.ino<=0n)throw new Error('R4_GIT_WORKTREE_UNAVAILABLE');
+      const resource=await resolveGitResource(commonDir);
+      const worktreeId={gitDir,identity:`${gitDirDetails.dev.toString(16)}:${gitDirDetails.ino.toString(16)}`};
+      const agentLease=await gitResourceCoordinator.registerAgentRun(resource,worktreeId,leaseId,signal);
+      return async()=>{
+        if((await ownedCommands.pending(projectId)).length!==0)throw new Error('R4_RECOVERY_REQUIRED');
+        await agentLease.release();
+      };
+    };
     const requireMapProject = (id: string) => {
       if (id !== mapProject || mapLifetime.signal.aborted) throw new Error('R3_NOT_FOUND');
     };
@@ -144,7 +173,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     };
     await recover();
     const resources:R3InfrastructureResources={database,projects,projections,providerAccess,secrets,settings,ownedCommands,permissionBroker,workspace,observer,ids,filesystemEffect,repoMap,references,questions,recordContextAudit:projections.recordContextAudit.bind(projections)};
-    const manager=new DesktopRunManager({requests,chats:chatsStore,projections,projects,providerAccess,operationLease:lease,createRun:options.runtimeFactory(resources),beforeAccept:async(input)=>{
+    const manager=new DesktopRunManager({requests,chats:chatsStore,projections,projects,providerAccess,operationLease:lease,acquireAgentRunLease,createRun:options.runtimeFactory(resources),beforeAccept:async(input)=>{
       const chat=await chatsStore.get(input.chatId);if(!chat)throw new Error('R3_NOT_FOUND');
       if((await ownedCommands.pending(chat.projectId)).length||(await journal.pending(chat.projectId)).length)throw new Error('R3_RECOVERY_REQUIRED');
       if(input.mode==='openai')await settings.ensureProjectTransmissionAllowed();
@@ -205,6 +234,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const setOwner=async(chatId:string,setId:string)=>{const chat=await chatOwner(chatId),set=database.prepare('SELECT s.* FROM change_sets s JOIN desktop_jobs j ON j.run_id=s.run_id WHERE s.id=? AND j.chat_id=?').get(uuidSchema.parse(setId),chatId);if(!set){if(database.prepare('SELECT 1 FROM change_sets WHERE id=?').get(setId))throw new Error('R3_CHAT_PROJECT_MISMATCH');throw new Error('R3_NOT_FOUND');}if(set.project_id!==chat.projectId)throw new Error('R3_CHAT_PROJECT_MISMATCH');return {chat,set};};
     const safeText=async()=>{const known=await secrets.state('openai')==='stored'?[await secrets.read('openai')]:[];return (text:string)=>{const redactor=new StreamRedactor({secrets:known});const result=redactor.push('model',text)+redactor.finish('model');redactor.dispose();return result;};};
     const gitPort = async (projectId: string) => new LocalGitOperations(await projects.root(uuidSchema.parse(projectId)));
+    const gitAudit = new SqliteGitOperationAudit(database, ids, () => clock.now());
     const localGit = {
       status: async (projectId: string, signal: AbortSignal) => (await gitPort(projectId)).read(signal),
       diff: async (projectId: string, snapshotId: string, file: string, side: GitSide, signal: AbortSignal) => {
@@ -217,6 +247,30 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         (await gitPort(projectId)).commitFiles(snapshotId, hash, signal, { cursor, redact: await safeText() }),
       mutate: async (projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit', snapshotId: string, value: string, signal: AbortSignal) => {
         const port = await gitPort(projectId);
+        if (action === 'switch') {
+          const release = lease(projectId);
+          try {
+            if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) {
+              throw new Error('R3_RECOVERY_REQUIRED');
+            }
+            await gitAudit.queue({ projectId, requestId, action, snapshotId });
+            let started = false;
+            try {
+              if (activeJob()) throw new Error('R3_PROJECT_BUSY');
+              const key = 'git:' + await port.key(signal);
+              const result = await gitLocks.withKey(key, signal, () => port.switchBranch(snapshotId, value, signal, {
+                coordinator: gitResourceCoordinator, requestId,
+                start: async () => { await gitAudit.start(projectId, requestId); started = true; },
+                finish: async status => { await gitAudit.finish(projectId, requestId, status); }
+              }));
+              await refresh(projectId, signal);
+              return result;
+            } catch (error) {
+              if (!started) await gitAudit.rejectQueued(projectId, requestId);
+              throw error;
+            }
+          } finally { release(); }
+        }
         const service = new LocalGitService(gitLocks, async (operation,status) => {
           if (status === 'started') {
             if (database.prepare('SELECT 1 FROM local_git_actions WHERE project_id=? AND request_id=?').get(projectId,requestId)) throw new Error('R3_REQUEST_MISMATCH');

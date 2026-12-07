@@ -7,6 +7,10 @@ const config = ['core.hooksPath=/dev/null', 'core.fsmonitor=false', 'gc.auto=0',
   'core.splitIndex=false', 'core.untrackedCache=false', 'diff.external=', 'core.pager=cat'];
 const allowedEnvironment = new Set(['PATH','SYSTEMROOT','WINDIR','TEMP','TMP','COMSPEC','PATHEXT','HOME','USERPROFILE','HOMEDRIVE','HOMEPATH']);
 
+export function gitCommandArguments(args: readonly string[]): string[] {
+  return [...config.flatMap(value => ['-c', value]), ...args];
+}
+
 export async function gitExecutable(override?: string): Promise<string> {
   if (override) return override;
   const executable = process.platform === 'win32' ? 'git.exe' : 'git';
@@ -30,7 +34,7 @@ export function runLocalGit(executable: string, cwd: string, args: readonly stri
   Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1',
     GIT_LITERAL_PATHSPECS: '1', GIT_NO_REPLACE_OBJECTS: '1', GIT_PAGER: 'cat', LC_ALL: 'C', ...(options.index ? { GIT_INDEX_FILE: options.index } : {}) });
   return new Promise((resolve, reject) => {
-    const child = execFile(executable, [...config.flatMap(value => ['-c', value]), ...args], {
+    const child = execFile(executable, gitCommandArguments(args), {
       cwd, shell: false, windowsHide: true, timeout: 5000, maxBuffer: 512 * 1024, encoding: 'utf8', env, signal
     }, (error, stdout, stderr) => {
       if (signal.aborted) { reject(signal.reason); return; }

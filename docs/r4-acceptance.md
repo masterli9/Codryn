@@ -74,6 +74,14 @@ Runner byl ověřen na Windows 11 Pro proti dvěma dostupným instalacím: Git f
 
 Pád hosta a workeru po GO je prokázán na řízeném PowerShell procesu; přímý Git je při kontrole nezměněného stavu ukončen ještě před GO, nikoli uprostřed mutace. Záznam přípravy je fsyncovaný JSON fixture, což neprokazuje SQLite `synchronous=FULL`, trvalost položky adresáře při výpadku napájení ani produkční obnovu napříč profily. Ověření pokrývá dvě dostupné instalace, nikoli dosud výslovně určenou úplnou matici podporovaných verzí. Tyto hranice brání uzavření produkčního FR-VCS-20; výsledky se nesmí vydávat za ověření koordinátoru Codrynu ani fáze 2–5 plánu.
 
+## Průběžné připojení přepnutí větve — 7. prosince 2026
+
+Sdílená registrace agentního běhu a chráněné přepnutí větve jsou rozpracovaně připojené. Zdrojový dvouprofilový test ověřil odmítnutí přepnutí při aktivním agentovi, nezměněný HEAD/index/pracovní soubor a úspěch po dokončení a novém načtení. Samostatná regrese odmítla ruční změnu i těsně před povolením startu procesu. Nový balíček prošel třemi desktopovými scénáři: přepnutí větve, dosavadní Git a otázky. Jeho zdroj má SHA-256 `8ba1a36219968de3769d5ed6898edb15e8c89413163e3be8e86423b61c9702dd`, ASAR `28f8541cee1e550b13846fa81904637fb802a3a9a1af0fbddaf5ad86aacadfba` a EXE `2a4b50585dd8d2689fe1fc94f159145fb2e1e2cfbf1ea8222c229ee59d7e78b3`. Typy, lint a kontrola závislostí prošly (416 modulů / 1 503 vazeb).
+
+Úplná sada po předchozích změnách neprošla: 872 testů prošlo, 9 selhalo, 4 byly přeskočeny a dva pracovní procesy nenastartovaly v limitu. Git scénář opakovaně hlásil zastaralé ověření kvůli interní koordinační databázi; po úzké opravě pozorovatele a regresním testu prošel samostatně. Secret probe prošel samostatně 2/2 a devět dalších dotčených souborů při opakování s jedním workerem prošlo 114 testů, jeden byl přeskočen. Tato samostatná opakování nejsou novým úspěšným během celé sady.
+
+Ochrana stage, unstage a commit ani agentní vytvoření větve zatím nejsou připojené. Obnova záznamu agenta po pádu a úklid vlastněných Git locků nejsou dokončené; nejistý záznam zůstává blokující. Podporovaný rozsah přímých instalací Gitu je omezený a předchozí klienti vyžadují bezpečný přechod. FR-VCS-20 a celé R4 zůstávají otevřené. Zápisy přes obecný schválený shell nejsou zahrnuté do záruky sdílené brány.
+
 ## Opakovaná živá série v3 — 22. listopadu 2026
 
 Předem zmrazené měření dosáhlo 5/6: ukládání s otázkou 1/2, Git oprava po neúspěšných testech 2/2 a navazující chat s novým zdrojem 2/2. První slot zastavil pevný strop konzervativní rezervace před testy; zůstává ve výsledku a nemá náhradní pokus. Všech 43 placených požadavků má známou spotřebu, všech 36 návrhů bylo platných a obsloužených backendem. [Report a limity](r4-eval-report.md) · [Souhrn všech šesti slotů](evals/r4-live-reliability-v3-summary-2026-11-22.json)
