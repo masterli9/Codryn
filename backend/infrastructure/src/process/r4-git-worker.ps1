@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)] [string]$JobPath,
-  [Parameter(Mandatory = $true)] [string]$CommandJson
+  [string]$CommandJson
 )
 $ErrorActionPreference = 'Stop'
 try {
   Add-Type -Path $JobPath
+  if (!$CommandJson) { $CommandJson = [R4GitMutationJob]::ReadRequest() }
   $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($CommandJson))
   $request = $json | ConvertFrom-Json
   if ($request.mode -eq 'identity' -or $request.mode -eq 'inspect') {
@@ -19,7 +20,7 @@ try {
   if ($request.mode -eq 'test-probe') {
     [R4GitMutationJob]::RunControlledProbe([string]$request.executable,[string]$request.proof.sha256,[string[]]$request.args,[string]$request.cwd,$envMap,[string]$request.stdin,[int]$request.timeoutMs,[int]$request.maxOutputBytes)
   } else {
-    [R4GitMutationJob]::RunMutation([string]$request.executable,[string]$request.proof.sha256,[string[]]$request.args,[string]$request.cwd,$envMap,[string]$request.stdin,[int]$request.timeoutMs,[int]$request.maxOutputBytes)
+    [R4GitMutationJob]::RunMutation([string]$request.executable,[string]$request.proof.sha256,[string[]]$request.args,[string]$request.cwd,$envMap,[string]$request.index,[string]$request.stdin,[int]$request.timeoutMs,[int]$request.maxOutputBytes)
   }
 } catch {
   $safeNotStarted = $false

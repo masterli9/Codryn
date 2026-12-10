@@ -260,7 +260,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         (await gitPort(projectId)).commitFiles(snapshotId, hash, signal, { cursor, redact: await safeText() }),
       mutate: async (projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit', snapshotId: string, value: string, signal: AbortSignal) => {
         const port = await gitPort(projectId);
-        if (action === 'switch') {
+        if (action === 'switch' || action === 'stage' || action === 'unstage') {
           const release = lease(projectId);
           try {
             if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) {
@@ -271,11 +271,14 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
             try {
               if (activeJob()) throw new Error('R3_PROJECT_BUSY');
               const key = 'git:' + await port.key(signal);
-              const result = await gitLocks.withKey(key, signal, () => port.switchBranch(snapshotId, value, signal, {
+              const operation = {
                 coordinator: gitResourceCoordinator, requestId,
                 start: async () => { await gitAudit.start(projectId, requestId); started = true; },
-                finish: async status => { await gitAudit.finish(projectId, requestId, status); }
-              }));
+                finish: async (status: 'applied'|'rejected'|'indeterminate') => { await gitAudit.finish(projectId, requestId, status); }
+              };
+              const result = await gitLocks.withKey(key, signal, () => action === 'switch'
+                ? port.switchBranch(snapshotId, value, signal, operation)
+                : port.stage(snapshotId, value, action, signal, operation));
               await refresh(projectId, signal);
               return result;
             } catch (error) {

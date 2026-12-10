@@ -65,6 +65,16 @@ public static class R4GitMutationJob
         b.Append('\\',slashes*2).Append('"'); return b.ToString();
     }
     static void Send(string json) { lock(OutputLock) { Console.Out.WriteLine(json); Console.Out.Flush(); } }
+    public static string ReadRequest() {
+        var request = new StringBuilder();
+        while (request.Length <= 64 * 1024) {
+            var next = Console.In.Read();
+            if (next == '\n') return request.ToString();
+            if (next < 0 || request.Length == 64 * 1024) break;
+            request.Append((char)next);
+        }
+        throw new InvalidOperationException("invalid_request");
+    }
     static string ReadLine() { return Console.In.ReadLine(); }
     static void Output(string stream,byte[] bytes,int count) { if(count==0)return; var copy=new byte[count];Array.Copy(bytes,copy,count); Send("{\"type\":\"output\",\"stream\":\""+stream+"\",\"data\":\""+Convert.ToBase64String(copy)+"\"}"); }
     static void Drain(IntPtr handle,string stream,int max,OutputState state) {
@@ -73,7 +83,7 @@ public static class R4GitMutationJob
             int keep; lock(state){keep=Math.Max(0,Math.Min((int)n,max-state.Total));if(keep>0)state.Total+=keep;if(keep<(int)n)state.Capped=true;} if(keep>0)Output(stream,buffer,keep);
         }} catch {}
     }
-    static string EnvBlock(Dictionary<string,string> env) {
+    static string EnvBlock(Dictionary<string,string> env, string index) {
         var all=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables()) { var k=(string)e.Key; if(k.Equals("SystemRoot",StringComparison.OrdinalIgnoreCase)||k.Equals("SystemDrive",StringComparison.OrdinalIgnoreCase)||k.Equals("WINDIR",StringComparison.OrdinalIgnoreCase)||k.Equals("TEMP",StringComparison.OrdinalIgnoreCase)||k.Equals("TMP",StringComparison.OrdinalIgnoreCase)||k.Equals("PATH",StringComparison.OrdinalIgnoreCase)) all[k]=(string)e.Value; }
         foreach(var p in env) { if(!(p.Key.Equals("PATH",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("SYSTEMROOT",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("SYSTEMDRIVE",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("WINDIR",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("TEMP",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("TMP",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("COMSPEC",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("PATHEXT",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("HOME",StringComparison.OrdinalIgnoreCase)||p.Key.Equals("USERPROFILE",StringComparison.OrdinalIgnoreCase)))throw new InvalidOperationException("unsafe_environment"); all[p.Key]=p.Value; }
@@ -81,6 +91,11 @@ public static class R4GitMutationJob
         all["GIT_CONFIG_NOSYSTEM"]="1"; all["GIT_OPTIONAL_LOCKS"]="0"; all["GIT_TERMINAL_PROMPT"]="0";
         all["GIT_NO_LAZY_FETCH"]="1"; all["GIT_LITERAL_PATHSPECS"]="1"; all["GIT_NO_REPLACE_OBJECTS"]="1";
         all["GIT_PAGER"]="cat"; all["LC_ALL"]="C";
+        if(!string.IsNullOrEmpty(index)) {
+            if(!System.Text.RegularExpressions.Regex.IsMatch(index, @"\A[A-Za-z]:\\[^:\x00-\x1f]*\\codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z"))
+                throw new InvalidOperationException("unsafe_index");
+            all["GIT_INDEX_FILE"]=index;
+        }
         var b=new StringBuilder();foreach(var p in all)b.Append(p.Key).Append('=').Append(p.Value).Append('\0');return b.Append('\0').ToString();
     }
     public static object Inspect(int pid,string expected,string mode) {
@@ -93,12 +108,14 @@ public static class R4GitMutationJob
             return Marshal.GetLastWin32Error()==ERROR_NO_MORE_FILES?(object)new {type="inspection",status="stopped"}:new {type="inspection",status="unknown"};
         } finally {CloseHandle(snap);}
     }
-    public static void RunMutation(string executable,string expectedHash,string[] args,string cwd,Dictionary<string,string> env,string stdinBase64,int timeoutMs,int maxOutputBytes) { RunProtectedProcess(executable,expectedHash,args,cwd,env,stdinBase64,timeoutMs,maxOutputBytes,false); }
-    public static void RunControlledProbe(string executable,string expectedHash,string[] args,string cwd,Dictionary<string,string> env,string stdinBase64,int timeoutMs,int maxOutputBytes) { RunProtectedProcess(executable,expectedHash,args,cwd,env,stdinBase64,timeoutMs,maxOutputBytes,true); }
-    static void RunProtectedProcess(string executable,string expectedHash,string[] args,string cwd,Dictionary<string,string> env,string stdinBase64,int timeoutMs,int maxOutputBytes,bool testProbe) {
+    public static void RunMutation(string executable,string expectedHash,string[] args,string cwd,Dictionary<string,string> env,string index,string stdinBase64,int timeoutMs,int maxOutputBytes) { RunProtectedProcess(executable,expectedHash,args,cwd,env,index,stdinBase64,timeoutMs,maxOutputBytes,false); }
+    public static void RunControlledProbe(string executable,string expectedHash,string[] args,string cwd,Dictionary<string,string> env,string stdinBase64,int timeoutMs,int maxOutputBytes) { RunProtectedProcess(executable,expectedHash,args,cwd,env,null,stdinBase64,timeoutMs,maxOutputBytes,true); }
+    static void RunProtectedProcess(string executable,string expectedHash,string[] args,string cwd,Dictionary<string,string> env,string index,string stdinBase64,int timeoutMs,int maxOutputBytes,bool testProbe) {
         ProcessCreated=false;PreparedSent=false;
         LastStage="validate";
         if(args==null||args.Length<1||args.Length>128||timeoutMs<1||timeoutMs>120000||maxOutputBytes<1||maxOutputBytes>4194304)throw new InvalidOperationException("invalid_limits");
+        byte[] input=Convert.FromBase64String(stdinBase64??"");
+        if(input.Length>16*1024+1)throw new InvalidOperationException("invalid_limits");
         string layout=Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(executable)));
         if(!testProbe&&(!Path.GetFileName(executable).Equals("git.exe",StringComparison.OrdinalIgnoreCase)||!(layout.Equals("ucrt64",StringComparison.OrdinalIgnoreCase)||layout.Equals("mingw64",StringComparison.OrdinalIgnoreCase))))throw new InvalidOperationException("invalid_install");
         var file=CreateFile(executable,GENERIC_READ,1,IntPtr.Zero,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,IntPtr.Zero);
@@ -126,7 +143,7 @@ public static class R4GitMutationJob
                 if(!UpdateProcThreadAttribute(attributeList,0,new IntPtr(PROC_THREAD_ATTRIBUTE_JOB_LIST),jobList,new IntPtr(IntPtr.Size),IntPtr.Zero,IntPtr.Zero))throw new Win32Exception(Marshal.GetLastWin32Error());
                 if(!UpdateProcThreadAttribute(attributeList,0,new IntPtr(PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY),childPolicy,new IntPtr(sizeof(uint)),IntPtr.Zero,IntPtr.Zero))throw new Win32Exception(Marshal.GetLastWin32Error());
                 exsi.AttributeList=attributeList;
-                string block=EnvBlock(env);IntPtr ep=Marshal.StringToHGlobalUni(block);startupPtr=Marshal.AllocHGlobal(Marshal.SizeOf(typeof(STARTUPINFOEX)));Marshal.StructureToPtr(exsi,startupPtr,false);
+                string block=EnvBlock(env,index);IntPtr ep=Marshal.StringToHGlobalUni(block);startupPtr=Marshal.AllocHGlobal(Marshal.SizeOf(typeof(STARTUPINFOEX)));Marshal.StructureToPtr(exsi,startupPtr,false);
                 LastStage="create_process";try { if(!CreateProcess(executable,cmd,IntPtr.Zero,IntPtr.Zero,true,CREATE_SUSPENDED|CREATE_UNICODE_ENVIRONMENT|EXTENDED_STARTUPINFO_PRESENT,ep,cwd,startupPtr,out pi))throw new Win32Exception(Marshal.GetLastWin32Error());ProcessCreated=true; } finally {Marshal.FreeHGlobal(ep);}
             } finally { if(startupPtr!=IntPtr.Zero)Marshal.FreeHGlobal(startupPtr);if(attributeList!=IntPtr.Zero){DeleteProcThreadAttributeList(attributeList);Marshal.FreeHGlobal(attributeList);}Marshal.FreeHGlobal(childPolicy);Marshal.FreeHGlobal(handleList);Marshal.FreeHGlobal(jobList); }
             CloseHandle(inRead);inRead=IntPtr.Zero;CloseHandle(outWrite);outWrite=IntPtr.Zero;CloseHandle(errWrite);errWrite=IntPtr.Zero;
@@ -135,12 +152,40 @@ public static class R4GitMutationJob
             string command=ReadLine(); if(command!="start") { stopReason=command==null||command=="cancel"?"cancelled":"protocol_error";TerminateJobObject(job,2); WaitForSingleObject(pi.hProcess,5000); confirmed=WaitForSingleObject(pi.hProcess,0)==WAIT_OBJECT_0; Send("{\"type\":\"result\",\"exitCode\":null,\"terminationConfirmed\":"+(confirmed?"true":"false")+",\"truncated\":false,\"stopReason\":\""+stopReason+"\",\"durationMs\":"+sw.ElapsedMilliseconds+"}");return; }
             if(ResumeThread(pi.hThread)==0xffffffff) {TerminateJobObject(job,3);WaitForSingleObject(pi.hProcess,5000);confirmed=WaitForSingleObject(pi.hProcess,0)==WAIT_OBJECT_0;Send("{\"type\":\"result\",\"exitCode\":null,\"terminationConfirmed\":"+(confirmed?"true":"false")+",\"truncated\":false,\"durationMs\":"+sw.ElapsedMilliseconds+"}");return;}
             var outThread=new Thread(()=>Drain(outRead,"stdout",maxOutputBytes,outputState));var errThread=new Thread(()=>Drain(errRead,"stderr",maxOutputBytes,outputState));outThread.IsBackground=true;errThread.IsBackground=true;outThread.Start();errThread.Start();
-            byte[] input=Convert.FromBase64String(stdinBase64??"");bool inputFailed=false;if(input.Length==0){CloseHandle(inWrite);inWrite=IntPtr.Zero;}else{IntPtr inputHandle=inWrite;var inputThread=new Thread(()=>{try{int offset=0;while(offset<input.Length){uint n;if(!WriteFile(inputHandle,input,(uint)Math.Min(4096,input.Length-offset),out n,IntPtr.Zero)||n==0){inputFailed=true;break;}offset+=(int)n;}}catch{inputFailed=true;}finally{CloseHandle(inputHandle);}});inputThread.IsBackground=true;inputThread.Start();inWrite=IntPtr.Zero;}
+            bool inputFailed=false;
+            bool inputDelivered=input.Length==0;
+            Thread inputThread=null;
+            if(input.Length==0){CloseHandle(inWrite);inWrite=IntPtr.Zero;}
+            else {
+                IntPtr inputHandle=inWrite;
+                inputThread=new Thread(()=>{
+                    try {
+                        var buffer=new byte[4096];
+                        int offset=0;
+                        while(offset<input.Length) {
+                            int count=Math.Min(buffer.Length,input.Length-offset);
+                            Buffer.BlockCopy(input,offset,buffer,0,count);
+                            uint written;
+                            if(!WriteFile(inputHandle,buffer,(uint)count,out written,IntPtr.Zero)||written==0) {
+                                Volatile.Write(ref inputFailed,true);
+                                break;
+                            }
+                            offset+=(int)written;
+                        }
+                        inputDelivered=offset==input.Length;
+                    } catch { Volatile.Write(ref inputFailed,true); }
+                    finally { CloseHandle(inputHandle); }
+                });
+                inputThread.IsBackground=true;
+                inputThread.Start();
+                inWrite=IntPtr.Zero;
+            }
             string control=null;var controlReady=new ManualResetEvent(false);var controlThread=new Thread(()=>{control=Console.In.ReadLine();controlReady.Set();});controlThread.IsBackground=true;controlThread.Start();
             var deadline=DateTime.UtcNow.AddMilliseconds(timeoutMs);uint wait;
-            while((wait=WaitForSingleObject(pi.hProcess,50))==WAIT_TIMEOUT) { if(controlReady.WaitOne(0)&&(control==null||control=="cancel")){stopReason="cancelled";TerminateJobObject(job,4);break;} if(controlReady.WaitOne(0)&&control!="start"){stopReason="protocol_error";TerminateJobObject(job,5);break;} if(DateTime.UtcNow>=deadline){stopReason="timed_out";TerminateJobObject(job,6);break;} if(outputState.Capped){stopReason="output_limit";TerminateJobObject(job,7);break;} if(inputFailed){stopReason="input_failed";TerminateJobObject(job,8);break;} }
+            while((wait=WaitForSingleObject(pi.hProcess,50))==WAIT_TIMEOUT) { if(controlReady.WaitOne(0)&&(control==null||control=="cancel")){stopReason="cancelled";TerminateJobObject(job,4);break;} if(controlReady.WaitOne(0)&&control!="start"){stopReason="protocol_error";TerminateJobObject(job,5);break;} if(DateTime.UtcNow>=deadline){stopReason="timed_out";TerminateJobObject(job,6);break;} if(outputState.Capped){stopReason="output_limit";TerminateJobObject(job,7);break;} if(Volatile.Read(ref inputFailed)){stopReason="input_failed";TerminateJobObject(job,8);break;} }
             if(wait!=WAIT_OBJECT_0)WaitForSingleObject(pi.hProcess,5000);
             confirmed=WaitForSingleObject(pi.hProcess,0)==WAIT_OBJECT_0;
+            if(confirmed&&stopReason=="completed"&&inputThread!=null&&(!inputThread.Join(2000)||!inputDelivered))stopReason="input_failed";
             outThread.Join(2000);errThread.Join(2000);uint code=1;GetExitCodeProcess(pi.hProcess,out code);
             Send("{\"type\":\"result\",\"exitCode\":"+(confirmed?code.ToString():"null")+",\"terminationConfirmed\":"+(confirmed?"true":"false")+",\"truncated\":"+(outputState.Capped?"true":"false")+",\"stopReason\":\""+stopReason+"\",\"durationMs\":"+sw.ElapsedMilliseconds+"}");
         } finally {

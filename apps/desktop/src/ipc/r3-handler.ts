@@ -30,7 +30,7 @@ export function createR3Handler(dependencies:{services:R3Services|undefined;asse
         case 'git.diff':value=await services.localGit.diff(request.projectId,request.snapshotId,request.path,request.side,signal);break;
         case 'git.history':value=await services.localGit.history(request.projectId,request.snapshotId,request.cursor,signal);break;
         case 'git.commitFiles':value=await services.localGit.files(request.projectId,request.snapshotId,request.hash,request.cursor,signal);break;
-        case 'git.stage':case 'git.unstage':value=await services.localGit.mutate(request.projectId,request.requestId,request.operation==='git.stage'?'stage':'unstage',request.snapshotId,request.path,signal);break;
+        case 'git.stage':case 'git.unstage':value=await services.localGit.mutate(request.projectId,request.requestId,request.operation==='git.stage'?'stage':'unstage',request.snapshotId,request.path,AbortSignal.timeout(60000));break;
         case 'git.switchBranch':value=await services.localGit.mutate(request.projectId,request.requestId,'switch',request.snapshotId,request.branch,AbortSignal.timeout(60000));break;
         case 'git.commit':value=await services.localGit.mutate(request.projectId,request.requestId,'commit',request.snapshotId,request.message,signal);break;
         case 'git.suggestMessage':value=await services.localGit.suggest(request.projectId,request.snapshotId,AbortSignal.timeout(30000));break;

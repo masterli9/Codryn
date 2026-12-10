@@ -1,14 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdtemp, open, realpath, rename, rmdir, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { gitBranchSchema, gitCommitMessageMaxBytes, gitHistoryCursorSchema, gitHistorySchema, gitMessageSchema, gitObjectIdSchema, gitPathSchema, gitSnapshotSchema } from '@codryn/shared';
 import type { GitItem, GitSide, GitSnapshot } from '@codryn/shared';
 import { ContextPathPolicy } from '../filesystem/context-path-policy.js';
 import { readBoundedContextFile } from '../filesystem/read-bounded-context-file.js';
 import { gitCommandArguments, gitExecutable, GitFailure, requirePassiveGitFilters, runLocalGit } from './local-git-command.js';
-import { assertActiveGitResourceLease, GitResourceCoordinator, resolveGitResource, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
-import { protectedGitEnvironment, verifiedGitExecutable, verifyGitInstallation, WindowsGitMutationExecutor, type GitMutationResult, type VerifiedGitInstallation, type WindowsGitMutationSpec } from './windows-git-mutation-executor.js';
+import { assertActiveGitIndexLease, assertActiveGitResourceLease, GitResourceCoordinator, resolveGitResource, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
+import { MAX_STDIN_BYTES, privateGitIndexName, protectedGitEnvironment, verifiedGitExecutable, verifyGitInstallation, WindowsGitMutationExecutor, type GitMutationResult, type VerifiedGitInstallation, type WindowsGitMutationSpec } from './windows-git-mutation-executor.js';
 
 const normalized = (value: string) => value.replaceAll('\\', '/');
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -49,15 +49,57 @@ export interface ProtectedGitCommandInput {
   readonly lease: unknown;
   readonly executor: ProtectedGitCommandExecutor;
   readonly beforeStart?: () => Promise<void>;
+  readonly index?: string;
+  readonly stdin?: Uint8Array;
   readonly verifyInstallation?: (executable: string) => Promise<VerifiedGitInstallation | null>;
 }
 
-async function prepareProtectedCommand(input: ProtectedGitCommandInput): Promise<WindowsGitMutationSpec> {
+const privateIndexCommands = new Set(['add', 'restore', 'rm', 'write-tree', 'commit-tree']);
+
+async function preparePrivateIndex(input: ProtectedGitCommandInput, executable: string, cwd: string, index: string) {
+  const invalid = () => safeError('R4_GIT_MUTATION_INDEX_INVALID');
+  if (typeof index !== 'string' || index.includes('\0') || !isAbsolute(index)
+    || !privateGitIndexName.test(basename(index)) || !privateIndexCommands.has(input.args[0] ?? '')) throw invalid();
+
+  const optionalFile = (file: string) => lstat(file, { bigint: true }).catch((error: unknown) => {
+    if (error instanceof Error && Reflect.get(error, 'code') === 'ENOENT') return null;
+    throw invalid();
+  });
+
+  async function inspectIndex() {
+    const paths = await runLocalGit(executable, cwd,
+      ['rev-parse', '--path-format=absolute', '--absolute-git-dir', '--git-common-dir', '--show-toplevel'],
+      input.signal).catch(() => { throw invalid(); });
+    const [gitDir, commonDir, root, ...extra] = paths.trimEnd().split(/\r?\n/u);
+    if (!gitDir || !commonDir || !root || extra.length > 0
+      || ![gitDir, commonDir, root].every(path => isAbsolute(path))
+      || relative(cwd, root) !== '' || relative(input.resource.commonDir, commonDir) !== ''
+      || relative(resolve(gitDir), dirname(index)) !== '') throw invalid();
+
+    assertActiveGitIndexLease(input.lease, input.resource, resolve(gitDir));
+
+    const details = await optionalFile(index);
+    if (details && (!details.isFile() || details.isSymbolicLink() || details.nlink !== 1n
+      || relative(index, await realpath(index).catch(() => { throw invalid(); })) !== '')) throw invalid();
+    if (await optionalFile(index + '.lock')) throw invalid();
+    return details ? [details.dev, details.ino, details.ctimeNs].join(':') : null;
+  }
+
+  const identity = await inspectIndex();
+  return async () => {
+    if (identity !== await inspectIndex()) throw invalid();
+  };
+}
+
+async function prepareProtectedCommand(input: ProtectedGitCommandInput): Promise<{
+  spec: WindowsGitMutationSpec; verifyIndex?: () => Promise<void>;
+}> {
   if (!input.executor || typeof input.executor.run !== 'function' || input.signal.aborted
     || !isAbsolute(input.executable) || !isAbsolute(input.cwd)
     || !Array.isArray(input.args) || input.args.length < 1 || input.args.length > 128
     || input.args.some(argument => typeof argument !== 'string' || argument.includes('\0'))
-    || Buffer.byteLength(JSON.stringify(input.args), 'utf8') > 16 * 1024) {
+    || Buffer.byteLength(JSON.stringify(input.args), 'utf8') > 16 * 1024
+    || (input.stdin !== undefined && (!(input.stdin instanceof Uint8Array) || input.stdin.byteLength > MAX_STDIN_BYTES))) {
     throw safeError(input.signal.aborted ? 'R4_GIT_CANCELLED' : 'R4_GIT_MUTATION_REQUEST_INVALID');
   }
   const executable = await realpath(input.executable).catch(() => '');
@@ -67,14 +109,20 @@ async function prepareProtectedCommand(input: ProtectedGitCommandInput): Promise
   const proof = await (input.verifyInstallation ?? verifyGitInstallation)(executable).catch(() => null);
   if (!proof || proof.executable.toLowerCase() !== executable.toLowerCase()) throw safeError('R4_GIT_MUTATION_INSTALLATION_UNVERIFIED');
   assertActiveGitResourceLease(input.lease, input.resource);
+  const verifyIndex = input.index === undefined ? undefined : await preparePrivateIndex(input, executable, cwd, input.index);
   return {
-    executable,
-    expectedVersion: proof.version,
-    args: gitCommandArguments(input.args),
-    cwd,
-    environment: protectedGitEnvironment(),
-    timeoutMs: 30_000,
-    maxOutputBytes: 512 * 1024
+    spec: {
+      executable,
+      expectedVersion: proof.version,
+      args: gitCommandArguments(['-c', 'checkout.workers=1', ...input.args]),
+      cwd,
+      environment: protectedGitEnvironment(),
+      ...(input.index === undefined ? {} : { index: resolve(input.index) }),
+      ...(input.stdin === undefined ? {} : { stdin: Buffer.from(input.stdin) }),
+      timeoutMs: 30_000,
+      maxOutputBytes: 512 * 1024
+    },
+    ...(verifyIndex ? { verifyIndex } : {})
   };
 }
 
@@ -85,16 +133,21 @@ class ProtectedGitCommandFailure extends Error {
 export async function runProtectedGitCommand(input: ProtectedGitCommandInput): Promise<GitMutationResult> {
   const { lease } = input;
   assertActiveGitResourceLease(lease, input.resource);
-  const spec = await prepareProtectedCommand(input).catch(async (error: unknown) => {
+  const { spec, verifyIndex } = await prepareProtectedCommand(input).catch(async (error: unknown) => {
     await lease.recordNotStarted();
     throw new ProtectedGitCommandFailure(error instanceof Error ? error.message : 'R4_GIT_MUTATION_FAILED', 'rejected');
   });
   let preflightError: unknown;
-  const beforeStart = input.beforeStart && (async () => {
-    try { await input.beforeStart?.(); }
+  const beforeStart = (input.beforeStart || verifyIndex) && (async () => {
+    try {
+      await input.beforeStart?.();
+      await verifyIndex?.();
+    }
     catch (error) { preflightError = error; throw error; }
   });
-  const result = await input.executor.run(spec, lease, input.signal, beforeStart);
+  const result = await input.executor.run(spec, lease, input.signal, beforeStart).catch(() => {
+    throw new ProtectedGitCommandFailure('R4_GIT_MUTATION_INDETERMINATE', 'unconfirmed');
+  });
   if (result.notStarted && preflightError instanceof Error) {
     throw new ProtectedGitCommandFailure(preflightError.message, 'rejected');
   }
@@ -401,7 +454,7 @@ export class LocalGitOperations {
     const state = await this.require(snapshotId, signal);
     const indexLock = state.index + '.lock', headLock = join(state.gitDir, 'HEAD.lock');
     const temporary = join(state.gitDir, `codryn-index-${randomUUID()}`);
-    let lockedIndex = false, lockedHead = false;
+    let lockedIndex = false, lockedHead = false, preserve = false;
     try {
       const idx = await open(indexLock, 'wx'); lockedIndex = true; await idx.close();
       const head = await open(headLock, 'wx'); lockedHead = true; await head.close();
@@ -428,17 +481,34 @@ export class LocalGitOperations {
         lockedIndex = false;
       });
     } catch (error) {
+      if (error instanceof ProtectedGitCommandFailure && error.outcome === 'unconfirmed') preserve = true;
       if (error instanceof Error && Reflect.get(error, 'code') === 'EEXIST') throw safeError('R3_STALE_VIEW');
       throw error;
     } finally {
-      await unlink(temporary).catch(() => undefined);
-      if (lockedHead) await unlink(headLock);
-      if (lockedIndex) await unlink(indexLock);
+      if (!preserve) {
+        await unlink(temporary).catch(() => undefined);
+        if (lockedHead) await unlink(headLock);
+        if (lockedIndex) await unlink(indexLock);
+      }
     }
   }
 
-  async stage(snapshotId: string, path: string, operation: 'stage' | 'unstage', signal: AbortSignal) {
-    await this.withIndex(snapshotId, signal, async (state, index, publish) => {
+  async stage(snapshotId: string, path: string, operation: 'stage' | 'unstage', signal: AbortSignal, audit?: {
+    coordinator: GitResourceCoordinator; requestId: string;
+    start(): Promise<void>; finish(status: 'applied' | 'rejected' | 'indeterminate'): Promise<void>;
+  }) {
+    const executable = await verifiedGitExecutable(await gitExecutable(this.override));
+    const local = new LocalGitOperations(this.projectRoot, executable);
+    const original = await local.require(snapshotId, signal);
+    const resource = await resolveGitResource(original.commonDir);
+    const details = await stat(original.gitDir, { bigint: true });
+    const worktreeId = { gitDir: original.gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+    const coordinator = audit?.coordinator ?? new GitResourceCoordinator({ profileId: 'standalone-local-git' });
+    return coordinator.withExclusive(resource, audit?.requestId ?? randomUUID(), signal, async lease => {
+      await lease.recordNotStarted();
+      await audit?.start();
+      try {
+        await local.withIndex(snapshotId, signal, async (state, index, publish) => {
       const allowedSides: GitSide[] = operation === 'stage' ? ['unstaged', 'untracked'] : ['staged'];
       const item = state.view.items.find(item => item.path === path && item.actionable && allowedSides.includes(item.side));
       if (!item) throw safeError('R4_GIT_UNSAFE');
@@ -459,10 +529,27 @@ export class LocalGitOperations {
         if (details && (!details.isFile() || details.isSymbolicLink() || await realpath(filename) !== filename)) throw safeError('R4_GIT_UNSAFE');
       }
       const args = operation === 'stage' ? ['add', '-A', '--', ...paths] : head ? ['restore', '--staged', `--source=${head}`, '--', ...paths] : ['rm', '--cached', '--', ...paths];
-      await this.command(state, args, signal, { index });
+      await runProtectedGitCommand({ executable, cwd: state.root, args, index, signal, resource, lease,
+        executor: new WindowsGitMutationExecutor({ verifyExecutable: verifyGitInstallation }),
+        beforeStart: async () => {
+          const latest = await local.require(snapshotId, signal);
+          const latestResource = await resolveGitResource(latest.commonDir);
+          const latestDetails = await stat(latest.gitDir, { bigint: true });
+          if (latestResource.identity !== resource.identity || latestResource.commonDir !== resource.commonDir
+            || latest.gitDir !== worktreeId.gitDir || latestDetails.dev.toString(16) + ':' + latestDetails.ino.toString(16) !== worktreeId.identity
+            || latest.root !== original.root) throw safeError('R3_STALE_VIEW');
+          await requirePassiveGitFilters(executable, latest.root, signal);
+        }
+      });
       await publish();
-    });
-    return this.read(signal);
+        });
+      } catch (error) {
+        if (!(error instanceof ProtectedGitCommandFailure) || error.outcome !== 'unconfirmed') await audit?.finish('indeterminate');
+        throw error;
+      }
+      await audit?.finish('applied');
+      return local.read(signal);
+    }, { kind: 'index-only', worktreeId });
   }
 
   private async requireExactRenamePaths(state: Snapshot, index: string, head: string, paths: readonly string[], signal: AbortSignal) {

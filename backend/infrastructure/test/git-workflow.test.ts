@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { r3ModelDescriptor } from '@codryn/core';
-import { mkdir, mkdtemp, readFile, realpath, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +9,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { gitFixtureEnvironment } from '@codryn/test-support';
 import * as localGitCommand from '../src/git/local-git-command.js';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
-import { WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
+import { getCurrentProcessIdentity, WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
+import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { SqliteGitOperationAudit } from '../src/persistence/sqlite-git-operation-audit.js';
@@ -665,6 +666,87 @@ it.skipIf(process.platform !== 'win32')('recovers interrupted Git audit without 
     expect(host.resources.database.prepare("SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY sequence").all(started))
       .toEqual([{ status: 'queued' }, { status: 'started' }, { status: 'indeterminate' }]);
   } finally { await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 120_000);
+
+it.skipIf(process.platform !== 'win32').each(['indeterminate', 'exception'] as const)('preserves index files when protected staging cannot prove process termination (%s)', async failure => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-stage-uncertain-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  const fake = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementationOnce(async (_spec, lease) => {
+    await lease.recordPrepared(await getCurrentProcessIdentity());
+    if (failure === 'exception') throw new Error('test executor failure after preparation');
+    return { status: 'indeterminate', exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0),
+      truncated: false, durationMs: 0, terminationConfirmed: false };
+  });
+  try {
+    const signal = AbortSignal.timeout(90_000), project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'uncertain stage\n');
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const requestId = randomUUID();
+    await expect(host.localGit.mutate(project.id, requestId, 'stage', view.snapshotId, 'project/file.ts', signal))
+      .rejects.toThrow('R4_GIT_MUTATION_INDETERMINATE');
+    const names = await readdir(join(f.root, '.git'));
+    expect(names).toContain('index.lock');
+    expect(names).toContain('HEAD.lock');
+    expect(names.some(name => name.startsWith('codryn-index-'))).toBe(true);
+    expect(host.resources.database.prepare('SELECT status FROM local_git_actions WHERE project_id=? AND request_id=?').get(project.id, requestId))
+      .toEqual({ status: 'started' });
+  } finally { fake.mockRestore(); await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 120_000);
+
+it.skipIf(process.platform !== 'win32')('stages and unstages through the protected Git path with audit', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-stage-protected-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  try {
+    const signal = AbortSignal.timeout(120_000);
+    const project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'protected stage\n');
+    let view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const stageId = randomUUID();
+    view = await host.localGit.mutate(project.id, stageId, 'stage', view.snapshotId, 'project/file.ts', signal);
+    expect(f.git('diff', '--cached')).toContain('+protected stage');
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const unstageId = randomUUID();
+    await host.localGit.mutate(project.id, unstageId, 'unstage', view.snapshotId, 'project/file.ts', signal);
+    expect(f.git('diff', '--cached')).toBe('');
+    expect(await readFile(f.path, 'utf8')).toBe('protected stage\n');
+    for (const id of [stageId, unstageId]) {
+      expect(host.resources.database.prepare("SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY sequence").all(id))
+        .toEqual([{ status: 'queued' }, { status: 'started' }, { status: 'applied' }]);
+    }
+  } finally { await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 150_000);
+
+it.skipIf(process.platform !== 'win32')('blocks staging while another profile owns the shared Git resource', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-stage-owner-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  const entered = Promise.withResolvers<undefined>(), finish = Promise.withResolvers<undefined>();
+  let owner: Promise<void> | undefined;
+  try {
+    const signal = AbortSignal.timeout(90_000);
+    const project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'manual change\n');
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const before = await readFile(join(f.root, '.git', 'index'));
+    const resource = await resolveGitResource(join(f.root, '.git'));
+    const coordinator = new GitResourceCoordinator({ profileId: 'independent-test-profile' });
+    owner = coordinator.withExclusive(resource, randomUUID(), signal, async lease => {
+      await lease.recordNotStarted(); entered.resolve(undefined); await finish.promise;
+    });
+    await Promise.race([entered.promise, owner.then(() => { throw new Error('Owner ended early.'); })]);
+    await expect(host.localGit.mutate(project.id, randomUUID(), 'stage', view.snapshotId, 'project/file.ts', signal))
+      .rejects.toThrow('R3_PROJECT_BUSY');
+    expect(await readFile(join(f.root, '.git', 'index'))).toEqual(before);
+    expect(await readFile(f.path, 'utf8')).toBe('manual change\n');
+  } finally { finish.resolve(undefined); await owner; await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
 }, 120_000);
 
 it('blocks stage, unstage and commit when an earlier Git action needs recovery', async () => {

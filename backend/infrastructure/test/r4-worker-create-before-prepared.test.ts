@@ -19,14 +19,27 @@ const candidates = [
   }))
 ];
 
-async function waitForFile(path: string, timeoutMs = 10_000): Promise<string> {
+async function waitForFile(path: string, timeoutMs: number, hasExited?: () => boolean): Promise<string> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try { return await readFile(path, 'utf8'); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    if (hasExited?.()) throw new Error('probe_process_exited_before_file');
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   throw new Error('probe_file_timeout');
+}
+
+async function withDeadline<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label)), timeoutMs);
+      })
+    ]);
+  } finally { clearTimeout(timer); }
 }
 
 async function readOptional(path: string): Promise<string | null> {
@@ -37,7 +50,7 @@ async function readOptional(path: string): Promise<string | null> {
 async function gitState(git: string, repo: string): Promise<unknown> {
   const metadata = join(repo, '.git');
   return {
-    status: execFileSync(git, ['status', '--porcelain=v1', '--untracked-files=all'], { cwd: repo, encoding: 'utf8', windowsHide: true }),
+    status: execFileSync(git, ['status', '--porcelain=v1', '--untracked-files=all'], { cwd: repo, encoding: 'utf8', windowsHide: true, timeout: 10_000 }),
     head: await readOptional(join(metadata, 'HEAD')),
     index: await readOptional(join(metadata, 'index')),
     workFile: await readOptional(join(repo, 'file.txt'))
@@ -50,16 +63,22 @@ it.skipIf(process.platform !== 'win32')('kills and observes the exact suspended 
   if (!installation) throw new Error('test_git_installation_unavailable');
 
   const temporaryRoot = await mkdtemp(join(tmpdir(), 'codryn-r4-before-prepared-'));
+  const started = Date.now();
+  const phases: string[] = [];
+  const remaining = (limitMs: number) => Math.max(1, Math.min(limitMs, started + 70_000 - Date.now()));
+  const phase = (name: string) => {
+    phases.push(name + '=' + (Date.now() - started) + 'ms');
+    if (remaining(2) <= 1) throw new Error('probe_budget_exhausted');
+  };
   const repo = join(temporaryRoot, 'repo');
-  await mkdir(repo);
-  execFileSync(installation.executable, ['init', '--quiet', repo], { windowsHide: true });
-  await writeFile(join(repo, 'file.txt'), 'unchanged until resumed\n', 'utf8');
+
 
   const reportPath = join(temporaryRoot, 'created-child.txt');
   const neverReleasePath = join(temporaryRoot, 'release-never-created');
   const markerPath = join(repo, 'child-entered.txt');
   const outcomePath = join(temporaryRoot, 'host-outcome.json');
   const workerPath = join(temporaryRoot, 'r4-git-worker.ps1');
+  const workerIdentityPath = join(temporaryRoot, 'worker-identity.txt');
   const sourceJobPath = join(process.cwd(), 'backend', 'infrastructure', 'src', 'process', 'r4-git-job.cs');
   const sourceWorkerPath = join(process.cwd(), 'backend', 'infrastructure', 'src', 'process', 'r4-git-worker.ps1');
   const jobPath = join(temporaryRoot, 'r4-git-job.test-hook.cs');
@@ -85,7 +104,32 @@ it.skipIf(process.platform !== 'win32')('kills and observes the exact suspended 
   let observerClosed: Promise<void> | undefined;
   let workerPid: number | undefined;
   const hostErrorChunks: Buffer[] = [];
+  const observerErrorChunks: Buffer[] = [];
+  let stoppedWorker = false;
+  const stopExactWorker = (identity: { pid: number; creationFileTime: string }, timeout: number) => {
+    const command = '$process = Get-Process -Id ' + identity.pid + ' -ErrorAction SilentlyContinue; ' +
+      'if (!$process -or $process.StartTime.ToFileTimeUtc().ToString() -cne ' +
+      "'" + identity.creationFileTime + "'" + ') { exit 7 }; Stop-Process -InputObject $process -Force -ErrorAction Stop';
+    execFileSync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
+      { windowsHide: true, stdio: 'ignore', timeout });
+    stoppedWorker = true;
+  };
+
+  let workerIdentity: { pid: number; creationFileTime: string } | undefined;
+  const readWorkerIdentity = async () => {
+    const [pid, creation] = (await readFile(workerIdentityPath, 'utf8')).trim().split('|');
+    if (!pid || !creation || !/^[1-9]\d*$/u.test(pid) || !/^\d{1,20}$/u.test(creation)) {
+      throw new Error('probe_worker_identity_invalid');
+    }
+    return { pid: Number(pid), creationFileTime: creation };
+  };
   try {
+    phase('repository_setup');
+    await mkdir(repo);
+    execFileSync(installation.executable, ['init', '--quiet', repo], { windowsHide: true, timeout: remaining(10_000) });
+    await writeFile(join(repo, 'file.txt'), 'unchanged until resumed\n', 'utf8');
+    const before = await gitState(installation.executable, repo);
+    phase('probe_setup');
     await mkdir(fakeBin, { recursive: true });
     await copyFile(powershell, fakeExecutable);
     const canonicalFakeExecutable = await realpath(fakeExecutable);
@@ -100,7 +144,16 @@ it.skipIf(process.platform !== 'win32')('kills and observes the exact suspended 
     spec.executable = canonicalFakeExecutable;
 
     const workerSource = await readFile(sourceWorkerPath, 'utf8');
-    await writeFile(workerPath, workerSource, 'utf8');
+    const firstWorkerStatement = "$ErrorActionPreference = 'Stop'";
+    expect(workerSource).toContain(firstWorkerStatement);
+    const workerIdentityLiteral = "'" + workerIdentityPath.replaceAll("'", "''") + "'";
+    await writeFile(workerPath, workerSource.replace(firstWorkerStatement, [
+      firstWorkerStatement,
+      '$creation = (Get-Process -Id $PID).StartTime.ToFileTimeUtc()',
+      '$identityPath = ' + workerIdentityLiteral,
+      '[IO.File]::WriteAllText($identityPath + ".tmp", "$PID|$creation")',
+      '[IO.File]::Move($identityPath + ".tmp", $identityPath)'
+    ].join('\n')), 'utf8');
     const originalJob = await readFile(sourceJobPath, 'utf8');
     const insertionPoint = 'ProcessCreated=true; } finally';
     if (originalJob.split(insertionPoint).length !== 2) throw new Error('probe_createprocess_insertion_point_changed');
@@ -171,22 +224,29 @@ try {
       outcomePath,
       profileId: `create-before-prepared-${Date.now()}`
     }), 'utf8').toString('base64');
+    phase('launch_host');
     host = spawn(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', hostScript, encodedRequest], { cwd: process.cwd(), windowsHide: true, shell: false, stdio: ['ignore', 'ignore', 'pipe'] });
     host.stderr?.on('data', (chunk: Buffer) => hostErrorChunks.push(chunk));
     hostClosed = new Promise<void>((resolve, reject) => { host?.once('error', reject); host?.once('close', () => resolve()); });
 
-    const before = await gitState(installation.executable, repo);
-    let report: string;
-    try { report = await waitForFile(reportPath); }
-    catch (error) { const outcomeText = await readFile(outcomePath, 'utf8').catch(() => 'no-host-outcome'); throw new Error(`probe_no_created_child:${outcomeText}:${Buffer.concat(hostErrorChunks).toString('utf8').slice(0, 1000)}`, { cause: error }); }
+    phase('wait_for_worker_launch');
+    const hasHostExited = () => host?.exitCode != null || host?.signalCode != null;
+    await waitForFile(workerIdentityPath, remaining(25_000), hasHostExited);
+    workerIdentity = await readWorkerIdentity();
+    phase('wait_for_child_creation');
+    const report = await waitForFile(reportPath, remaining(30_000), hasHostExited);
     const [pidText, creationFileTime] = report.trim().split('|');
     const childIdentity = { pid: Number(pidText), creationFileTime: creationFileTime ?? '' };
     expect(Number.isInteger(childIdentity.pid) && childIdentity.pid > 0).toBe(true);
     expect(/^\d{1,20}$/u.test(childIdentity.creationFileTime)).toBe(true);
 
-    observer = spawn(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', observerPath, String(childIdentity.pid), childIdentity.creationFileTime, readyPath, observerResultPath], { cwd: temporaryRoot, windowsHide: true, shell: false, stdio: 'ignore' });
+    phase('launch_observer');
+    observer = spawn(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', observerPath, String(childIdentity.pid), childIdentity.creationFileTime, readyPath, observerResultPath], { cwd: temporaryRoot, windowsHide: true, shell: false, stdio: ['ignore', 'ignore', 'pipe'] });
     observerClosed = new Promise<void>((resolve, reject) => { observer?.once('error', reject); observer?.once('close', () => resolve()); });
-    await waitForFile(readyPath);
+    observer.stderr?.on('data', (chunk: Buffer) => observerErrorChunks.push(chunk));
+    phase('wait_for_observer_ready');
+    await waitForFile(readyPath, remaining(10_000), () => observer?.exitCode != null || observer?.signalCode != null);
+    phase('verify_process_identities');
     const observerIdentity = await getProcessIdentity(childIdentity.pid);
     expect(observerIdentity.creationFileTime).toBe(childIdentity.creationFileTime);
     expect(await inspectProcess(observerIdentity)).toBe('running');
@@ -202,13 +262,20 @@ try {
     }
     expect(workerText).toMatch(/^\d+$/u);
     workerPid = Number(workerText);
-    expect(await inspectProcess(await getProcessIdentity(workerPid))).toBe('running');
-    execFileSync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', `Stop-Process -Id ${workerPid} -Force`], { windowsHide: true, timeout: 5_000 });
+    expect(workerPid).toBe(workerIdentity.pid);
+    expect(await getProcessIdentity(workerPid)).toEqual(workerIdentity);
+    expect(await inspectProcess(workerIdentity)).toBe('running');
+    phase('terminate_observed_worker');
+    stopExactWorker(workerIdentity, remaining(5_000));
 
-    await waitForFile(observerResultPath, 20_000);
+    phase('wait_for_suspended_child_exit');
+    await waitForFile(observerResultPath, remaining(20_000), () => observer?.exitCode != null || observer?.signalCode != null);
     expect((await readFile(observerResultPath, 'utf8')).trim()).toBe('0');
-    await hostClosed;
-    await observerClosed;
+    phase('wait_for_host_exit');
+    await withDeadline(hostClosed, remaining(10_000), 'probe_host_close_timeout');
+    phase('wait_for_observer_exit');
+    await withDeadline(observerClosed, remaining(5_000), 'probe_observer_close_timeout');
+    phase('validate_recovery');
     const outcome = JSON.parse(await readFile(outcomePath, 'utf8')) as Record<string, unknown>;
     expect(outcome.status).toBe('indeterminate');
     expect(outcome.hasIdentity).toBe(false);
@@ -222,14 +289,23 @@ try {
       return true;
     });
     await expect(recovery).rejects.toThrow('R3_PROJECT_BUSY');
+  } catch (error) {
+    const outcomeText = await readFile(outcomePath, 'utf8').catch(() => 'no-host-outcome');
+    const hostErrors = Buffer.concat(hostErrorChunks).toString('utf8').slice(0, 1000);
+    const observerErrors = Buffer.concat(observerErrorChunks).toString('utf8').slice(0, 1000);
+    throw new Error(['probe_failed', phases.join(', '), outcomeText, hostErrors, observerErrors].filter(Boolean).join('\n'), { cause: error });
   } finally {
-    if (workerPid !== undefined) {
-      try { execFileSync(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', `Stop-Process -Id ${workerPid} -Force -ErrorAction SilentlyContinue`], { windowsHide: true, stdio: 'ignore', timeout: 5_000 }); } catch { /* Cleanup is best effort after process termination. */ }
-    }
     if (host && host.exitCode === null && host.signalCode === null) host.kill();
     if (observer && observer.exitCode === null && observer.signalCode === null) observer.kill();
-    try { await hostClosed; } catch { /* Cleanup is best effort after process termination. */ }
-    try { await observerClosed; } catch { /* Cleanup is best effort after process termination. */ }
-    await rm(temporaryRoot, { recursive: true, force: true });
+    workerIdentity ??= await readWorkerIdentity().catch(() => undefined);
+    if (workerIdentity && !stoppedWorker) {
+      try { stopExactWorker(workerIdentity, 5_000); }
+      catch { /* Cleanup is best effort after process termination. */ }
+    }
+    await Promise.all([
+      hostClosed && withDeadline(hostClosed, 5_000, 'probe_cleanup_host_timeout').catch(() => undefined),
+      observerClosed && withDeadline(observerClosed, 5_000, 'probe_cleanup_observer_timeout').catch(() => undefined)
+    ]);
+    await withDeadline(rm(temporaryRoot, { recursive: true, force: true }), 5_000, 'probe_cleanup_files_timeout');
   }
-}, 60_000);
+}, 90_000);

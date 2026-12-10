@@ -52,6 +52,8 @@ export interface GitResourceCoordinatorOptions {
 
 interface ActiveLeaseCapability {
   readonly resourceIdentity: string;
+  readonly operationKind: GitResourceOperationReservation['kind'];
+  readonly worktree?: GitWorktreeIdentity;
   active: boolean;
 }
 
@@ -62,6 +64,14 @@ export function assertActiveGitResourceLease(lease: unknown, resource: GitResour
   const capability = activeLeaseCapabilities.get(lease);
   if (!capability || !capability.active) throw new Error('R4_GIT_LEASE_REQUIRED');
   if (capability.resourceIdentity !== resource.identity) throw new Error('R4_GIT_LEASE_RESOURCE_MISMATCH');
+}
+
+export function assertActiveGitIndexLease(lease: unknown, resource: GitResource, gitDir: string): void {
+  assertActiveGitResourceLease(lease, resource);
+  const capability = activeLeaseCapabilities.get(lease);
+  if (!capability?.worktree || (capability.operationKind !== 'index-only' && capability.operationKind !== 'commit')
+    || win32.relative(capability.worktree.gitDir, gitDir) !== '') throw new Error('R4_GIT_LEASE_WORKTREE_MISMATCH');
+  validateWorktreeIdentity(resource, capability.worktree);
 }
 
 interface OwnerRow {
@@ -266,7 +276,7 @@ function isFixedLocalVolume(root: string): boolean {
     const result = execFileSync(powershell, [
       '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
       'Add-Type -Namespace CodrynR4 -Name DriveProbe -MemberDefinition ' + literal(source) + '; [CodrynR4.DriveProbe]::GetDriveType(' + literal(root) + ')',
-    ], { encoding: 'utf8', windowsHide: true, timeout: 3_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    ], { encoding: 'utf8', windowsHide: true, timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     return result === '3';
   } catch {
     return false;
@@ -519,7 +529,10 @@ export class GitResourceCoordinator {
         },
       };
       let result: T;
-      activeLeaseCapabilities.set(lease, { resourceIdentity: resource.identity, active: true });
+      activeLeaseCapabilities.set(lease, {
+        resourceIdentity: resource.identity, operationKind: reservation?.kind ?? 'git-mutation', active: true,
+        ...(worktree ? { worktree } : {})
+      });
       try {
         result = await run(lease);
       } catch (error) {

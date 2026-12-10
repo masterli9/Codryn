@@ -1,5 +1,15 @@
 # R4 — ověření návaznosti chatu
 
+## Dílčí pokračování Git obnovy — 10. prosince 2026
+
+Obnova původního profilu nyní pod sdílenou rezervací uzavírá doložené `queued` jako `rejected` a `started` jako `indeterminate`, bez opakování požadavku. Staré záznamy bez potřebného původu i neověřitelný zdroj zůstávají blokující. Integrační test po opětovném otevření prošel 1/1; před zapojením oba záznamy zůstávaly otevřené. Původní třísekundová sonda typu svazku opakovaně skončila `ETIMEDOUT`; limit je nyní deset sekund a při chybě zůstává uzavřená.
+
+Stage a unstage jsou nově vedeny sdílenou rezervací a chráněným procesem nad pomocným indexem, s auditem. Společný cílený běh odmítnutí při cizím vlastníkovi, skutečného stage/unstage a zachování souborů při nepotvrzeném konci prošel 3/3; dvě varianty nejistoty procesu prošly následně 2/2. Testy používají skutečný Git, varianta nejistého konce nahrazuje výsledek spouštěče řízenou poruchou. Výsledek bez poruchy nebyl dosud ověřen zabalenou aplikací. Pokud konec nelze doložit, pomocný index i zámky zůstávají na místě. Výjimka spouštěče se rovněž považuje za nejistou.
+
+Nativní spouštěč nyní předává omezený binární vstup trubkou, potvrzuje celé doručení a omezuje index na rezervovanou pracovní kopii. Nativní testy plného i záměrně nedoručeného vstupu a dvě varianty pádu hosta prošly 4/4; integrační sada adaptéru prošla 4/4. Samostatný test smrti pomocného procesu po opravě jeho diagnostiky a úklidu prošel 1/1; předtím selhal při čekání a jednou byl ukončen časovým limitem, příčina původního selhání není potvrzena. Test s prodlouženým limitem pro pokračování po otázce prošel 1/1, dříve ale opakovaně selhal v různých fázích. Celá sada po těchto změnách neprošla a nebyla dokončena.
+
+Zůstává nevyřešená bezpečná identifikace vlastních souborů při úklidu a okno mezi poslední kontrolou pomocného indexu a jeho otevřením Gitem. Commit a agentní zápisy ještě nejsou převedené na společnou ochranu; opakovatelný packaged důkaz chybí. `FR-VCS-20` i celý plán zůstávají otevřené.
+
 ## Průběžná ochrana starších Git akcí — 10. prosince 2026
 
 Stage, unstage a commit v původním profilu nově odmítají další mutaci, pokud má projekt starší akci ve stavu `queued` nebo `started`. Integrační regrese se skutečným Gitem ověřuje případ `started`, odmítnutí všech tří akcí a zachování HEAD, indexu i pracovního souboru. Před opravou se stage v tomto scénáři skutečně provedl; po opravě cílený test prošel. Tato změna sama nezajišťuje ochranu mezi profily, vlastnictví podprocesů, obnovu ani bezpečný úklid zámků; plán i FR-VCS-20 zůstávají otevřené.

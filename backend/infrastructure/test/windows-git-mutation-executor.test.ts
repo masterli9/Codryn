@@ -125,9 +125,10 @@ describe('WindowsGitMutationExecutor', () => {
     await rm(current.directory, { recursive: true, force: true });
   });
 
-  it('preserves UTF-8 stdin and raw stdout bytes through the real protected Git process', async () => {
+  it('preserves maximum-sized binary stdin and raw stdout bytes through the real protected Git process', async () => {
     const current = await fixture();
-    const payload = Buffer.from('Příliš žluťoučký kůň 🐎\n', 'utf8');
+    const payload = Buffer.alloc(16 * 1024 + 1);
+    for (let index = 0; index < payload.length; index++) payload[index] = (index + (index >>> 12)) % 256;
     const executor = new WindowsGitMutationExecutor({ verifyExecutable: async () => current.installation });
     const result = await executor.run({ ...current.spec, args: ['hash-object', '--stdin'], stdin: payload }, {
       operationId: 'bytes',
@@ -140,6 +141,52 @@ describe('WindowsGitMutationExecutor', () => {
     expect(result.stdout).toEqual(expected);
     expect(result.terminationConfirmed).toBe(true);
     await rm(current.directory, { recursive: true, force: true });
+  });
+
+  it('fails delivery when Git exits normally before receiving stdin', async () => {
+    const current = await fixture();
+    const jobSource = join(process.cwd(), 'backend', 'infrastructure', 'src', 'process', 'r4-git-job.cs');
+    const jobPath = join(current.directory, 'r4-git-job.test-hook.cs');
+    const writerEntry = 'var buffer=new byte[4096];';
+    const source = await readFile(jobSource, 'utf8');
+    expect(source).toContain(writerEntry);
+    try {
+      // Git exits without reading stdin. Start the writer only after that exit.
+      await writeFile(jobPath, source.replace(writerEntry,
+        'if (WaitForSingleObject(pi.hProcess, 5000) != WAIT_OBJECT_0) throw new InvalidOperationException("test_exit_unobserved"); ' + writerEntry));
+      const executor = new WindowsGitMutationExecutor({ verifyExecutable: async () => current.installation, jobPath });
+      const lease = {
+        operationId: 'incomplete-input',
+        recordPrepared: vi.fn(async () => undefined),
+        recordStopped: vi.fn(async () => undefined),
+        recordNotStarted: vi.fn(async () => undefined)
+      };
+
+      const result = await executor.run({
+        ...current.spec, args: ['--version'], stdin: Buffer.alloc(16 * 1024 + 1, 0x78)
+      }, lease, new AbortController().signal);
+
+      expect(result).toMatchObject({ status: 'failed', failureCode: 'input_failed', exitCode: 0, terminationConfirmed: true });
+      expect(lease.recordStopped).toHaveBeenCalledOnce();
+      expect(lease.recordNotStarted).not.toHaveBeenCalled();
+    } finally { await rm(current.directory, { recursive: true, force: true }); }
+  });
+
+  it('passes a private index as a dedicated parameter to the real protected Git process', async () => {
+    const current = await fixture();
+    const index = join(current.directory, '.git', 'codryn-index-ba0ea661-e47c-4043-a31b-035b00882783');
+    const executor = new WindowsGitMutationExecutor({ verifyExecutable: async () => current.installation });
+    try {
+      const result = await executor.run({ ...current.spec, index }, {
+        operationId: 'private-index',
+        recordPrepared: async () => undefined,
+        recordStopped: async () => undefined,
+        recordNotStarted: async () => undefined
+      }, new AbortController().signal);
+      expect(result.status).toBe('completed');
+      await expect(readFile(index)).resolves.toEqual(expect.any(Buffer));
+      await expect(readFile(join(current.directory, '.git', 'index'))).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally { await rm(current.directory, { recursive: true, force: true }); }
   });
 
   it('reports the current Node process identity and does not confuse it with the PowerShell helper', async () => {

@@ -21,6 +21,7 @@ export interface WindowsGitMutationSpec {
   readonly cwd: string;
   readonly environment: Readonly<Record<string, string>>;
   readonly stdin?: Uint8Array;
+  readonly index?: string;
   readonly timeoutMs: number;
   readonly maxOutputBytes: number;
 }
@@ -45,8 +46,10 @@ export interface WindowsGitMutationExecutorOptions {
 
 const MAX_ARGUMENTS = 128;
 const MAX_ARGUMENT_BYTES = 16 * 1024;
-const MAX_STDIN_BYTES = 8 * 1024;
-const MAX_WIRE_BYTES = 22 * 1024;
+export const privateGitIndexName = /^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
+// The native helper uses the same ceiling, including the final newline of a commit message.
+export const MAX_STDIN_BYTES = 16 * 1024 + 1;
+const MAX_WIRE_BYTES = 64 * 1024;
 const MAX_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
 const SAFE_ENVIRONMENT = new Set(['PATH', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'TEMP', 'TMP', 'COMSPEC', 'PATHEXT', 'HOME', 'USERPROFILE']);
@@ -68,6 +71,8 @@ function validRequest(spec: WindowsGitMutationSpec): boolean {
   if (!Number.isInteger(spec.maxOutputBytes) || spec.maxOutputBytes < 1 || spec.maxOutputBytes > MAX_OUTPUT_BYTES) return false;
   if (!/^git version \d+\.\d+(?:\.\d+)?(?:\.windows\.\d+)?$/i.test(spec.expectedVersion)) return false;
   if (!spec.environment || Object.entries(spec.environment).some(([key, value]) => !SAFE_ENVIRONMENT.has(key.toUpperCase()) || typeof value !== 'string' || value.includes('\0') || Buffer.byteLength(value, 'utf8') > 32767)) return false;
+  if (spec.index !== undefined && (typeof spec.index !== 'string' || !/^[a-z]:\\/iu.test(spec.index)
+    || spec.index.includes('\0') || !privateGitIndexName.test(basename(spec.index)))) return false;
   return spec.stdin === undefined || (spec.stdin instanceof Uint8Array && spec.stdin.byteLength <= MAX_STDIN_BYTES);
 }
 function validProof(path: string, version: string, proof: VerifiedGitInstallation | null): proof is VerifiedGitInstallation {
@@ -154,11 +159,11 @@ export class WindowsGitMutationExecutor {
     try { proof = await this.verifyExecutable(executable); } catch { proof = null; }
     if (!validProof(executable, spec.expectedVersion, proof)) return noStart(lease, started, 'unsupported', 'installation_unverified');
     if (await hashFile(executable).catch(() => '') !== proof.sha256.toLowerCase()) return noStart(lease, started, 'unsupported', 'binary_identity_changed');
-    const wire = Buffer.from(JSON.stringify({ executable, proof, args: spec.args, cwd, environment: spec.environment, stdin: Buffer.from(spec.stdin ?? []).toString('base64'), timeoutMs: spec.timeoutMs, maxOutputBytes: spec.maxOutputBytes }), 'utf8').toString('base64');
+    const wire = Buffer.from(JSON.stringify({ executable, proof, args: spec.args, cwd, environment: spec.environment, index: spec.index, stdin: Buffer.from(spec.stdin ?? []).toString('base64'), timeoutMs: spec.timeoutMs, maxOutputBytes: spec.maxOutputBytes }), 'utf8').toString('base64');
     if (Buffer.byteLength(wire, 'ascii') > MAX_WIRE_BYTES) return noStart(lease, started, 'failed', 'request_too_large');
     let child;
     try {
-      child = spawn(this.shellPath, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',this.workerPath,'-JobPath',this.jobPath,'-CommandJson',wire], { cwd, env: protectedGitEnvironment(), windowsHide: true, shell: false, stdio: ['pipe','pipe','pipe'] });
+      child = spawn(this.shellPath, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',this.workerPath,'-JobPath',this.jobPath], { cwd, env: protectedGitEnvironment(), windowsHide: true, shell: false, stdio: ['pipe','pipe','pipe'] });
     } catch { return noStart(lease, started, 'failed', 'worker_start_failed'); }
     let pending = '';
     let stdout = Buffer.alloc(0); let stderr = Buffer.alloc(0); let identity: GitProcessIdentity | undefined;
@@ -166,6 +171,7 @@ export class WindowsGitMutationExecutor {
     child.on('error', () => { workerFailed = true; workerStartFailed = true; workerFailureCode = 'worker_start_failed'; });
     child.stdin.on('error', () => { workerFailed = true; workerFailureCode = 'worker_control_pipe_failed'; });
     const send = (value: string) => { if (!child.stdin.destroyed && child.stdin.writable) child.stdin.write(`${value}\n`, 'utf8', (error) => { if (error) { workerFailed = true; workerFailureCode = 'worker_control_pipe_failed'; } }); };
+    send(wire);
     child.stderr.on('data', () => { /* Worker stderr is intentionally not surfaced; it may contain local paths. */ });
     const consume = (chunk: Buffer) => {
       pending += chunk.toString('utf8');
@@ -216,7 +222,7 @@ export class WindowsGitMutationExecutor {
     if (workerFailed || !identity || !prepared) return result('failed', started, { exitCode, stdout, stderr, ...(identity ? { processIdentity: identity } : {}), terminationConfirmed: true, failureCode: workerFailureCode });
     if (signal.aborted || stopReason === 'cancelled') return result('cancelled', started, { exitCode, stdout, stderr, processIdentity: identity, terminationConfirmed: true, truncated: reportedTruncated });
     if (stopReason === 'timed_out') return result('timed_out', started, { exitCode, stdout, stderr, processIdentity: identity, terminationConfirmed: true, truncated: reportedTruncated });
-    return result(exitCode === 0 ? 'completed' : 'failed', started, { exitCode, stdout, stderr, processIdentity: identity, terminationConfirmed: true, truncated: reportedTruncated, ...(stopReason !== 'completed' ? { failureCode: stopReason } : {}) });
+    return result(exitCode === 0 && stopReason === 'completed' ? 'completed' : 'failed', started, { exitCode, stdout, stderr, processIdentity: identity, terminationConfirmed: true, truncated: reportedTruncated, ...(stopReason !== 'completed' ? { failureCode: stopReason } : {}) });
   }
 }
 
