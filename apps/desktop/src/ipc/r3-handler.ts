@@ -32,7 +32,7 @@ export function createR3Handler(dependencies:{services:R3Services|undefined;asse
         case 'git.commitFiles':value=await services.localGit.files(request.projectId,request.snapshotId,request.hash,request.cursor,signal);break;
         case 'git.stage':case 'git.unstage':value=await services.localGit.mutate(request.projectId,request.requestId,request.operation==='git.stage'?'stage':'unstage',request.snapshotId,request.path,AbortSignal.timeout(60000));break;
         case 'git.switchBranch':value=await services.localGit.mutate(request.projectId,request.requestId,'switch',request.snapshotId,request.branch,AbortSignal.timeout(60000));break;
-        case 'git.commit':value=await services.localGit.mutate(request.projectId,request.requestId,'commit',request.snapshotId,request.message,signal);break;
+        case 'git.commit':value=await services.localGit.mutate(request.projectId,request.requestId,'commit',request.snapshotId,request.message,AbortSignal.timeout(120000));break;
         case 'git.suggestMessage':value=await services.localGit.suggest(request.projectId,request.snapshotId,AbortSignal.timeout(30000));break;
         case 'context.reference.search':{const {projectId,chatId,query,offset,limit}=request;value=await services.referenceSearch(projectId,chatId,{query,offset,limit},signal);break;}
         case 'context.reference.permit':{const {projectId,chatId,requestId,path,kind}=request;value=await services.referencePermit(projectId,chatId,requestId,{path,kind},signal);break;}

@@ -749,6 +749,89 @@ it.skipIf(process.platform !== 'win32')('blocks staging while another profile ow
   } finally { finish.resolve(undefined); await owner; await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
 }, 120_000);
 
+it.skipIf(process.platform !== 'win32')('preserves commit evidence when reference publication termination is uncertain', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-commit-uncertain-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  const originalRun = WindowsGitMutationExecutor.prototype.run;
+  let calls = 0;
+  const fake = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementation(async function(this: WindowsGitMutationExecutor, ...args) {
+    calls++;
+    if (calls < 3) return originalRun.apply(this, args);
+    await args[1].recordPrepared(await getCurrentProcessIdentity());
+    return { status: 'indeterminate', exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0),
+      truncated: false, durationMs: 0, terminationConfirmed: false };
+  });
+  try {
+    const signal = AbortSignal.timeout(180_000), project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'reviewed content\n'); f.git('add', 'project/file.ts');
+    const before = f.git('rev-parse', 'HEAD'), view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const requestId = randomUUID();
+    await expect(host.localGit.mutate(project.id, requestId, 'commit', view.snapshotId, 'Blocked publication', signal))
+      .rejects.toThrow('R4_GIT_MUTATION_INDETERMINATE');
+    expect(calls).toBe(3);
+    expect(f.git('rev-parse', 'HEAD')).toBe(before);
+    const names = await readdir(join(f.root, '.git'));
+    expect(names).toContain('index.lock'); expect(names).toContain('HEAD.lock');
+    expect(names.some(name => name.startsWith('codryn-index-'))).toBe(true);
+    expect(names.some(name => name.startsWith('codryn-ref-'))).toBe(true);
+    expect(host.resources.database.prepare('SELECT status FROM local_git_actions WHERE project_id=? AND request_id=?').get(project.id, requestId))
+      .toEqual({ status: 'started' });
+  } finally { fake.mockRestore(); await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 210_000);
+
+it.skipIf(process.platform !== 'win32')('commits the reviewed index through the protected Git path with audit', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-commit-protected-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  try {
+    const signal = AbortSignal.timeout(180_000), project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'reviewed content\n');
+    f.git('add', 'project/file.ts');
+    await writeFile(f.path, 'later working content\n');
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const requestId = randomUUID();
+    await host.localGit.mutate(project.id, requestId, 'commit', view.snapshotId, 'Protected message', signal);
+    expect(f.git('log', '-1', '--format=%s').trim()).toBe('Protected message');
+    expect(f.git('show', 'HEAD:project/file.ts')).toBe('reviewed content\n');
+    expect(await readFile(f.path, 'utf8')).toBe('later working content\n');
+    expect(host.resources.database.prepare("SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY sequence").all(requestId))
+      .toEqual([{ status: 'queued' }, { status: 'started' }, { status: 'applied' }]);
+  } finally { await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 210_000);
+
+it.skipIf(process.platform !== 'win32')('blocks committing while another profile owns the shared Git resource', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-stage-owner-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  const entered = Promise.withResolvers<undefined>(), finish = Promise.withResolvers<undefined>();
+  let owner: Promise<void> | undefined;
+  try {
+    const signal = AbortSignal.timeout(90_000);
+    const project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'manual change\n');
+    f.git('add', 'project/file.ts');
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const before = await readFile(join(f.root, '.git', 'index'));
+    const resource = await resolveGitResource(join(f.root, '.git'));
+    const coordinator = new GitResourceCoordinator({ profileId: 'independent-test-profile' });
+    owner = coordinator.withExclusive(resource, randomUUID(), signal, async lease => {
+      await lease.recordNotStarted(); entered.resolve(undefined); await finish.promise;
+    });
+    await Promise.race([entered.promise, owner.then(() => { throw new Error('Owner ended early.'); })]);
+    await expect(host.localGit.mutate(project.id, randomUUID(), 'commit', view.snapshotId, 'Should remain blocked', signal))
+      .rejects.toThrow('R3_PROJECT_BUSY');
+    expect(await readFile(join(f.root, '.git', 'index'))).toEqual(before);
+    expect(await readFile(f.path, 'utf8')).toBe('manual change\n');
+  } finally { finish.resolve(undefined); await owner; await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 120_000);
+
 it('blocks stage, unstage and commit when an earlier Git action needs recovery', async () => {
   const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-git-recovery-'));
   roots.push(profile);

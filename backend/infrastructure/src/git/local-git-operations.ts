@@ -570,29 +570,65 @@ export class LocalGitOperations {
     }
   }
 
-  async commit(snapshotId: string, message: string, signal: AbortSignal) {
-    await this.withIndex(snapshotId, signal, async (state, index) => {
-      if (!state.view.canCommit || !state.headRef || !gitBranchSchema.safeParse(state.view.branch).success) throw safeError('R4_GIT_UNSAFE');
-      const old = state.view.head;
-      const tree = gitObjectIdSchema.parse((await this.command(state, ['write-tree'], signal, { index })).trim());
-      const commit = gitObjectIdSchema.parse((await this.command(state, ['commit-tree', tree, ...(old ? ['-p', old] : []), '-F', '-'], signal,
-        { input: gitMessageSchema.parse(message) + '\n', index }).catch(() => { throw safeError('R4_GIT_IDENTITY'); })).trim());
-      await this.require(snapshotId, signal);
-      const metadata = await mkdtemp(join(state.commonDir, 'codryn-ref-'));
+  async commit(snapshotId: string, message: string, signal: AbortSignal, audit?: {
+    coordinator: GitResourceCoordinator; requestId: string;
+    start(): Promise<void>; finish(status: 'applied' | 'rejected' | 'indeterminate'): Promise<void>;
+  }) {
+    const executable = await verifiedGitExecutable(await gitExecutable(this.override));
+    const local = new LocalGitOperations(this.projectRoot, executable);
+    const original = await local.require(snapshotId, signal);
+    const resource = await resolveGitResource(original.commonDir);
+    const details = await stat(original.gitDir, { bigint: true });
+    const worktreeId = { gitDir: original.gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+    const coordinator = audit?.coordinator ?? new GitResourceCoordinator({ profileId: 'standalone-local-git' });
+    return coordinator.withExclusive(resource, audit?.requestId ?? randomUUID(), signal, async lease => {
+      await lease.recordNotStarted();
+      await audit?.start();
+      const beforeStart = async () => {
+        const latest = await local.require(snapshotId, signal);
+        const latestResource = await resolveGitResource(latest.commonDir);
+        const latestDetails = await stat(latest.gitDir, { bigint: true });
+        if (latestResource.identity !== resource.identity || latestResource.commonDir !== resource.commonDir
+          || latest.gitDir !== worktreeId.gitDir || latestDetails.dev.toString(16) + ':' + latestDetails.ino.toString(16) !== worktreeId.identity
+          || latest.root !== original.root) throw safeError('R3_STALE_VIEW');
+        await requirePassiveGitFilters(executable, latest.root, signal);
+      };
+      const protectedCommand = (args: string[], extra: { index?: string; stdin?: Uint8Array } = {}) =>
+        runProtectedGitCommand({ executable, cwd: original.root, args, ...extra, signal, resource, lease, beforeStart,
+          executor: new WindowsGitMutationExecutor({ verifyExecutable: verifyGitInstallation }) });
       try {
-        await writeFile(join(metadata, 'commondir'), '..\n', { flag: 'wx' });
-        // An independent detached metadata directory lets Git lock the shared
-        // branch without also touching the real, already protected HEAD.
-        await writeFile(join(metadata, 'HEAD'), commit + '\n', { flag: 'wx' });
-        await this.command(state, [`--git-dir=${metadata}`, 'update-ref', '--no-deref', '-m', 'commit: Codryn',
-          state.headRef, commit, old ?? '0'.repeat(commit.length)], signal).catch(() => { throw safeError('R3_STALE_VIEW'); });
-      } finally {
-        await unlink(join(metadata, 'HEAD')).catch(() => undefined);
-        await unlink(join(metadata, 'commondir')).catch(() => undefined);
-        await rmdir(metadata).catch(() => undefined);
+        await local.withIndex(snapshotId, signal, async (state, index) => {
+          if (!state.view.canCommit || !state.headRef || !gitBranchSchema.safeParse(state.view.branch).success) throw safeError('R4_GIT_UNSAFE');
+          const old = state.view.head;
+          const tree = gitObjectIdSchema.parse((await protectedCommand(['write-tree'], { index })).stdout.toString('utf8').trim());
+          const commit = gitObjectIdSchema.parse((await protectedCommand(['commit-tree', tree, ...(old ? ['-p', old] : []), '-F', '-'],
+            { stdin: Buffer.from(gitMessageSchema.parse(message) + '\n', 'utf8'), index })).stdout.toString('utf8').trim());
+          await local.require(snapshotId, signal);
+          const metadata = await mkdtemp(join(state.commonDir, 'codryn-ref-'));
+          let preserveMetadata = false;
+          try {
+            await writeFile(join(metadata, 'commondir'), '..\n', { flag: 'wx' });
+            await writeFile(join(metadata, 'HEAD'), commit + '\n', { flag: 'wx' });
+            await protectedCommand([`--git-dir=${metadata}`, 'update-ref', '--no-deref', '-m', 'commit: Codryn',
+              state.headRef, commit, old ?? '0'.repeat(commit.length)]);
+          } catch (error) {
+            if (error instanceof ProtectedGitCommandFailure && error.outcome === 'unconfirmed') preserveMetadata = true;
+            throw error;
+          } finally {
+            if (!preserveMetadata) {
+              await unlink(join(metadata, 'HEAD')).catch(() => undefined);
+              await unlink(join(metadata, 'commondir')).catch(() => undefined);
+              await rmdir(metadata).catch(() => undefined);
+            }
+          }
+        });
+      } catch (error) {
+        if (!(error instanceof ProtectedGitCommandFailure) || error.outcome !== 'unconfirmed') await audit?.finish('indeterminate');
+        throw error;
       }
-    });
-    return this.read(signal);
+      await audit?.finish('applied');
+      return local.read(signal);
+    }, { kind: 'commit', worktreeId });
   }
 
   async switchBranch(snapshotId: string, target: string, signal: AbortSignal, operation?: {

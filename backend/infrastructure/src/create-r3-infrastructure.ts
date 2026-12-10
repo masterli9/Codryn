@@ -11,7 +11,7 @@ import { SqliteChatStore } from './persistence/sqlite-chat-store.js';
 import { SqliteDesktopProjectStore } from './persistence/sqlite-desktop-project-store.js';
 import { SqliteDesktopRequestStore } from './persistence/sqlite-desktop-request-store.js';
 import { SqliteDesktopProjectionStore } from './persistence/sqlite-desktop-projection-store.js';
-import { LocalGitService, ResourceLocks } from '@codryn/core';
+import { ResourceLocks } from '@codryn/core';
 import { LocalGitOperations } from './git/local-git-operations.js';
 import type { GitSide } from '@codryn/shared';
 import { SqliteVerificationStore } from './persistence/sqlite-verification-store.js';
@@ -260,7 +260,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         (await gitPort(projectId)).commitFiles(snapshotId, hash, signal, { cursor, redact: await safeText() }),
       mutate: async (projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit', snapshotId: string, value: string, signal: AbortSignal) => {
         const port = await gitPort(projectId);
-        if (action === 'switch' || action === 'stage' || action === 'unstage') {
+        {
           const release = lease(projectId);
           try {
             if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) {
@@ -278,6 +278,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
               };
               const result = await gitLocks.withKey(key, signal, () => action === 'switch'
                 ? port.switchBranch(snapshotId, value, signal, operation)
+                : action === 'commit' ? port.commit(snapshotId, value, signal, operation)
                 : port.stage(snapshotId, value, action, signal, operation));
               await refresh(projectId, signal);
               return result;
@@ -287,24 +288,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
             }
           } finally { release(); }
         }
-        const service = new LocalGitService(gitLocks, async (operation,status) => {
-          if (status === 'started') {
-            if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) throw new Error('R3_RECOVERY_REQUIRED');
-            if (database.prepare('SELECT 1 FROM local_git_actions WHERE project_id=? AND request_id=?').get(projectId,requestId)) throw new Error('R3_REQUEST_MISMATCH');
-            database.prepare('INSERT INTO local_git_actions VALUES(?,?,?,?,?,?)').run(projectId,requestId,operation,snapshotId,status,clock.now());
-          } else {
-            database.prepare('UPDATE local_git_actions SET status=? WHERE project_id=? AND request_id=?').run(status,projectId,requestId);
-            if(status==='applied')await workspace.advance(projectId,{changeSource:'git',mutationId:requestId});
-          }
-        });
-        const release = lease(projectId);
-        try {
-          const result = await service.mutate(port,action,snapshotId,value,signal,()=>{
-            if (activeJob()) throw new Error('R3_PROJECT_BUSY');
-          });
-          await refresh(projectId,signal);
-          return result;
-        } finally { release(); }
+
       },
       suggest: async (projectId: string, snapshotId: string, signal: AbortSignal) => {
         const provider = options.commitSuggestion;
