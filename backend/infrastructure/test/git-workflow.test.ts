@@ -638,6 +638,35 @@ it('keeps Git unavailable when a configured external filter could execute', asyn
   expect(f.git('log', '-1', '--format=%s').trim()).toBe('initial');
 });
 
+it('blocks stage, unstage and commit when an earlier Git action needs recovery', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-git-recovery-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  try {
+    const project = await host.projects.open(f.root, f.signal);
+    await writeFile(f.path, 'staged value\n');
+    f.git('add', 'project/file.ts');
+    await writeFile(f.path, 'unstaged value\n');
+    const view = await host.localGit.status(project.id, f.signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const beforeHead = f.git('rev-parse', 'HEAD');
+    const beforeIndex = f.git('diff', '--cached');
+    const db = new DatabaseSync(join(profile, 'codryn.sqlite'));
+    try {
+      db.prepare('INSERT INTO local_git_actions VALUES(?,?,?,?,?,?)')
+        .run(project.id, randomUUID(), 'stage', view.snapshotId, 'started', Date.now());
+    } finally { db.close(); }
+    for (const [action, value] of [['stage', 'project/file.ts'], ['unstage', 'project/file.ts'], ['commit', 'Blocked']] as const) {
+      await expect(host.localGit.mutate(project.id, randomUUID(), action, view.snapshotId, value, f.signal))
+        .rejects.toThrow('R3_RECOVERY_REQUIRED');
+    }
+    expect(f.git('rev-parse', 'HEAD')).toBe(beforeHead);
+    expect(f.git('diff', '--cached')).toBe(beforeIndex);
+    expect(await readFile(f.path, 'utf8')).toBe('unstaged value\n');
+  } finally { await host.shutdown(AbortSignal.timeout(10000)); host.close(); }
+}, 60_000);
+
 it('admits only one of two concurrent Git mutations against the same reviewed worktree snapshot', async () => {
   const f=await fixture(),profile=await mkdtemp(join(tmpdir(),'codryn-r4-git-concurrent-'));
   roots.push(profile);

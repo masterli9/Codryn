@@ -273,6 +273,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         }
         const service = new LocalGitService(gitLocks, async (operation,status) => {
           if (status === 'started') {
+            if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) throw new Error('R3_RECOVERY_REQUIRED');
             if (database.prepare('SELECT 1 FROM local_git_actions WHERE project_id=? AND request_id=?').get(projectId,requestId)) throw new Error('R3_REQUEST_MISMATCH');
             database.prepare('INSERT INTO local_git_actions VALUES(?,?,?,?,?,?)').run(projectId,requestId,operation,snapshotId,status,clock.now());
           } else {

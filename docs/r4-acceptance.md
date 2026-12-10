@@ -1,5 +1,11 @@
 # R4 — ověření návaznosti chatu
 
+## Průběžná ochrana starších Git akcí — 10. prosince 2026
+
+Stage, unstage a commit v původním profilu nově odmítají další mutaci, pokud má projekt starší akci ve stavu `queued` nebo `started`. Integrační regrese se skutečným Gitem ověřuje případ `started`, odmítnutí všech tří akcí a zachování HEAD, indexu i pracovního souboru. Před opravou se stage v tomto scénáři skutečně provedl; po opravě cílený test prošel. Tato změna sama nezajišťuje ochranu mezi profily, vlastnictví podprocesů, obnovu ani bezpečný úklid zámků; plán i FR-VCS-20 zůstávají otevřené.
+
+Typecheck, lint a kontrola závislostí prošly (416 modulů / 1 503 vazeb). Cílená sada Git workflow skončila 23/25; dva testy přepnutí odmítly svazek s `R4_GIT_RESOURCE_UNSUPPORTED`. Jejich samostatné opakování bez ostatních kontrol prošlo 2/2; příčina původního selhání nebyla prokázána. Úplná sada byla po více než deseti minutách přerušena po hlášených selháních v `r4-ts-workflow`, `r2-model-injection`, `git-resource-coordinator`, `question-runtime`, `builtin-workflows` a `git-workflow`; závěrečný součet ani podrobnosti nedoběhly. Nejde o úspěšnou úplnou regresi.
+
 ## Průběžný stav koordinace Git — 7. prosince 2026
 
 Nový `GitResourceCoordinator` a `WindowsGitMutationExecutor` jsou zatím izolované prototypy; nejsou zapojené do `LocalGitService` ani do produkčních Git mutací. Procesní testy v `host-integration` prošly 30/30. Pokrývají skutečné procesy, ověřený Git a pracovní kopie včetně odmítnutého verifieru a chyby startu workeru. Tento dílčí výsledek neuzavírá implementační úkol 2.
