@@ -12,6 +12,7 @@ import { LocalGitOperations } from '../src/git/local-git-operations.js';
 import { WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
 import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
+import { SqliteGitOperationAudit } from '../src/persistence/sqlite-git-operation-audit.js';
 
 const roots: string[] = [];
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
@@ -637,6 +638,34 @@ it('keeps Git unavailable when a configured external filter could execute', asyn
   expect(view.snapshotId).toBeNull();
   expect(f.git('log', '-1', '--format=%s').trim()).toBe('initial');
 });
+
+it.skipIf(process.platform !== 'win32')('recovers interrupted Git audit without replay after reopening the original profile', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-audit-recovery-'));
+  roots.push(profile);
+  const openHost = () => createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git recovery must not start an agent.'); } });
+  let host = await openHost();
+  try {
+    const signal = AbortSignal.timeout(90_000);
+    const project = await host.projects.open(f.root, signal);
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const audit = new SqliteGitOperationAudit(host.resources.database, { next: () => randomUUID() });
+    const queued = randomUUID(), started = randomUUID();
+    await audit.queue({ projectId: project.id, requestId: queued, action: 'stage', snapshotId: view.snapshotId });
+    await audit.queue({ projectId: project.id, requestId: started, action: 'commit', snapshotId: view.snapshotId });
+    await audit.start(project.id, started);
+    const head = f.git('rev-parse', 'HEAD'), status = f.git('status', '--porcelain');
+    await host.shutdown(AbortSignal.timeout(30_000)); host.close();
+    host = await openHost();
+    const rows = host.resources.database.prepare('SELECT request_id,status FROM local_git_actions WHERE project_id=? ORDER BY rowid').all(project.id);
+    expect(rows).toEqual([{ request_id: queued, status: 'rejected' }, { request_id: started, status: 'indeterminate' }]);
+    expect(f.git('rev-parse', 'HEAD')).toBe(head);
+    expect(f.git('status', '--porcelain')).toBe(status);
+    expect(host.resources.database.prepare("SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY sequence").all(started))
+      .toEqual([{ status: 'queued' }, { status: 'started' }, { status: 'indeterminate' }]);
+  } finally { await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 120_000);
 
 it('blocks stage, unstage and commit when an earlier Git action needs recovery', async () => {
   const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-git-recovery-'));

@@ -157,6 +157,9 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const readOnlyModel:ModelAdapter={descriptor:r3ModelDescriptor('demo'),async *stream(){throw new Error('R3_INTERNAL');yield {type:'completed'};}};
     const utility=async(projectId:string)=>createR2Infrastructure({userDataPath:options.userDataPath,projectRoot:await projects.root(projectId),database,model:readOnlyModel,workspaceStore:workspace,workspaceObserver:await observer(projectId),clock,ids});
     const journal=new SqliteMutationJournal(database,clock,ids),permissionStore=new SqlitePermissionStore(database,clock,ids);
+    const gitPort = async (projectId: string) => new LocalGitOperations(await projects.root(uuidSchema.parse(projectId)));
+    const resourceForProject = async (projectId: string) => resolveGitResource(await (await gitPort(projectId)).key(AbortSignal.timeout(30_000)));
+    const gitAudit = new SqliteGitOperationAudit(database, ids, () => clock.now(), { resolveResourceForProject: resourceForProject });
     const recover=async()=>{
       if(activeJob()&&opened.size>0)throw new Error('R3_PROJECT_BUSY');
       actions.interruptUnfinished();await recoverOwnedCommands(ownedCommands);
@@ -168,6 +171,18 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         if((await projects.get(project.id))?.available){
           try {const runtime=await utility(project.id);try{await runtime.recover.execute(project.id,AbortSignal.timeout(10000));}finally{runtime.close();}}
           catch(error){if(!(error instanceof ContextPathPolicyError))throw error;}
+          if(database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(project.id)){
+            try {
+              const signal=AbortSignal.timeout(30_000),resource=await resourceForProject(project.id);
+              await gitResourceCoordinator.withExclusive(resource,ids.next(),signal,async lease=>{
+                await lease.recordNotStarted();
+                await gitAudit.recover(project.id,resource,lease);
+              });
+            } catch(error) {
+              const code=error instanceof Error?error.message:'';
+              if(!['R3_PROJECT_BUSY','R4_GIT_RESOURCE_UNAVAILABLE','R4_GIT_RESOURCE_UNSUPPORTED','R4_GIT_COORDINATION_UNAVAILABLE'].includes(code))throw error;
+            }
+          }
         }
       }
     };
@@ -233,8 +248,6 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const subscriptions=new SubscriptionService({snapshot,updates:(...args)=>projections.updates(...args)},ids);
     const setOwner=async(chatId:string,setId:string)=>{const chat=await chatOwner(chatId),set=database.prepare('SELECT s.* FROM change_sets s JOIN desktop_jobs j ON j.run_id=s.run_id WHERE s.id=? AND j.chat_id=?').get(uuidSchema.parse(setId),chatId);if(!set){if(database.prepare('SELECT 1 FROM change_sets WHERE id=?').get(setId))throw new Error('R3_CHAT_PROJECT_MISMATCH');throw new Error('R3_NOT_FOUND');}if(set.project_id!==chat.projectId)throw new Error('R3_CHAT_PROJECT_MISMATCH');return {chat,set};};
     const safeText=async()=>{const known=await secrets.state('openai')==='stored'?[await secrets.read('openai')]:[];return (text:string)=>{const redactor=new StreamRedactor({secrets:known});const result=redactor.push('model',text)+redactor.finish('model');redactor.dispose();return result;};};
-    const gitPort = async (projectId: string) => new LocalGitOperations(await projects.root(uuidSchema.parse(projectId)));
-    const gitAudit = new SqliteGitOperationAudit(database, ids, () => clock.now());
     const localGit = {
       status: async (projectId: string, signal: AbortSignal) => (await gitPort(projectId)).read(signal),
       diff: async (projectId: string, snapshotId: string, file: string, side: GitSide, signal: AbortSignal) => {
