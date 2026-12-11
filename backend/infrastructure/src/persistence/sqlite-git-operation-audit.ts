@@ -4,7 +4,7 @@ import { gitSnapshotIdSchema, uuidSchema, type EventEnvelope, type Uuid } from '
 import { assertActiveGitResourceLease, type GitResource } from '../git/git-resource-coordinator.js';
 import { insertEvent, validateEvent } from './sqlite-event-store.js';
 
-export type GitAuditAction = 'stage' | 'unstage' | 'switch' | 'commit';
+export type GitAuditAction = 'stage' | 'unstage' | 'switch' | 'commit' | 'createBranch';
 export type GitAuditTerminalStatus = 'applied' | 'rejected' | 'indeterminate';
 
 export interface GitAuditRequest {
@@ -51,7 +51,7 @@ function request(input: GitAuditRequest): GitAuditRequest {
   if (typeof input !== 'object' || input === null) throw new TypeError('R4_GIT_AUDIT_REQUEST_INVALID');
   const projectId = uuidSchema.parse(input.projectId);
   const requestId = uuidSchema.parse(input.requestId);
-  if (!['stage', 'unstage', 'switch', 'commit'].includes(input.action)) throw new TypeError('R4_GIT_AUDIT_REQUEST_INVALID');
+  if (!['stage', 'unstage', 'switch', 'commit', 'createBranch'].includes(input.action)) throw new TypeError('R4_GIT_AUDIT_REQUEST_INVALID');
   const snapshotId = gitSnapshotIdSchema.parse(input.snapshotId);
   return { projectId, requestId, action: input.action, snapshotId };
 }
@@ -193,7 +193,7 @@ export class SqliteGitOperationAudit {
 
   private eventRequest(projectId: string, requestId: string, row: ActionRow): GitAuditRequest {
     if (typeof row.action !== 'string' || typeof row.snapshot_id !== 'string') throw new TypeError('R4_GIT_AUDIT_ROW_INVALID');
-    if (!['stage', 'unstage', 'switch', 'commit'].includes(row.action)) throw new TypeError('R4_GIT_AUDIT_ROW_INVALID');
+    if (!['stage', 'unstage', 'switch', 'commit', 'createBranch'].includes(row.action)) throw new TypeError('R4_GIT_AUDIT_ROW_INVALID');
     return request({ projectId, requestId, action: row.action as GitAuditAction, snapshotId: row.snapshot_id });
   }
 

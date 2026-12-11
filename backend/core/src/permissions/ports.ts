@@ -29,4 +29,5 @@ export interface PermissionRequestSpec {
   readonly command: CommandSpec;
   readonly reason: string;
   readonly impact: string;
+  readonly approvalBinding?: string;
 }

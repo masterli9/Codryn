@@ -98,16 +98,24 @@ export class ToolExecutionHarness {
         call.toolId === 'file.patch' ? filePatchInputGuidance : undefined);
       state = await this.transition(call.callId, runId, state, 'schema_validated');
 
+      let preparedCommand: Awaited<ReturnType<NonNullable<ToolDefinition['prepareCommandApproval']>>> = null;
       if (definition.risk === 'command_project') {
         if (this.dependencies.permissionService === undefined) {
           return await this.reject(call, runId, state, 'denied', 'R1_TOOL_PERMISSION_DENIED');
         }
         const commandInput = parsed.data as { readonly command: unknown; readonly reason: unknown; readonly impact: unknown };
+        try {
+          preparedCommand = await definition.prepareCommandApproval?.(parsed.data, signal, toolContext) ?? null;
+        } catch {
+          return await this.reject(call, runId, state, signal.aborted ? 'cancelled' : 'failed',
+            signal.aborted ? 'R1_CANCELLED' : 'R1_TOOL_EXECUTION_FAILED');
+        }
         const permission = await this.dependencies.permissionService.request({
           callId: call.callId,
           command: commandInput.command as never,
           reason: commandInput.reason as string,
-          impact: commandInput.impact as string
+          impact: commandInput.impact as string,
+          ...(preparedCommand ? { approvalBinding: preparedCommand.binding } : {})
         });
         state = await this.transition(call.callId, runId, state, 'waiting_for_approval');
         await onPhase?.('waiting_for_approval');
@@ -157,7 +165,9 @@ export class ToolExecutionHarness {
       state = await this.transition(call.callId, runId, state, 'running');
       if (definition.risk === 'command_project') await onPhase?.('verifying');
       let output: unknown;
-      try { output = await definition.handler(parsed.data, signal, toolContext); }
+      try {
+        output = preparedCommand ? await preparedCommand.execute(signal) : await definition.handler(parsed.data, signal, toolContext);
+      }
       catch { return await this.reject(call, runId, state, signal.aborted ? 'cancelled' : 'failed', signal.aborted ? 'R1_CANCELLED' : 'R1_TOOL_EXECUTION_FAILED'); }
       if (signal.aborted) return await this.reject(call, runId, state, 'cancelled', 'R1_CANCELLED');
       const validated = definition.outputSchema.safeParse(output);

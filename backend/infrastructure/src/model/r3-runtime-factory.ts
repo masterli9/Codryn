@@ -1,5 +1,7 @@
+import { realpath } from 'node:fs/promises';
+import { isAbsolute, relative, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { selectConversationContext,StreamBatcher,type DesktopRuntimeFactory,type ModelAdapter } from '@codryn/core';
+import { selectConversationContext,StreamBatcher,type CommandResult,type DesktopRuntimeFactory,type ModelAdapter } from '@codryn/core';
 import type { ModelStreamEvent, R4ContextAuditSource } from '@codryn/shared';
 import type { R3InfrastructureResources } from '../create-r3-infrastructure.js';
 import { createR2Infrastructure } from '../create-r2-infrastructure.js';
@@ -11,8 +13,17 @@ import { SqliteConversationReader } from '../persistence/sqlite-conversation-rea
 import { inspectProjectChecks } from '../typescript/project-check-discovery.js';
 import { createProjectCheckClassifier } from '../typescript/project-check-classifier.js';
 import type { TypeScriptQueryRunner } from '../typescript/typescript-query-client.js';
-import { questionCheckpointSchema } from '@codryn/shared';
+import { gitBranchSchema, questionCheckpointSchema } from '@codryn/shared';
 import { prepareBuiltinWorkflow } from '../extensions/builtin-catalog.js';
+import { isDirectGitInvocation } from '../git/direct-git-invocation.js';
+import { gitExecutable } from '../git/local-git-command.js';
+import { verifiedGitExecutable } from '../git/windows-git-mutation-executor.js';
+
+const safeGitFailures = new Set([
+  'R3_PROJECT_BUSY', 'R3_STALE_VIEW', 'R3_RECOVERY_REQUIRED', 'R4_GIT_UNSAFE',
+  'R4_GIT_MUTATION_FAILED', 'R4_GIT_MUTATION_INDETERMINATE', 'R4_GIT_MUTATION_TIMEOUT',
+  'R4_GIT_CANCELLED', 'R4_GIT_MUTATION_UNSUPPORTED'
+]);
 export function createDesktopRuntimeFactory(options:R3InfrastructureResources&{userDataPath:string;nodeExecutable:string|null;typescriptCli?:string;typescriptQueries?:TypeScriptQueryRunner;providerFactory?:typeof createR3Provider}):DesktopRuntimeFactory {
   return async input=>{
     const root=await options.projects.root(input.projectId),abort=new AbortController(),signal=AbortSignal.any([input.signal,abort.signal]);
@@ -107,6 +118,51 @@ export function createDesktopRuntimeFactory(options:R3InfrastructureResources&{u
         onModelEvent:async({step,event})=>{if(event.type==='text_delta'){const stream=getStream(step);await stream.batcher.push(stream.redactor.push('model',event.text));}},
         onModelTurnCompleted:async({step})=>{const stream=streams.get(step);if(stream){await stream.batcher.push(stream.redactor.finish('model'));await stream.batcher.close('complete');await options.projections.sealAssistant(input.request.requestId,step,'complete');stream.sealed=true;}},
         permissionResponder:permission=>{permissionIds.add(permission.id);return options.permissionBroker.wait(permission.id,permission.digest,signal);},
+        prepareCommandApproval: async (spec, toolSignal, actor) => {
+          if (!await isDirectGitInvocation(spec.executable, root)) return null;
+          const proposed = spec.executable.trim();
+          const candidate = isAbsolute(proposed) ? proposed : resolve(root, proposed);
+          const canonical = await realpath(candidate).catch(() => undefined);
+
+          const branch = gitBranchSchema.safeParse(spec.args[1]);
+          const cwd = isAbsolute(spec.cwd) ? await realpath(spec.cwd).catch(() => undefined) : undefined;
+          if (cwd === undefined || relative(root, cwd) !== ''
+            || spec.args[0] !== 'branch' || spec.args.length !== 2 || !branch.success || /^HEAD$/iu.test(branch.data)) throw new Error('R4_GIT_UNSAFE');
+
+          const launcher = await realpath(await gitExecutable());
+          const direct = await verifiedGitExecutable(launcher);
+          const trustedInvocation = /^(?:git|git\.exe)$/iu.test(proposed)
+            || (canonical !== undefined && [launcher, direct].some(path => relative(path, canonical) === ''));
+          if (!trustedInvocation) throw new Error('R4_GIT_UNSAFE');
+
+          const snapshot = await options.agentGit.status(input.projectId, toolSignal);
+          if (!snapshot.snapshotId || snapshot.limited || snapshot.reason || !snapshot.head || snapshot.projectPrefix) {
+            throw new Error('R4_GIT_UNSAFE');
+          }
+          const snapshotId = snapshot.snapshotId;
+          return {
+            binding: JSON.stringify({ action: 'createBranch', snapshotId, branch: branch.data }),
+            execute: async signal => {
+              const started = Date.now();
+              const executionSignal = AbortSignal.any([signal, AbortSignal.timeout(spec.timeoutMs)]);
+              let result: CommandResult;
+              try {
+                await options.agentGit.createBranch(input.projectId, actor.callId, snapshotId, branch.data, executionSignal);
+                result = { status: 'succeeded', exitCode: 0, stdout: '', stderr: '', truncated: false,
+                  durationMs: Date.now() - started, treeStopped: true };
+              } catch (error) {
+                const code = error instanceof Error && safeGitFailures.has(error.message) ? error.message : 'R4_GIT_MUTATION_FAILED';
+                const status = code === 'R4_GIT_MUTATION_INDETERMINATE' ? 'termination_failed'
+                  : signal.aborted ? 'cancelled'
+                    : executionSignal.aborted || code === 'R4_GIT_MUTATION_TIMEOUT' ? 'timed_out' : 'failed';
+                result = { status, exitCode: null, stdout: '', stderr: code.slice(0, spec.maxOutputBytes), truncated: code.length > spec.maxOutputBytes,
+                  durationMs: Date.now() - started, treeStopped: false };
+              }
+              await options.ownedCommands.recordResult(actor, result);
+              return result;
+            }
+          };
+        },
         commandHooks:{owned:(actor,evidence)=>options.ownedCommands.recordOwned(actor,evidence),output:(actor,chunk)=>{const stream=commandStream(actor.callId),decoder=chunk.stream==='stdout'?stream.stdout:stream.stderr,batcher=chunk.stream==='stdout'?stream.stdoutBatch:stream.stderrBatch;void batcher.push(stream.redactor.push(chunk.stream,decoder.write(Buffer.from(chunk.bytes)))).catch(()=>abort.abort());},result:async(actor,result)=>{
           const stream=commandStream(actor.callId);
           for(const channel of ['stdout','stderr'] as const){const decoder=channel==='stdout'?stream.stdout:stream.stderr,batcher=channel==='stdout'?stream.stdoutBatch:stream.stderrBatch;await batcher.push(stream.redactor.push(channel,decoder.end())+stream.redactor.finish(channel));await batcher.close('complete');}

@@ -1,10 +1,11 @@
+import type * as ChildProcessModule from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const controls = vi.hoisted(() => ({ spawn: vi.fn() }));
 vi.mock('node:child_process', async importOriginal => ({
-  ...await importOriginal<typeof import('node:child_process')>(), spawn: controls.spawn
+  ...await importOriginal<typeof ChildProcessModule>(), spawn: controls.spawn
 }));
 
 import { getCurrentProcessIdentity, inspectProcess } from '../src/git/windows-git-mutation-executor.js';

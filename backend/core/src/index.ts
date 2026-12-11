@@ -59,7 +59,7 @@ export type { ContextAssemblyInput } from './agent/context-assembler.js';
 export { ToolRegistry, ToolRegistryFailure } from './tools/tool-registry.js';
 export type { ToolDefinition, ToolRisk } from './tools/tool-registry.js';
 export { commandRunTool } from './tools/command-tool.js';
-export type { CommandExecutor } from './tools/command-tool.js';
+export type { CommandExecutor, PrepareCommandApproval } from './tools/command-tool.js';
 export type { CommandResult, CommandRunner, CommandOutput, CommandOwnership, OwnedCommandStore } from './process/ports.js';
 export { fileReadTool, textSearchTool, fileReadInputSchema, fileReadOutputSchema, textSearchInputSchema, textSearchOutputSchema } from './tools/read-only-contracts.js';
 export { ControlledPermissionPolicy } from './tools/controlled-permission-policy.js';

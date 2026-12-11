@@ -19,6 +19,8 @@ const hostIntegrationTests = [
   'backend/infrastructure/test/git-agent-run-coordinator.test.ts',
   'backend/infrastructure/test/sqlite-git-operation-audit.test.ts',
   'backend/infrastructure/test/windows-git-mutation-executor.test.ts',
+  'backend/infrastructure/test/windows-git-locks.test.ts',
+  'backend/infrastructure/test/git-lock-evidence.test.ts',
   'backend/infrastructure/test/r4-worker-create-before-prepared.test.ts',
   'backend/infrastructure/test/r3-runtime-flow.test.ts',
   'backend/infrastructure/test/r4-ts-workflow.test.ts',

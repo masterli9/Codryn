@@ -8,6 +8,7 @@ import { ContextPathPolicy } from '../filesystem/context-path-policy.js';
 import { readBoundedContextFile } from '../filesystem/read-bounded-context-file.js';
 import { gitCommandArguments, gitExecutable, GitFailure, requirePassiveGitFilters, runLocalGit } from './local-git-command.js';
 import { assertActiveGitIndexLease, assertActiveGitResourceLease, GitResourceCoordinator, resolveGitResource, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
+import { WindowsGitLocks, type GitLockEvidence } from './windows-git-locks.js';
 import { MAX_STDIN_BYTES, privateGitIndexName, protectedGitEnvironment, verifiedGitExecutable, verifyGitInstallation, WindowsGitMutationExecutor, type GitMutationResult, type VerifiedGitInstallation, type WindowsGitMutationSpec } from './windows-git-mutation-executor.js';
 
 const normalized = (value: string) => value.replaceAll('\\', '/');
@@ -450,14 +451,38 @@ export class LocalGitOperations {
     return result;
   }
 
-  private async withIndex<T>(snapshotId: string, signal: AbortSignal, action: (state: Snapshot, temporary: string, publish: () => Promise<void>) => Promise<T>) {
+  private async withIndex<T>(snapshotId: string, signal: AbortSignal, resource: GitResource, lease: GitResourceLease,
+    action: (state: Snapshot, temporary: string, publish: () => Promise<void>) => Promise<T>) {
     const state = await this.require(snapshotId, signal);
-    const indexLock = state.index + '.lock', headLock = join(state.gitDir, 'HEAD.lock');
+    assertActiveGitIndexLease(lease, resource, state.gitDir);
+    const locks = new WindowsGitLocks(), ownership = { resource, lease };
+    for (const prior of await lease.pendingLocks()) {
+      const result = await locks.cleanup(prior, ownership);
+      if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
+      await lease.forgetLock(prior.token);
+    }
     const temporary = join(state.gitDir, `codryn-index-${randomUUID()}`);
-    let lockedIndex = false, lockedHead = false, preserve = false;
+    const remembered: GitLockEvidence[] = [];
+    let preserve = false;
+    const cleanupLocks = async () => {
+      for (const item of remembered) {
+        const result = await locks.cleanup(item, ownership);
+        if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
+        await lease.forgetLock(item.token);
+      }
+    };
     try {
-      const idx = await open(indexLock, 'wx'); lockedIndex = true; await idx.close();
-      const head = await open(headLock, 'wx'); lockedHead = true; await head.close();
+      const evidence = await locks.prepare(state.gitDir, ['index.lock', 'HEAD.lock']);
+      for (const item of evidence) { await lease.rememberLock(item); remembered.push(item); }
+      for (const item of remembered) {
+        // If the helper cannot prove it stopped, keep every published name and its evidence.
+        preserve = true;
+        const result = await locks.publish(item, ownership);
+        if (result === 'occupied') { preserve = false; throw safeError('R3_STALE_VIEW'); }
+        await lease.updateLock(result);
+        remembered[remembered.indexOf(item)] = result;
+        preserve = false;
+      }
       const latest = await this.require(snapshotId, signal);
       if (latest.index !== state.index || latest.gitDir !== state.gitDir) throw safeError('R3_STALE_VIEW');
       if (state.indexHash !== 'missing') {
@@ -467,18 +492,17 @@ export class LocalGitOperations {
         if (!bytes || digest(bytes) !== state.indexHash) throw safeError('R3_STALE_VIEW');
         const file = await open(temporary, 'wx');
         try { await file.writeFile(bytes); } finally { await file.close(); }
-        // Preserve Git's racy-clean comparison between entry mtimes and the index.
         await utimes(temporary, info.atime, info.mtime);
       }
       return await action(latest, temporary, async () => {
         await this.require(snapshotId, signal);
         const info = await lstat(temporary);
+        if (!info.isFile() || info.isSymbolicLink() || await realpath(temporary) !== temporary) throw safeError('R4_GIT_UNSAFE');
         const bytes = await readBoundedContextFile(temporary, 32 * 1024 * 1024, info);
         if (!bytes) throw safeError('R4_GIT_UNSAFE');
-        const lock = await open(indexLock, 'r+');
-        try { await lock.writeFile(bytes); await lock.sync(); } finally { await lock.close(); }
-        await rename(indexLock, state.index);
-        lockedIndex = false;
+        const file = await open(temporary, 'r+');
+        try { await file.sync(); } finally { await file.close(); }
+        await rename(temporary, state.index);
       });
     } catch (error) {
       if (error instanceof ProtectedGitCommandFailure && error.outcome === 'unconfirmed') preserve = true;
@@ -486,9 +510,9 @@ export class LocalGitOperations {
       throw error;
     } finally {
       if (!preserve) {
-        await unlink(temporary).catch(() => undefined);
-        if (lockedHead) await unlink(headLock);
-        if (lockedIndex) await unlink(indexLock);
+        // Git may replace its temporary index; its current identity is not yet journaled.
+        // Leave it for manual inspection instead of unlinking an unproven file.
+        await cleanupLocks();
       }
     }
   }
@@ -508,7 +532,7 @@ export class LocalGitOperations {
       await lease.recordNotStarted();
       await audit?.start();
       try {
-        await local.withIndex(snapshotId, signal, async (state, index, publish) => {
+        await local.withIndex(snapshotId, signal, resource, lease, async (state, index, publish) => {
       const allowedSides: GitSide[] = operation === 'stage' ? ['unstaged', 'untracked'] : ['staged'];
       const item = state.view.items.find(item => item.path === path && item.actionable && allowedSides.includes(item.side));
       if (!item) throw safeError('R4_GIT_UNSAFE');
@@ -597,7 +621,7 @@ export class LocalGitOperations {
         runProtectedGitCommand({ executable, cwd: original.root, args, ...extra, signal, resource, lease, beforeStart,
           executor: new WindowsGitMutationExecutor({ verifyExecutable: verifyGitInstallation }) });
       try {
-        await local.withIndex(snapshotId, signal, async (state, index) => {
+        await local.withIndex(snapshotId, signal, resource, lease, async (state, index) => {
           if (!state.view.canCommit || !state.headRef || !gitBranchSchema.safeParse(state.view.branch).success) throw safeError('R4_GIT_UNSAFE');
           const old = state.view.head;
           const tree = gitObjectIdSchema.parse((await protectedCommand(['write-tree'], { index })).stdout.toString('utf8').trim());
@@ -605,22 +629,12 @@ export class LocalGitOperations {
             { stdin: Buffer.from(gitMessageSchema.parse(message) + '\n', 'utf8'), index })).stdout.toString('utf8').trim());
           await local.require(snapshotId, signal);
           const metadata = await mkdtemp(join(state.commonDir, 'codryn-ref-'));
-          let preserveMetadata = false;
-          try {
-            await writeFile(join(metadata, 'commondir'), '..\n', { flag: 'wx' });
-            await writeFile(join(metadata, 'HEAD'), commit + '\n', { flag: 'wx' });
-            await protectedCommand([`--git-dir=${metadata}`, 'update-ref', '--no-deref', '-m', 'commit: Codryn',
-              state.headRef, commit, old ?? '0'.repeat(commit.length)]);
-          } catch (error) {
-            if (error instanceof ProtectedGitCommandFailure && error.outcome === 'unconfirmed') preserveMetadata = true;
-            throw error;
-          } finally {
-            if (!preserveMetadata) {
-              await unlink(join(metadata, 'HEAD')).catch(() => undefined);
-              await unlink(join(metadata, 'commondir')).catch(() => undefined);
-              await rmdir(metadata).catch(() => undefined);
-            }
-          }
+          await writeFile(join(metadata, 'commondir'), '..\n', { flag: 'wx' });
+          await writeFile(join(metadata, 'HEAD'), commit + '\n', { flag: 'wx' });
+          await protectedCommand([`--git-dir=${metadata}`, 'update-ref', '--no-deref', '-m', 'commit: Codryn',
+            state.headRef, commit, old ?? '0'.repeat(commit.length)]);
+          // Metadata is left in place until its physical ownership can be journaled.
+
         });
       } catch (error) {
         if (!(error instanceof ProtectedGitCommandFailure) || error.outcome !== 'unconfirmed') await audit?.finish('indeterminate');
@@ -629,6 +643,59 @@ export class LocalGitOperations {
       await audit?.finish('applied');
       return local.read(signal);
     }, { kind: 'commit', worktreeId });
+  }
+
+  async createBranch(snapshotId: string, branch: string, signal: AbortSignal, operation: {
+    coordinator: GitResourceCoordinator;
+    requestId: string;
+    start(): Promise<void>;
+    finish(status: 'applied' | 'rejected' | 'indeterminate'): Promise<void>;
+  }) {
+    const target = gitBranchSchema.parse(branch);
+    if (/^HEAD$/iu.test(target)) throw safeError('R4_GIT_UNSAFE');
+    const executable = await verifiedGitExecutable(await gitExecutable(this.override));
+    const local = new LocalGitOperations(this.projectRoot, executable);
+    const original = await local.require(snapshotId, signal);
+    const resource = await resolveGitResource(original.commonDir);
+    const details = await stat(original.gitDir, { bigint: true });
+    const worktreeId = { gitDir: original.gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+    const beforeStart = async () => {
+      const current = await local.require(snapshotId, signal);
+      const currentResource = await resolveGitResource(current.commonDir);
+      const currentDetails = await stat(current.gitDir, { bigint: true });
+      if (currentResource.identity !== resource.identity || currentResource.commonDir !== resource.commonDir
+        || current.gitDir !== worktreeId.gitDir || currentDetails.dev.toString(16) + ':' + currentDetails.ino.toString(16) !== worktreeId.identity
+        || current.root !== original.root) throw safeError('R3_STALE_VIEW');
+      if (current.view.reason || current.view.projectPrefix || !current.view.head || current.view.branches.includes(target)) {
+        throw safeError('R4_GIT_UNSAFE');
+      }
+      return current.view.head;
+    };
+    return operation.coordinator.withExclusive(resource, operation.requestId, signal, async lease => {
+      let head: string;
+      try {
+        head = await beforeStart();
+        await operation.start();
+      } catch (error) {
+        await lease.recordNotStarted();
+        throw error;
+      }
+      try {
+        await runProtectedGitCommand({
+          executable, cwd: original.root, signal, resource, lease,
+          args: ['update-ref', '--no-deref', 'refs/heads/' + target, head, '0'.repeat(head.length)],
+          executor: new WindowsGitMutationExecutor({ verifyExecutable: verifyGitInstallation }),
+          beforeStart: async () => { await beforeStart(); }
+        });
+      } catch (error) {
+        if (error instanceof ProtectedGitCommandFailure && error.outcome !== 'unconfirmed') {
+          await operation.finish(error.outcome);
+        }
+        throw error;
+      }
+      await operation.finish('applied');
+      return local.read(signal);
+    }, { kind: 'ref-only', worktreeId });
   }
 
   async switchBranch(snapshotId: string, target: string, signal: AbortSignal, operation?: {

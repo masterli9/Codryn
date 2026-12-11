@@ -1,0 +1,319 @@
+param([switch]$Mutation)
+$ErrorActionPreference = 'Stop'
+try {
+  if ($Mutation) {
+    $creation = (Get-Process -Id $PID).StartTime.ToFileTimeUtc().ToString()
+    [Console]::Out.WriteLine((@{ pid = $PID; creationFileTime = $creation } | ConvertTo-Json -Compress))
+    [Console]::Out.Flush()
+  }
+  $encoded = [Console]::In.ReadLine()
+  if (!$encoded -or $encoded.Length -gt 16384) { throw 'request_missing' }
+  $request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
+  if (($request.action -in @('publish', 'cleanup')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
+  Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
+
+public static class CodrynGitLocks
+{
+    const uint ReadAttributes = 0x80, AddFile = 0x2, Delete = 0x10000, Synchronize = 0x100000;
+    const uint GenericRead = 0x80000000, GenericWrite = 0x40000000;
+    const uint ShareRead = 1, ShareWrite = 2, ShareDelete = 4, WinOpenExisting = 3, OpenExisting = 1, CreateNew = 2;
+    const uint Directory = 0x10, ReparsePoint = 0x400, OpenDirectoryFlags = 0x02200000;
+    const uint NativeDirectory = 1, NativeWriteThrough = 2, NativeNonDirectory = 0x40;
+    const uint NativeSynchronous = 0x20, NativeOpenReparsePoint = 0x00200000;
+    const int FileIdInfo = 18, FileRenameInformationEx = 65, FileDispositionInformation = 13;
+    const int NameNotFound = unchecked((int)0xc0000034), NameCollision = unchecked((int)0xc0000035);
+    static readonly Regex Token = new Regex(@"\A[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z");
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct IoStatusBlock { public IntPtr Status; public IntPtr Information; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct UnicodeString { public ushort Length; public ushort MaximumLength; public IntPtr Buffer; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct ObjectAttributes
+    {
+        public int Length;
+        public IntPtr RootDirectory;
+        public IntPtr ObjectName;
+        public uint Attributes;
+        public IntPtr SecurityDescriptor;
+        public IntPtr SecurityQualityOfService;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct FileId { public ulong Volume; public ulong IdLow; public ulong IdHigh; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct FileInfo
+    {
+        public uint Attributes;
+        public uint CreatedLow; public uint CreatedHigh;
+        public uint AccessLow; public uint AccessHigh;
+        public uint WriteLow; public uint WriteHigh;
+        public uint Volume; public uint SizeHigh; public uint SizeLow;
+        public uint Links;
+        public uint IndexHigh; public uint IndexLow;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security,
+        uint disposition, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern uint GetDriveType(string root);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern uint GetFileType(SafeFileHandle file);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileInfo info);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetFileInformationByHandleEx(SafeFileHandle file, int informationClass, out FileId id, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool ReadFile(SafeFileHandle file, byte[] bytes, uint count, out uint transferred, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool WriteFile(SafeFileHandle file, byte[] bytes, uint count, out uint transferred, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool FlushFileBuffers(SafeFileHandle file);
+    [DllImport("ntdll.dll")]
+    static extern int NtCreateFile(out SafeFileHandle handle, uint access, ref ObjectAttributes attrs,
+        out IoStatusBlock ios, IntPtr allocationSize, uint attributes, uint share, uint disposition,
+        uint options, IntPtr ea, uint eaLength);
+    [DllImport("ntdll.dll")]
+    static extern int NtSetInformationFile(SafeFileHandle handle, out IoStatusBlock ios, byte[] information,
+        uint length, int informationClass);
+    [DllImport("ntdll.dll")]
+    static extern int RtlNtStatusToDosError(int status);
+
+    static Exception NativeError(int status) { return new Win32Exception(RtlNtStatusToDosError(status)); }
+    static Exception LastError() { return new Win32Exception(Marshal.GetLastWin32Error()); }
+
+    static SafeFileHandle OpenRelative(SafeFileHandle directory, string name, uint access, uint share,
+        uint disposition, uint options)
+    {
+        if (String.IsNullOrEmpty(name) || name == "." || name == ".." || name.EndsWith(".") || name.EndsWith(" ")
+            || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new IOException("invalid_name");
+
+        var text = Marshal.StringToHGlobalUni(name);
+        var unicodePointer = IntPtr.Zero;
+        try {
+            var textLength = checked((ushort)(name.Length * 2));
+            var unicode = new UnicodeString { Length = textLength, MaximumLength = checked((ushort)(textLength + 2)), Buffer = text };
+            unicodePointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(UnicodeString)));
+            Marshal.StructureToPtr(unicode, unicodePointer, false);
+            var attributes = new ObjectAttributes {
+                Length = Marshal.SizeOf(typeof(ObjectAttributes)),
+                RootDirectory = directory.DangerousGetHandle(), ObjectName = unicodePointer, Attributes = 0x40
+            };
+            SafeFileHandle file;
+            IoStatusBlock ios;
+            var status = NtCreateFile(out file, access | Synchronize, ref attributes, out ios, IntPtr.Zero,
+                0, share, disposition, options | NativeSynchronous | NativeOpenReparsePoint, IntPtr.Zero, 0);
+            if (status >= 0 && !file.IsInvalid) return file;
+            if (file != null) file.Dispose();
+            if (status == NameNotFound && disposition == OpenExisting) return null;
+            throw NativeError(status);
+        } finally {
+            if (unicodePointer != IntPtr.Zero) Marshal.FreeHGlobal(unicodePointer);
+            Marshal.FreeHGlobal(text);
+        }
+    }
+
+    static FileInfo ReadInfo(SafeFileHandle file)
+    {
+        if (GetFileType(file) != 1) throw new IOException("not_disk");
+        FileInfo info;
+        if (!GetFileInformationByHandle(file, out info)) throw LastError();
+        if ((info.Attributes & ReparsePoint) != 0) throw new IOException("reparse");
+        return info;
+    }
+
+    static string ReadIdentity(SafeFileHandle file, FileInfo info)
+    {
+        FileId identity;
+        if (!GetFileInformationByHandleEx(file, FileIdInfo, out identity, (uint)Marshal.SizeOf(typeof(FileId))))
+            throw LastError();
+        if (identity.IdHigh == 0 && identity.IdLow == 0) throw new IOException("no_file_id");
+        ulong created = ((ulong)info.CreatedHigh << 32) | info.CreatedLow;
+        return identity.Volume.ToString("x16") + ":" + identity.IdLow.ToString("x16") + ":"
+            + identity.IdHigh.ToString("x16") + ":" + created.ToString("x16");
+    }
+
+    sealed class DirectoryChain : IDisposable
+    {
+        readonly List<SafeFileHandle> handles = new List<SafeFileHandle>();
+        public SafeFileHandle Handle { get { return handles[handles.Count - 1]; } }
+        public string Identity { get { return ReadIdentity(Handle, ReadInfo(Handle)); } }
+
+        public DirectoryChain(string path, bool write)
+        {
+            if (IntPtr.Size != 8 || path == null || !Regex.IsMatch(path, @"\A[A-Za-z]:\\[^:]+\z")
+                || !String.Equals(path, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+                throw new IOException("invalid_directory");
+            var root = Path.GetPathRoot(path);
+            if (GetDriveType(root) != 3) throw new IOException("unsupported_volume");
+
+            try {
+                var handle = CreateFile(root, ReadAttributes, ShareRead | ShareWrite, IntPtr.Zero,
+                    WinOpenExisting, OpenDirectoryFlags, IntPtr.Zero);
+                if (handle.IsInvalid) { var error = LastError(); handle.Dispose(); throw error; }
+                handles.Add(handle);
+                RequireDirectory(handle);
+                var segments = path.Substring(root.Length).Split('\\');
+                for (int i = 0; i < segments.Length; i++) {
+                    var access = ReadAttributes | (write && i == segments.Length - 1 ? AddFile : 0);
+                    handle = OpenRelative(Handle, segments[i], access, ShareRead | ShareWrite, OpenExisting, NativeDirectory);
+                    if (handle == null) throw new IOException("directory_missing");
+                    handles.Add(handle);
+                    RequireDirectory(handle);
+                }
+            } catch { Dispose(); throw; }
+        }
+
+        static void RequireDirectory(SafeFileHandle handle)
+        {
+            if ((ReadInfo(handle).Attributes & Directory) == 0) throw new IOException("not_directory");
+        }
+
+        public void Dispose()
+        {
+            for (int i = handles.Count - 1; i >= 0; i--) handles[i].Dispose();
+        }
+    }
+
+    static void CheckName(string name, string token)
+    {
+        if ((name != "HEAD.lock" && name != "index.lock") || token == null || !Token.IsMatch(token))
+            throw new IOException("invalid_lock");
+    }
+
+    static string Temporary(string token) { return "codryn-lock-" + token; }
+
+    static string Marker(string name, string token) { return name + "\n" + token; }
+
+    static bool IsOwned(SafeFileHandle candidate, string marker, string expectedIdentity)
+    {
+        var info = ReadInfo(candidate);
+        if ((info.Attributes & Directory) != 0 || info.Links != 1 || info.SizeHigh != 0 || info.SizeLow != marker.Length
+            || ReadIdentity(candidate, info) != expectedIdentity) return false;
+        var bytes = new byte[marker.Length];
+        uint read;
+        return ReadFile(candidate, bytes, (uint)bytes.Length, out read, IntPtr.Zero)
+            && read == bytes.Length && Encoding.ASCII.GetString(bytes) == marker;
+    }
+
+    static void DeleteByHandle(SafeFileHandle handle)
+    {
+        IoStatusBlock io;
+        var status = NtSetInformationFile(handle, out io, new byte[] { 1 }, 1, FileDispositionInformation);
+        if (status < 0) throw NativeError(status);
+    }
+
+    public static object[] Prepare(string gitDir, string[] names, string[] tokens)
+    {
+        if (names.Length < 1 || names.Length > 2 || names.Length != tokens.Length) throw new IOException("invalid_count");
+        for (int i = 0; i < names.Length; i++) CheckName(names[i], tokens[i]);
+        using (var directory = new DirectoryChain(gitDir, true)) {
+            var opened = new List<SafeFileHandle>();
+            var result = new object[names.Length];
+            try {
+                for (int i = 0; i < names.Length; i++) {
+                    var file = OpenRelative(directory.Handle, Temporary(tokens[i]), GenericWrite | Delete | ReadAttributes,
+                        ShareRead, CreateNew, NativeNonDirectory | NativeWriteThrough);
+                    opened.Add(file);
+                    var info = ReadInfo(file);
+                    if ((info.Attributes & Directory) != 0 || info.Links != 1) throw new IOException("not_private");
+                    var bytes = Encoding.ASCII.GetBytes(Marker(names[i], tokens[i]));
+                    uint written;
+                    if (!WriteFile(file, bytes, (uint)bytes.Length, out written, IntPtr.Zero)
+                        || written != bytes.Length || !FlushFileBuffers(file)) throw LastError();
+                    result[i] = new {
+                        gitDir = gitDir, name = names[i], token = tokens[i],
+                        directoryId = directory.Identity, fileId = ReadIdentity(file, info)
+                    };
+                }
+                return result;
+            } catch {
+                foreach (var file in opened) {
+                    try { DeleteByHandle(file); } catch { /* Leave an unproven name in place. */ }
+                }
+                throw;
+            } finally { foreach (var file in opened) file.Dispose(); }
+        }
+    }
+
+    public static object Publish(string gitDir, string name, string token, string directoryId, string fileId)
+    {
+        CheckName(name, token);
+        using (var directory = new DirectoryChain(gitDir, true)) {
+            if (directory.Identity != directoryId) throw new IOException("directory_changed");
+            using (var source = OpenRelative(directory.Handle, Temporary(token), GenericRead | Delete, ShareRead,
+                OpenExisting, NativeNonDirectory)) {
+                if (source == null || !IsOwned(source, Marker(name, token), fileId)) throw new IOException("source_changed");
+                var leaf = Encoding.Unicode.GetBytes(name);
+                var rename = new byte[(20 + leaf.Length + 7) & ~7];
+                // Flags at offset zero stay clear. An occupied destination cannot be replaced.
+                Buffer.BlockCopy(BitConverter.GetBytes(directory.Handle.DangerousGetHandle().ToInt64()), 0, rename, 8, 8);
+                Buffer.BlockCopy(BitConverter.GetBytes(leaf.Length), 0, rename, 16, 4);
+                Buffer.BlockCopy(leaf, 0, rename, 20, leaf.Length);
+                IoStatusBlock io;
+                var status = NtSetInformationFile(source, out io, rename, (uint)rename.Length, FileRenameInformationEx);
+                if (status == NameCollision) return "occupied";
+                if (status < 0) throw NativeError(status);
+                return new { status = "published", fileId = ReadIdentity(source, ReadInfo(source)) };
+            }
+        }
+    }
+
+    static string CleanupOne(SafeFileHandle directory, string name, string marker, string fileId)
+    {
+        try {
+            using (var file = OpenRelative(directory, name, GenericRead | Delete, ShareRead, OpenExisting, NativeNonDirectory)) {
+                if (file == null) return "absent";
+                if (!IsOwned(file, marker, fileId)) return "manual";
+                DeleteByHandle(file);
+            }
+
+            // Existing readers may keep the name delete-pending after our handle closes.
+            // Only a definite "name not found" allows the caller to discard its evidence.
+            using (var remaining = OpenRelative(directory, name, ReadAttributes, ShareRead | ShareWrite | ShareDelete,
+                OpenExisting, NativeNonDirectory)) return remaining == null ? "removed" : "manual";
+        } catch { return "manual"; }
+    }
+
+    public static string Cleanup(string gitDir, string name, string token, string directoryId, string fileId)
+    {
+        CheckName(name, token);
+        using (var directory = new DirectoryChain(gitDir, false)) {
+            if (directory.Identity != directoryId) return "manual";
+            var marker = Marker(name, token);
+            var target = CleanupOne(directory.Handle, name, marker, fileId);
+            var temporary = CleanupOne(directory.Handle, Temporary(token), marker, fileId);
+            if (target == "manual" || temporary == "manual") return "manual";
+            return target == "removed" || temporary == "removed" ? "removed" : "absent";
+        }
+    }
+}
+'@
+  if ($request.action -eq 'prepare') {
+    $result = [CodrynGitLocks]::Prepare([string]$request.gitDir, [string[]]$request.locks.name, [string[]]$request.locks.token)
+  } else {
+    $item = $request.evidence
+    if ($request.action -eq 'publish') {
+      $result = [CodrynGitLocks]::Publish([string]$item.gitDir, [string]$item.name, [string]$item.token, [string]$item.directoryId, [string]$item.fileId)
+    } elseif ($request.action -eq 'cleanup') {
+      $result = [CodrynGitLocks]::Cleanup([string]$item.gitDir, [string]$item.name, [string]$item.token, [string]$item.directoryId, [string]$item.fileId)
+    } else { throw 'invalid_action' }
+  }
+  [Console]::Out.WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $result -Compress -Depth 3))))
+} catch {
+  [Console]::Error.WriteLine('git_lock_worker_failed')
+  exit 1
+}

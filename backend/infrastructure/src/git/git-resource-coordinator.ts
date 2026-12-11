@@ -1,3 +1,4 @@
+import type { GitLockEvidence } from './windows-git-locks.js';
 import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -21,7 +22,7 @@ export interface GitWorktreeIdentity {
 }
 
 export type GitResourceOperationReservation =
-  | { readonly kind: 'branch-switch' | 'worktree-mutation' | 'index-only' | 'commit'; readonly worktreeId: GitWorktreeIdentity }
+  | { readonly kind: 'branch-switch' | 'worktree-mutation' | 'index-only' | 'commit' | 'ref-only'; readonly worktreeId: GitWorktreeIdentity }
   | { readonly kind: 'git-mutation' };
 
 export interface AgentRunLease {
@@ -39,6 +40,13 @@ export interface GitResourceLease {
   recordNotStarted(identity?: GitProcessIdentity): Promise<void>;
   recordPrepared(identity: GitProcessIdentity): Promise<void>;
   recordStopped(identity: GitProcessIdentity): Promise<void>;
+}
+
+export interface GitIndexEvidenceLease extends GitResourceLease {
+  rememberLock(evidence: GitLockEvidence): Promise<void>;
+  updateLock(evidence: GitLockEvidence): Promise<void>;
+  pendingLocks(): Promise<GitLockEvidence[]>;
+  forgetLock(token: string): Promise<void>;
 }
 
 export type GitProcessObservation = 'running' | 'stopped' | 'reused' | 'unknown';
@@ -66,12 +74,23 @@ export function assertActiveGitResourceLease(lease: unknown, resource: GitResour
   if (capability.resourceIdentity !== resource.identity) throw new Error('R4_GIT_LEASE_RESOURCE_MISMATCH');
 }
 
-export function assertActiveGitIndexLease(lease: unknown, resource: GitResource, gitDir: string): void {
+export function assertActiveGitIndexLease(lease: unknown, resource: GitResource, gitDir: string): asserts lease is GitIndexEvidenceLease {
   assertActiveGitResourceLease(lease, resource);
   const capability = activeLeaseCapabilities.get(lease);
   if (!capability?.worktree || (capability.operationKind !== 'index-only' && capability.operationKind !== 'commit')
     || win32.relative(capability.worktree.gitDir, gitDir) !== '') throw new Error('R4_GIT_LEASE_WORKTREE_MISMATCH');
   validateWorktreeIdentity(resource, capability.worktree);
+}
+
+function validLockEvidence(value: unknown): value is GitLockEvidence {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<GitLockEvidence>;
+  const id = /^(?:[a-f0-9]{16}:){3}[a-f0-9]{16}$/u;
+  return typeof item.gitDir === 'string' && win32.isAbsolute(item.gitDir)
+    && (item.name === 'HEAD.lock' || item.name === 'index.lock')
+    && typeof item.token === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(item.token)
+    && typeof item.directoryId === 'string' && id.test(item.directoryId)
+    && typeof item.fileId === 'string' && id.test(item.fileId);
 }
 
 interface OwnerRow {
@@ -81,13 +100,13 @@ interface OwnerRow {
   readonly host_pid: number;
   readonly host_creation_file_time: string;
   readonly phase: 'reserved' | 'prepared' | 'stopped';
-  readonly operation_kind: 'git-mutation' | 'branch-switch' | 'worktree-mutation' | 'index-only' | 'commit';
+  readonly operation_kind: 'git-mutation' | 'branch-switch' | 'worktree-mutation' | 'index-only' | 'commit' | 'ref-only';
   readonly worktree_id: string | null;
   readonly process_pid: number | null;
   readonly process_creation_file_time: string | null;
 }
 
-const schemaVersion = 3;
+const schemaVersion = 5;
 
 function identityValid(identity: GitProcessIdentity): boolean {
   return Number.isSafeInteger(identity.pid) && identity.pid > 0 && /^\d{1,20}$/u.test(identity.creationFileTime);
@@ -138,7 +157,7 @@ function readOwner(database: DatabaseSync): OwnerRow | undefined {
     || typeof row.host_pid !== 'number' || typeof row.host_creation_file_time !== 'string'
     || (row.phase !== 'reserved' && row.phase !== 'prepared' && row.phase !== 'stopped')
     || (row.operation_kind !== 'git-mutation' && row.operation_kind !== 'branch-switch'
-      && row.operation_kind !== 'worktree-mutation' && row.operation_kind !== 'index-only' && row.operation_kind !== 'commit')
+      && row.operation_kind !== 'worktree-mutation' && row.operation_kind !== 'index-only' && row.operation_kind !== 'commit' && row.operation_kind !== 'ref-only')
     || (row.worktree_id !== null && typeof row.worktree_id !== 'string')
     || ((row.operation_kind === 'git-mutation') === (row.worktree_id !== null))
     || (row.process_pid !== null && typeof row.process_pid !== 'number')
@@ -195,9 +214,10 @@ function openCoordinationDatabase(filename: string): DatabaseSync {
     if (sync !== 2 || journal !== 'wal') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
     beginImmediate(database, () => {
       let currentVersion = database.prepare('PRAGMA user_version').get()?.user_version;
+      const previousVersion = currentVersion;
       if (currentVersion === 1) {
         database.exec('ALTER TABLE git_resource_owner RENAME TO git_resource_owner_v1;');
-        createOwnerSchemaV3(database);
+        createOwnerSchema(database);
         createAgentRunSchema(database);
         database.exec(`INSERT INTO git_resource_owner (
           singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
@@ -205,26 +225,48 @@ function openCoordinationDatabase(filename: string): DatabaseSync {
         ) SELECT singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
           'git-mutation',NULL,process_pid,process_creation_file_time FROM git_resource_owner_v1;`);
         database.exec('DROP TABLE git_resource_owner_v1;');
-        currentVersion = 3;
+        currentVersion = schemaVersion;
       } else if (currentVersion === 2) {
         database.exec('ALTER TABLE git_resource_owner RENAME TO git_resource_owner_v2;');
-        createOwnerSchemaV3(database);
+        createOwnerSchema(database);
         database.exec(`INSERT INTO git_resource_owner (
           singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
           operation_kind,worktree_id,process_pid,process_creation_file_time
         ) SELECT singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
           operation_kind,worktree_id,process_pid,process_creation_file_time FROM git_resource_owner_v2;`);
         database.exec('DROP TABLE git_resource_owner_v2;');
-        currentVersion = 3;
+        currentVersion = schemaVersion;
+      } else if (currentVersion === 3) {
+        database.exec('ALTER TABLE git_resource_owner RENAME TO git_resource_owner_v3;');
+        createOwnerSchema(database);
+        database.exec(`INSERT INTO git_resource_owner (
+          singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
+          operation_kind,worktree_id,process_pid,process_creation_file_time
+        ) SELECT singleton,owner_token,operation_id,profile_id,host_pid,host_creation_file_time,phase,
+          operation_kind,worktree_id,process_pid,process_creation_file_time FROM git_resource_owner_v3;
+        DROP TABLE git_resource_owner_v3;`);
+        currentVersion = schemaVersion;
+      } else if (currentVersion === 4) {
+        currentVersion = schemaVersion;
       } else if (currentVersion === 0) {
         const existing = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_owner'").get();
         const existingRuns = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_agent_run'").get();
         if (existing !== undefined || existingRuns !== undefined) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
-        createOwnerSchemaV3(database);
+        createOwnerSchema(database);
         createAgentRunSchema(database);
-        currentVersion = 3;
+        currentVersion = schemaVersion;
       } else if (currentVersion !== schemaVersion) {
         throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+      }
+      const lockTable = database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_lock_evidence'").get();
+      if (previousVersion === schemaVersion) {
+        if (lockTable === undefined) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+      } else {
+        if (lockTable !== undefined) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+        database.exec(`CREATE TABLE git_resource_lock_evidence (
+          token TEXT PRIMARY KEY, worktree_id TEXT NOT NULL, operation_id TEXT NOT NULL,
+          evidence_json TEXT NOT NULL CHECK(json_valid(evidence_json))
+        ) STRICT;`);
       }
       database.exec(`PRAGMA user_version=${schemaVersion};`);
     });
@@ -235,7 +277,7 @@ function openCoordinationDatabase(filename: string): DatabaseSync {
   }
 }
 
-function createOwnerSchemaV3(database: DatabaseSync): void {
+function createOwnerSchema(database: DatabaseSync): void {
   database.exec(`CREATE TABLE git_resource_owner (
         singleton INTEGER PRIMARY KEY CHECK(singleton=1),
         owner_token TEXT NOT NULL,
@@ -244,7 +286,7 @@ function createOwnerSchemaV3(database: DatabaseSync): void {
         host_pid INTEGER NOT NULL CHECK(host_pid > 0),
         host_creation_file_time TEXT NOT NULL,
         phase TEXT NOT NULL CHECK(phase IN ('reserved','prepared','stopped')),
-        operation_kind TEXT NOT NULL CHECK(operation_kind IN ('git-mutation','branch-switch','worktree-mutation','index-only','commit')),
+        operation_kind TEXT NOT NULL CHECK(operation_kind IN ('git-mutation','branch-switch','worktree-mutation','index-only','commit','ref-only')),
         worktree_id TEXT,
         process_pid INTEGER,
         process_creation_file_time TEXT,
@@ -383,7 +425,7 @@ export class GitResourceCoordinator {
   ): Promise<T> {
     if (!operationId || operationId.length > 200) throw new Error('R4_GIT_OPERATION_INVALID');
     if (reservation !== undefined && reservation.kind !== 'git-mutation' && reservation.kind !== 'branch-switch'
-      && reservation.kind !== 'worktree-mutation' && reservation.kind !== 'index-only' && reservation.kind !== 'commit') {
+      && reservation.kind !== 'worktree-mutation' && reservation.kind !== 'index-only' && reservation.kind !== 'commit' && reservation.kind !== 'ref-only') {
       throw new Error('R4_GIT_OPERATION_INVALID');
     }
     signal.throwIfAborted();
@@ -435,8 +477,64 @@ export class GitResourceCoordinator {
       });
       if (!inserted) throw new Error('R3_PROJECT_BUSY');
       await requireCoordinationTarget(resource, filename, databaseIdentity);
-      const lease: GitResourceLease = {
+      const lease: GitIndexEvidenceLease = {
         operationId,
+        rememberLock: async evidence => {
+          if (!worktree || !validLockEvidence(evidence)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, evidence.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          assertActiveGitIndexLease(lease, resource, evidence.gitDir);
+          beginImmediate(database, () => {
+            if (readOwner(database)?.owner_token !== token) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            database.prepare('INSERT INTO git_resource_lock_evidence (token,worktree_id,operation_id,evidence_json) VALUES(?,?,?,?)')
+              .run(evidence.token, worktree.identity, operationId, JSON.stringify(evidence));
+          });
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+        },
+        updateLock: async evidence => {
+          if (!worktree || !validLockEvidence(evidence)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, evidence.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          beginImmediate(database, () => {
+            const owner = readOwner(database);
+            if (owner?.owner_token !== token || owner.phase !== 'stopped') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            const row = database.prepare('SELECT evidence_json FROM git_resource_lock_evidence WHERE token=? AND worktree_id=?').get(evidence.token, worktree.identity);
+            if (typeof row?.evidence_json !== 'string') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            let previous: unknown;
+            try { previous = JSON.parse(row.evidence_json); } catch { throw new Error('R4_GIT_COORDINATION_UNAVAILABLE'); }
+            if (!validLockEvidence(previous) || previous.gitDir !== evidence.gitDir || previous.name !== evidence.name
+              || previous.token !== evidence.token || previous.directoryId !== evidence.directoryId
+              || previous.fileId.split(':').slice(0, 3).join(':') !== evidence.fileId.split(':').slice(0, 3).join(':')) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            database.prepare('UPDATE git_resource_lock_evidence SET evidence_json=? WHERE token=? AND worktree_id=?')
+              .run(JSON.stringify(evidence), evidence.token, worktree.identity);
+          });
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+        },
+        pendingLocks: async () => {
+          if (!worktree) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, worktree.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          const rows = database.prepare('SELECT token,evidence_json FROM git_resource_lock_evidence WHERE worktree_id=? ORDER BY rowid').all(worktree.identity);
+          return rows.map(row => {
+            if (typeof row.evidence_json !== 'string' || typeof row.token !== 'string') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            let item: unknown;
+            try { item = JSON.parse(row.evidence_json); } catch { throw new Error('R4_GIT_COORDINATION_UNAVAILABLE'); }
+            if (!validLockEvidence(item) || item.token !== row.token || win32.relative(worktree.gitDir, item.gitDir) !== '') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            return item;
+          });
+        },
+        forgetLock: async lockToken => {
+          if (!worktree || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(lockToken)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, worktree.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          beginImmediate(database, () => {
+            const owner = readOwner(database);
+            if (owner?.owner_token !== token || owner.phase !== 'stopped') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            const result = database.prepare('DELETE FROM git_resource_lock_evidence WHERE token=? AND worktree_id=?').run(lockToken, worktree.identity);
+            if (result.changes !== 1) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          });
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+        },
         recordNotStarted: async (identity) => {
           assertActiveGitResourceLease(lease, resource);
           if (identity !== undefined) {

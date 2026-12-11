@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { WorkspaceObserver,WorkspaceStore,R2ExecutionOptions } from '@codryn/core';
+import type { WorkspaceObserver,WorkspaceStore,R2ExecutionOptions,PrepareCommandApproval } from '@codryn/core';
 import { mkdir, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
@@ -97,6 +97,7 @@ export async function createR2Infrastructure(options: {
   readonly questions?: R2ExecutionOptions['questions'];
   readonly workflow?: R2ExecutionOptions['workflow'];
   readonly safeToolInput?: (input:unknown)=>boolean;
+  readonly prepareCommandApproval?: PrepareCommandApproval;
   readonly commandHooks?: { owned(actor:ChangeActor,evidence:CommandOwnership):Promise<void>;output(actor:ChangeActor,output:CommandOutput):void;result(actor:ChangeActor,result:CommandResult):Promise<CommandResult> };
   readonly safeModelText?: (text:string)=>string;
     readonly userDataPath: string;
@@ -232,7 +233,7 @@ export async function createR2Infrastructure(options: {
         if (result.status === 'applied' && options.onPatch !== undefined) await options.onPatch(result.entry.path);
         return result;
       } }),
-      commandRunTool(verifyingCommand),
+      commandRunTool(verifyingCommand, options.prepareCommandApproval),
       ...(options.typescriptQueries ? [typescriptQueryTool(freshTypeScriptQuery(canonicalRoot, options.typescriptQueries,
         async signal => workspaces.observe(projectId, await observer.inspect(signal))))] : [])
     ]);

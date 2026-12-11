@@ -54,6 +54,10 @@ export interface R3InfrastructureResources {
   references:ReferenceResolver;
   questions:SqliteQuestionStore;
   recordContextAudit:SqliteDesktopProjectionStore['recordContextAudit'];
+  agentGit: {
+    status(projectId: string, signal: AbortSignal): ReturnType<LocalGitOperations['read']>;
+    createBranch(projectId: string, callId: string, snapshotId: string, branch: string, signal: AbortSignal): ReturnType<LocalGitOperations['createBranch']>;
+  };
 }
 const unavailableProtector:SecretProtector={available:async()=>false,encrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');},decrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');}};
 export async function createR3Infrastructure(options:{userDataPath:string;runtimeFactory:(resources:R3InfrastructureResources)=>DesktopRuntimeFactory;secretProtector?:SecretProtector;clock?:Clock;ids?:IdGenerator;preflight?:(mode:'demo'|'openai',root:string)=>Promise<void>;repoMapWorker?:MapWorker;commitSuggestion?:(task:string,mode:'demo'|'openai',root:string,secrets:SecretStore,signal:AbortSignal)=>Promise<string>}) {
@@ -187,7 +191,13 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
       }
     };
     await recover();
-    const resources:R3InfrastructureResources={database,projects,projections,providerAccess,secrets,settings,ownedCommands,permissionBroker,workspace,observer,ids,filesystemEffect,repoMap,references,questions,recordContextAudit:projections.recordContextAudit.bind(projections)};
+    const resources:R3InfrastructureResources={database,projects,projections,providerAccess,secrets,settings,ownedCommands,permissionBroker,workspace,observer,ids,filesystemEffect,repoMap,references,questions,recordContextAudit:projections.recordContextAudit.bind(projections),
+      agentGit: {
+        status: async (projectId, signal) => (await gitPort(projectId)).read(signal),
+        createBranch: (projectId, callId, snapshotId, branch, signal) =>
+          mutateGit(projectId, callId, 'createBranch', snapshotId, branch, signal)
+      }
+    };
     const manager=new DesktopRunManager({requests,chats:chatsStore,projections,projects,providerAccess,operationLease:lease,acquireAgentRunLease,createRun:options.runtimeFactory(resources),beforeAccept:async(input)=>{
       const chat=await chatsStore.get(input.chatId);if(!chat)throw new Error('R3_NOT_FOUND');
       if((await ownedCommands.pending(chat.projectId)).length||(await journal.pending(chat.projectId)).length)throw new Error('R3_RECOVERY_REQUIRED');
@@ -248,6 +258,41 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const subscriptions=new SubscriptionService({snapshot,updates:(...args)=>projections.updates(...args)},ids);
     const setOwner=async(chatId:string,setId:string)=>{const chat=await chatOwner(chatId),set=database.prepare('SELECT s.* FROM change_sets s JOIN desktop_jobs j ON j.run_id=s.run_id WHERE s.id=? AND j.chat_id=?').get(uuidSchema.parse(setId),chatId);if(!set){if(database.prepare('SELECT 1 FROM change_sets WHERE id=?').get(setId))throw new Error('R3_CHAT_PROJECT_MISMATCH');throw new Error('R3_NOT_FOUND');}if(set.project_id!==chat.projectId)throw new Error('R3_CHAT_PROJECT_MISMATCH');return {chat,set};};
     const safeText=async()=>{const known=await secrets.state('openai')==='stored'?[await secrets.read('openai')]:[];return (text:string)=>{const redactor=new StreamRedactor({secrets:known});const result=redactor.push('model',text)+redactor.finish('model');redactor.dispose();return result;};};
+    async function mutateGit(projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit'|'createBranch',
+      snapshotId: string, value: string, signal: AbortSignal) {
+      const port = await gitPort(projectId);
+      // An approved agent call uses the registered agent run instead of the panel's project guard.
+      const release = action === 'createBranch' ? undefined : lease(projectId);
+      try {
+        if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) {
+          throw new Error('R3_RECOVERY_REQUIRED');
+        }
+        await gitAudit.queue({ projectId, requestId, action, snapshotId });
+        let started = false;
+        try {
+          if (action !== 'createBranch' && activeJob()) throw new Error('R3_PROJECT_BUSY');
+          const key = 'git:' + await port.key(signal);
+          const operation = {
+            coordinator: gitResourceCoordinator, requestId,
+            start: async () => { await gitAudit.start(projectId, requestId); started = true; },
+            finish: async (status: 'applied'|'rejected'|'indeterminate') => { await gitAudit.finish(projectId, requestId, status); }
+          };
+          const result = await gitLocks.withKey(key, signal, () => {
+            switch (action) {
+              case 'createBranch': return port.createBranch(snapshotId, value, signal, operation);
+              case 'switch': return port.switchBranch(snapshotId, value, signal, operation);
+              case 'commit': return port.commit(snapshotId, value, signal, operation);
+              default: return port.stage(snapshotId, value, action, signal, operation);
+            }
+          });
+          await refresh(projectId, signal);
+          return result;
+        } catch (error) {
+          if (!started) await gitAudit.rejectQueued(projectId, requestId);
+          throw error;
+        }
+      } finally { release?.(); }
+    }
     const localGit = {
       status: async (projectId: string, signal: AbortSignal) => (await gitPort(projectId)).read(signal),
       diff: async (projectId: string, snapshotId: string, file: string, side: GitSide, signal: AbortSignal) => {
@@ -258,38 +303,8 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         (await gitPort(projectId)).history(snapshotId, cursor, signal, await safeText()),
       files: async (projectId: string, snapshotId: string, hash: string, cursor: number, signal: AbortSignal) =>
         (await gitPort(projectId)).commitFiles(snapshotId, hash, signal, { cursor, redact: await safeText() }),
-      mutate: async (projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit', snapshotId: string, value: string, signal: AbortSignal) => {
-        const port = await gitPort(projectId);
-        {
-          const release = lease(projectId);
-          try {
-            if (database.prepare("SELECT 1 FROM local_git_actions WHERE project_id=? AND status IN ('queued','started') LIMIT 1").get(projectId)) {
-              throw new Error('R3_RECOVERY_REQUIRED');
-            }
-            await gitAudit.queue({ projectId, requestId, action, snapshotId });
-            let started = false;
-            try {
-              if (activeJob()) throw new Error('R3_PROJECT_BUSY');
-              const key = 'git:' + await port.key(signal);
-              const operation = {
-                coordinator: gitResourceCoordinator, requestId,
-                start: async () => { await gitAudit.start(projectId, requestId); started = true; },
-                finish: async (status: 'applied'|'rejected'|'indeterminate') => { await gitAudit.finish(projectId, requestId, status); }
-              };
-              const result = await gitLocks.withKey(key, signal, () => action === 'switch'
-                ? port.switchBranch(snapshotId, value, signal, operation)
-                : action === 'commit' ? port.commit(snapshotId, value, signal, operation)
-                : port.stage(snapshotId, value, action, signal, operation));
-              await refresh(projectId, signal);
-              return result;
-            } catch (error) {
-              if (!started) await gitAudit.rejectQueued(projectId, requestId);
-              throw error;
-            }
-          } finally { release(); }
-        }
-
-      },
+      mutate: (projectId: string, requestId: string, action: 'stage'|'unstage'|'switch'|'commit', snapshotId: string, value: string, signal: AbortSignal) =>
+        mutateGit(projectId, requestId, action, snapshotId, value, signal),
       suggest: async (projectId: string, snapshotId: string, signal: AbortSignal) => {
         const provider = options.commitSuggestion;
         if (!provider) throw new Error('R4_GIT_SUGGESTION_UNAVAILABLE');

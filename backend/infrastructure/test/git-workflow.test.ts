@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { gitFixtureEnvironment } from '@codryn/test-support';
 import * as localGitCommand from '../src/git/local-git-command.js';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
+import { WindowsGitLocks } from '../src/git/windows-git-locks.js';
 import { getCurrentProcessIdentity, WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
 import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
@@ -668,6 +669,29 @@ it.skipIf(process.platform !== 'win32')('recovers interrupted Git audit without 
   } finally { await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
 }, 120_000);
 
+it.skipIf(process.platform !== 'win32')('preserves lock evidence when the publishing helper has an uncertain outcome', async () => {
+  const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-lock-uncertain-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  const fake = vi.spyOn(WindowsGitLocks.prototype, 'publish').mockImplementationOnce(async (_evidence, ownership) => {
+    await ownership.lease.recordPrepared(await getCurrentProcessIdentity());
+    throw new Error('R4_GIT_LOCK_UNAVAILABLE');
+  });
+  try {
+    const signal = AbortSignal.timeout(90_000), project = await host.projects.open(f.root, signal);
+    await writeFile(f.path, 'manual edit\n');
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    await expect(host.localGit.mutate(project.id, randomUUID(), 'stage', view.snapshotId, 'project/file.ts', signal)).rejects.toThrow();
+    const coordination = new DatabaseSync(join(f.root, '.git', 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+    try {
+      expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 2 });
+      expect(coordination.prepare('SELECT phase FROM git_resource_owner').get()).toEqual({ phase: 'prepared' });
+    } finally { coordination.close(); }
+  } finally { fake.mockRestore(); await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 120_000);
+
 it.skipIf(process.platform !== 'win32').each(['indeterminate', 'exception'] as const)('preserves index files when protected staging cannot prove process termination (%s)', async failure => {
   const f = await fixture(), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-stage-uncertain-'));
   roots.push(profile);
@@ -691,6 +715,9 @@ it.skipIf(process.platform !== 'win32').each(['indeterminate', 'exception'] as c
     expect(names).toContain('index.lock');
     expect(names).toContain('HEAD.lock');
     expect(names.some(name => name.startsWith('codryn-index-'))).toBe(true);
+    const coordination = new DatabaseSync(join(f.root, '.git', 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+    try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 2 }); }
+    finally { coordination.close(); }
     expect(host.resources.database.prepare('SELECT status FROM local_git_actions WHERE project_id=? AND request_id=?').get(project.id, requestId))
       .toEqual({ status: 'started' });
   } finally { fake.mockRestore(); await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }

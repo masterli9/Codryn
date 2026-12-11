@@ -54,7 +54,8 @@ export class PermissionService {
       projectId,
       runId,
       callId,
-      command: safeCommand
+      command: safeCommand,
+      ...(input.approvalBinding === undefined ? {} : { approvalBinding: input.approvalBinding })
     });
     const view = permissionViewSchema.parse({
       id: this.dependencies.ids.next(),

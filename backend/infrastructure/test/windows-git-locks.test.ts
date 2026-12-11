@@ -1,0 +1,228 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { link, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
+import { WindowsGitLocks, type GitLockEvidence, type GitLockOwnership } from '../src/git/windows-git-locks.js';
+
+const lockMarker = (evidence: GitLockEvidence) => evidence.name + '\n' + evidence.token;
+
+async function fixture() {
+  const root = await mkdtemp(join(tmpdir(), 'codryn-git-lock-test-'));
+  const gitDir = join(await realpath(root), '.git');
+  await mkdir(gitDir);
+  const resource = await resolveGitResource(gitDir);
+  const details = await stat(gitDir, { bigint: true });
+  const worktreeId = { gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+  const coordinator = new GitResourceCoordinator({
+    profileId: 'native-lock-test',
+    getCurrentProcessIdentity: async () => ({ pid: process.pid, creationFileTime: '1' }),
+    inspectProcess: async identity => identity.pid === process.pid ? 'running' : 'stopped'
+  });
+  const withLease = <T>(run: (ownership: GitLockOwnership) => Promise<T>) =>
+    coordinator.withExclusive(resource, 'native-lock', AbortSignal.timeout(45_000),
+      lease => run({ resource, lease }), { kind: 'index-only', worktreeId });
+  return { gitDir, withLease, cleanup: () => rm(root, { recursive: true, force: true }) };
+}
+
+describe.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('Windows Git lock ownership', () => {
+  it('reserves and removes only the owned lock across adapter instances and leases', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['index.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const target = join(f.gitDir, 'index.lock');
+      await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
+      await f.withLease(async owner => {
+        await expect(locks.publish(evidence, owner)).resolves.toMatchObject({ name: evidence.name, token: evidence.token });
+        await expect(readFile(target, 'utf8')).resolves.toBe(lockMarker(evidence));
+      });
+      await f.withLease(async owner => {
+        await expect(new WindowsGitLocks().cleanup(evidence, owner)).resolves.toBe('removed');
+      });
+      await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('rejects publication and cleanup through a released lease', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['HEAD.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const owner = await f.withLease(async ownership => {
+        await ownership.lease.recordNotStarted();
+        return ownership;
+      });
+      await expect(locks.publish(evidence, owner)).rejects.toThrow('R4_GIT_LEASE_REQUIRED');
+      await expect(locks.cleanup(evidence, owner)).rejects.toThrow('R4_GIT_LEASE_REQUIRED');
+      await expect(readFile(join(f.gitDir, 'HEAD.lock'))).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('does not publish a lock before the worker identity is recorded', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['HEAD.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const target = join(f.gitDir, 'HEAD.lock');
+      await f.withLease(async owner => {
+        const prepared = vi.spyOn(owner.lease, 'recordPrepared').mockImplementationOnce(async () => {
+          await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
+          throw new Error('recording was unavailable');
+        });
+        await expect(locks.publish(evidence, owner)).rejects.toThrow('R4_GIT_LOCK_UNAVAILABLE');
+        expect(prepared).toHaveBeenCalledWith({
+          pid: expect.any(Number), creationFileTime: expect.stringMatching(/^\d+$/u)
+        });
+        await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('removed');
+      });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('keeps the resource blocked when recording the worker end fails', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['index.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      await expect(f.withLease(async owner => {
+        const prepared = vi.spyOn(owner.lease, 'recordPrepared');
+        const stopped = vi.spyOn(owner.lease, 'recordStopped').mockRejectedValueOnce(new Error('end recording unavailable'));
+        const notStarted = vi.spyOn(owner.lease, 'recordNotStarted');
+        await expect(locks.publish(evidence, owner)).rejects.toThrow('end recording unavailable');
+        expect(stopped).toHaveBeenCalledWith(prepared.mock.calls[0]?.[0]);
+        expect(notStarted).not.toHaveBeenCalled();
+      })).rejects.toThrow('R4_GIT_RECOVERY_REQUIRED');
+      await expect(f.withLease(async () => undefined)).rejects.toThrow('R3_PROJECT_BUSY');
+      await expect(readFile(join(f.gitDir, 'index.lock'), 'utf8')).resolves.toBe(lockMarker(evidence));
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('records no start when the worker exits before reporting its identity', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const workerPath = join(f.gitDir, 'no-report.ps1');
+      await writeFile(workerPath, 'exit 1', 'utf8');
+      const [evidence] = await locks.prepare(f.gitDir, ['index.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+
+      await expect(f.withLease(async owner => {
+        await expect(new WindowsGitLocks(workerPath).publish(evidence, owner))
+          .rejects.toThrow('R4_GIT_LOCK_UNAVAILABLE');
+      })).resolves.toBeUndefined();
+      await f.withLease(async owner => {
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('removed');
+      });
+      await expect(readFile(join(f.gitDir, 'index.lock'))).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('preserves recovery evidence while an owned lock is delete-pending', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['HEAD.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const target = join(f.gitDir, 'HEAD.lock');
+      await f.withLease(async owner => {
+        await expect(locks.publish(evidence, owner)).resolves.toMatchObject({ name: evidence.name, token: evidence.token });
+        const shell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+        const literal = "'" + target.replaceAll("'", "''") + "'";
+        const program = '$ErrorActionPreference = "Stop"; $file = [IO.File]::Open(' + literal +
+          ', [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]7); ' +
+          'try { [Console]::WriteLine("ready"); [Console]::Out.Flush(); [void][Console]::ReadLine() } finally { $file.Dispose() }';
+        const observer = spawn(shell,
+          ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', program],
+          { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+        const closed = once(observer, 'close');
+        const cleanupTimeout = setTimeout(() => observer.kill(), 30_000);
+        try {
+          const message = await Promise.race([
+            once(observer.stdout, 'data'),
+            closed.then(() => { throw new Error('lock reader exited before opening'); })
+          ]);
+          expect(String(message[0]).trim()).toBe('ready');
+          await expect(locks.cleanup(evidence, owner)).resolves.toBe('manual');
+        } finally {
+          observer.stdin.end();
+          await closed;
+          clearTimeout(cleanupTimeout);
+        }
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('absent');
+      });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('refuses to publish a prepared marker under the other lock name', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['index.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      await f.withLease(async owner => {
+        await expect(locks.publish({ ...evidence, name: 'HEAD.lock' }, owner))
+          .rejects.toThrow('R4_GIT_LOCK_UNAVAILABLE');
+        await expect(readFile(join(f.gitDir, 'HEAD.lock'))).rejects.toMatchObject({ code: 'ENOENT' });
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('removed');
+      });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('preserves a foreign lock when publishing encounters a collision', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['HEAD.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const target = join(f.gitDir, 'HEAD.lock');
+      await writeFile(target, 'foreign HEAD lock', { flag: 'wx' });
+      await f.withLease(async owner => {
+        await expect(locks.publish(evidence, owner)).resolves.toBe('occupied');
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('manual');
+      });
+      await expect(readFile(target, 'utf8')).resolves.toBe('foreign HEAD lock');
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('preserves a different file even if it copies the token of the replaced lock', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['HEAD.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const target = join(f.gitDir, 'HEAD.lock');
+      await f.withLease(async owner => {
+        await expect(locks.publish(evidence, owner)).resolves.toMatchObject({ name: evidence.name, token: evidence.token });
+        await rename(target, join(f.gitDir, 'displaced'));
+        await writeFile(target, lockMarker(evidence), { flag: 'wx' });
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('manual');
+        await expect(readFile(target, 'utf8')).resolves.toBe(lockMarker(evidence));
+      });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+
+  it('preserves a lock with an added hard link', async () => {
+    const f = await fixture();
+    try {
+      const locks = new WindowsGitLocks();
+      const [evidence] = await locks.prepare(f.gitDir, ['index.lock']);
+      if (!evidence) throw new Error('expected lock evidence');
+      const target = join(f.gitDir, 'index.lock');
+      await f.withLease(async owner => {
+        await expect(locks.publish(evidence, owner)).resolves.toMatchObject({ name: evidence.name, token: evidence.token });
+        const alias = join(f.gitDir, 'alias');
+        await link(target, alias);
+        await expect(locks.cleanup(evidence, owner)).resolves.toBe('manual');
+        await expect(readFile(alias, 'utf8')).resolves.toBe(lockMarker(evidence));
+        await expect(readFile(target, 'utf8')).resolves.toBe(lockMarker(evidence));
+      });
+    } finally { await f.cleanup(); }
+  }, 60_000);
+});
