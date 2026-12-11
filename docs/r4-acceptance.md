@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Cílená sada `git-resource-coordinator.test.ts` následně prošla 21/21 s Node 24.19.0. Tento běh neopravuje ani nenahrazuje neúspěšnou desktopovou bránu.
+
 Nový balíček `caec53d` se sestavil a ověřený otisk přibaleného pomocníka zámků odpovídá zdroji. `test:r3-packaged` prošel 8/8 (`.r3-artifacts/packaged-yvJzHt/r3-report.json`); zdrojový SHA-256 `858fffdf2f40e62cd496c8c7cb043393f28cde1e197750d4e53d7d6237fa3024`, ASAR `428c5a9b9f100be7326c4ec47b624044a614a7837e15dfef9a1e4b6ad6e1b610`, EXE `a8e25250eab4bb7a235b166eacb2c87472a71e528ada48397fff2eff3808926c`. Desktopová sada hlásila selhání scénářů obnovy, streamu, mapy, Git a klíče a po desetiminutovém limitu brány skončila `R3_GATE_TIMEOUT`, bez konečného souhrnu. Běžela s výchozím Node 24.20.0 namísto požadovaného 24.19.0; příčinu ostatních selhání to samo nevysvětluje.
 
 Samostatný desktopový Git scénář s Node 24.19.0 nejprve selhal po desetisekundovém čekání na stage, který měl v auditu stále `started`. Po dočasném prodloužení čekání audit zaznamenal stage `applied`, zastaralý commit `rejected` a nový commit `applied`, ale test po 180 sekundách vypršel bez dokončení; změna limitů testu byla odstraněna. Izolované neúspěchy se nesčítají jako úspěšný desktopový průchod. Oba testovací procesy Electronu po vypršení zůstaly osiřelé a byly ukončeny až po ověření konkrétního profilu a identity procesu.
