@@ -4,7 +4,7 @@ import { link, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
+import { assertActiveGitIndexLease, GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 import { WindowsGitLocks, type GitLockEvidence, type GitLockOwnership } from '../src/git/windows-git-locks.js';
 
 const lockMarker = (evidence: GitLockEvidence) => evidence.name + '\n' + evidence.token;
@@ -255,5 +255,35 @@ it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('removes a pro
       await expect(locks.cleanupIndex(linkedEvidence, owner)).resolves.toBe('manual');
     });
     await expect(stat(linkedTarget)).resolves.toMatchObject({ nlink: 2 });
+  } finally { await f.cleanup(); }
+}, 90_000);
+
+
+it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('retains temporary index evidence across leases until verified cleanup', async () => {
+  const f = await fixture();
+  try {
+    const locks = new WindowsGitLocks();
+    const [lock] = await locks.prepare(f.gitDir, ['index.lock']);
+    if (!lock) throw new Error('expected lock evidence');
+    const saved = await f.withLease(async owner => {
+      const item = await locks.prepareIndex(f.gitDir, owner);
+      assertActiveGitIndexLease(owner.lease, owner.resource, f.gitDir);
+      await owner.lease.rememberIndex(item);
+      await owner.lease.rememberLock(lock);
+      return item;
+    });
+    await f.withLease(async owner => {
+      assertActiveGitIndexLease(owner.lease, owner.resource, f.gitDir);
+      expect(await owner.lease.pendingIndexes()).toEqual([saved]);
+      expect(await owner.lease.pendingLocks()).toEqual([lock]);
+      await owner.lease.recordNotStarted();
+      await expect(owner.lease.forgetIndex(`codryn-index-${lock.token}`)).rejects.toThrow('R4_GIT_COORDINATION_UNAVAILABLE');
+      await expect(owner.lease.forgetLock(saved.name.slice('codryn-index-'.length))).rejects.toThrow('R4_GIT_COORDINATION_UNAVAILABLE');
+      expect(await locks.cleanup(lock, owner)).toBe('removed');
+      await owner.lease.forgetLock(lock.token);
+      expect(await locks.cleanupIndex(saved, owner)).toBe('removed');
+      await owner.lease.forgetIndex(saved.name);
+      expect(await owner.lease.pendingIndexes()).toEqual([]);
+    });
   } finally { await f.cleanup(); }
 }, 90_000);

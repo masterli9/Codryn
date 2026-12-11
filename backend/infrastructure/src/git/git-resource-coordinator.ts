@@ -1,4 +1,4 @@
-import type { GitLockEvidence } from './windows-git-locks.js';
+import type { GitIndexEvidence, GitLockEvidence } from './windows-git-locks.js';
 import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -43,6 +43,9 @@ export interface GitResourceLease {
 }
 
 export interface GitIndexEvidenceLease extends GitResourceLease {
+  rememberIndex(evidence: GitIndexEvidence): Promise<void>;
+  pendingIndexes(): Promise<GitIndexEvidence[]>;
+  forgetIndex(name: string): Promise<void>;
   rememberLock(evidence: GitLockEvidence): Promise<void>;
   updateLock(evidence: GitLockEvidence): Promise<void>;
   pendingLocks(): Promise<GitLockEvidence[]>;
@@ -89,6 +92,16 @@ function validLockEvidence(value: unknown): value is GitLockEvidence {
   return typeof item.gitDir === 'string' && win32.isAbsolute(item.gitDir)
     && (item.name === 'HEAD.lock' || item.name === 'index.lock')
     && typeof item.token === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(item.token)
+    && typeof item.directoryId === 'string' && id.test(item.directoryId)
+    && typeof item.fileId === 'string' && id.test(item.fileId);
+}
+
+function validIndexEvidence(value: unknown): value is GitIndexEvidence {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<GitIndexEvidence>;
+  const id = /^(?:[a-f0-9]{16}:){3}[a-f0-9]{16}$/u;
+  return typeof item.gitDir === 'string' && win32.isAbsolute(item.gitDir)
+    && typeof item.name === 'string' && /^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(item.name)
     && typeof item.directoryId === 'string' && id.test(item.directoryId)
     && typeof item.fileId === 'string' && id.test(item.fileId);
 }
@@ -479,6 +492,49 @@ export class GitResourceCoordinator {
       await requireCoordinationTarget(resource, filename, databaseIdentity);
       const lease: GitIndexEvidenceLease = {
         operationId,
+        rememberIndex: async evidence => {
+          if (!worktree || !validIndexEvidence(evidence)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, evidence.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          beginImmediate(database, () => {
+            const owner = readOwner(database);
+            if (owner?.owner_token !== token || owner.phase !== 'stopped') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            database.prepare('INSERT INTO git_resource_lock_evidence (token,worktree_id,operation_id,evidence_json) VALUES(?,?,?,?)')
+              .run(evidence.name.slice('codryn-index-'.length), worktree.identity, operationId, JSON.stringify(evidence));
+          });
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+        },
+        pendingIndexes: async () => {
+          if (!worktree) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, worktree.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          const rows = database.prepare('SELECT token,evidence_json FROM git_resource_lock_evidence WHERE worktree_id=? ORDER BY rowid').all(worktree.identity);
+          const indexes: GitIndexEvidence[] = [];
+          for (const row of rows) {
+            if (typeof row.evidence_json !== 'string' || typeof row.token !== 'string') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            let item: unknown;
+            try { item = JSON.parse(row.evidence_json); } catch { throw new Error('R4_GIT_COORDINATION_UNAVAILABLE'); }
+            if (validIndexEvidence(item) && item.name.slice('codryn-index-'.length) === row.token
+              && win32.relative(worktree.gitDir, item.gitDir) === '') indexes.push(item);
+            else if (!validLockEvidence(item) || item.token !== row.token || win32.relative(worktree.gitDir, item.gitDir) !== '')
+              throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          return indexes;
+        },
+        forgetIndex: async name => {
+          if (!/^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(name)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          if (!worktree) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          assertActiveGitIndexLease(lease, resource, worktree.gitDir);
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+          beginImmediate(database, () => {
+            const owner = readOwner(database);
+            if (owner?.owner_token !== token || owner.phase !== 'stopped') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+            const result = database.prepare("DELETE FROM git_resource_lock_evidence WHERE token=? AND worktree_id=? AND json_extract(evidence_json,'$.name')=?")
+              .run(name.slice('codryn-index-'.length), worktree.identity, name);
+            if (result.changes !== 1) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          });
+          await requireCoordinationTarget(resource, filename, databaseIdentity);
+        },
         rememberLock: async evidence => {
           if (!worktree || !validLockEvidence(evidence)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           assertActiveGitIndexLease(lease, resource, evidence.gitDir);
@@ -515,13 +571,16 @@ export class GitResourceCoordinator {
           assertActiveGitIndexLease(lease, resource, worktree.gitDir);
           await requireCoordinationTarget(resource, filename, databaseIdentity);
           const rows = database.prepare('SELECT token,evidence_json FROM git_resource_lock_evidence WHERE worktree_id=? ORDER BY rowid').all(worktree.identity);
-          return rows.map(row => {
+          const locks: GitLockEvidence[] = [];
+          for (const row of rows) {
             if (typeof row.evidence_json !== 'string' || typeof row.token !== 'string') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
             let item: unknown;
             try { item = JSON.parse(row.evidence_json); } catch { throw new Error('R4_GIT_COORDINATION_UNAVAILABLE'); }
-            if (!validLockEvidence(item) || item.token !== row.token || win32.relative(worktree.gitDir, item.gitDir) !== '') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
-            return item;
-          });
+            if (validLockEvidence(item) && item.token === row.token && win32.relative(worktree.gitDir, item.gitDir) === '') locks.push(item);
+            else if (!validIndexEvidence(item) || item.name.slice('codryn-index-'.length) !== row.token || win32.relative(worktree.gitDir, item.gitDir) !== '')
+              throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
+          }
+          return locks;
         },
         forgetLock: async lockToken => {
           if (!worktree || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(lockToken)) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
@@ -530,7 +589,7 @@ export class GitResourceCoordinator {
           beginImmediate(database, () => {
             const owner = readOwner(database);
             if (owner?.owner_token !== token || owner.phase !== 'stopped') throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
-            const result = database.prepare('DELETE FROM git_resource_lock_evidence WHERE token=? AND worktree_id=?').run(lockToken, worktree.identity);
+            const result = database.prepare("DELETE FROM git_resource_lock_evidence WHERE token=? AND worktree_id=? AND json_extract(evidence_json,'$.name') IN ('HEAD.lock','index.lock')").run(lockToken, worktree.identity);
             if (result.changes !== 1) throw new Error('R4_GIT_COORDINATION_UNAVAILABLE');
           });
           await requireCoordinationTarget(resource, filename, databaseIdentity);
