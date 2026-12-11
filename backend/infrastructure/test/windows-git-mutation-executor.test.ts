@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { getCurrentProcessIdentity, getProcessIdentity, inspectProcess, verifyGitInstallation, WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
@@ -12,6 +12,7 @@ import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resou
 const candidates = [
   'C:\\Program Files\\Git\\mingw64\\bin\\git.exe',
   'C:\\Program Files\\Git\\ucrt64\\bin\\git.exe',
+  ...(process.env.PATH ?? '').split(delimiter).flatMap(folder => ['mingw64', 'ucrt64'].map(layout => join(folder, '..', layout, 'bin', 'git.exe'))),
   ...(['ProgramFiles', 'ProgramW6432'].flatMap((key) => {
     const root = process.env[key];
     return root ? [join(root, 'WindowsApps', 'OpenAI.CodexPrimaryRuntime.v26-1201-1055-0_26.1201.1055.0_x64__3k8sg7r9htsxt', 'dependencies', 'native', 'git', 'ucrt64', 'bin', 'git.exe')] : [];
