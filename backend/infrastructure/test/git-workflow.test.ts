@@ -1,10 +1,12 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import { r3ModelDescriptor } from '@codryn/core';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, expect, it, vi } from 'vitest';
 import { gitFixtureEnvironment } from '@codryn/test-support';
 import * as localGitCommand from '../src/git/local-git-command.js';
@@ -1064,5 +1066,63 @@ it.skipIf(process.platform !== 'win32').each(['owned', 'replaced'] as const)('ha
     await expect(local.stage(view.snapshotId, 'project/file.ts', 'stage', signal)).rejects.toThrow('R3_RECOVERY_REQUIRED');
     expect(await readFile(join(gitDir, previous.name), 'utf8')).toBe('foreign file');
     expect(f.git('diff', '--cached')).toBe('');
+  }
+}, 150_000);
+
+
+it.skipIf(process.platform !== 'win32')('recovers a journaled index after the owning host is killed', async () => {
+  const f = await fixture(), signal = AbortSignal.timeout(120_000);
+  const gitDir = await realpath(join(f.root, '.git'));
+  const coordinatorUrl = pathToFileURL(resolve('backend/infrastructure/src/git/git-resource-coordinator.ts')).href;
+  const locksUrl = pathToFileURL(resolve('backend/infrastructure/src/git/windows-git-locks.ts')).href;
+  const loaderUrl = pathToFileURL(resolve('apps/cli/src/typescript-resolution-loader.mjs')).href;
+  const code = `import { stat } from 'node:fs/promises';
+    import { GitResourceCoordinator, resolveGitResource } from ${JSON.stringify(coordinatorUrl)};
+    import { WindowsGitLocks } from ${JSON.stringify(locksUrl)};
+    const gitDir = process.argv[1];
+    const resource = await resolveGitResource(gitDir);
+    const details = await stat(gitDir, { bigint: true });
+    const worktreeId = { gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+    const coordinator = new GitResourceCoordinator({ profileId: 'crashed-index-owner' });
+    await coordinator.withExclusive(resource, 'crashed-index-operation', AbortSignal.timeout(60000), async lease => {
+      const item = await new WindowsGitLocks().prepareIndex(gitDir, { resource, lease });
+      await lease.rememberIndex(item);
+      process.stdout.write('READY ' + item.name + '\\n');
+      await new Promise(resolve => process.stdin.once('data', resolve));
+    }, { kind: 'index-only', worktreeId });`;
+  const owner = spawn(process.execPath, ['--no-warnings', '--experimental-loader', loaderUrl,
+    '--experimental-transform-types', '--input-type=module', '-e', code, gitDir],
+  { cwd: resolve('.'), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let output = '', errors = '';
+  owner.stderr.setEncoding('utf8'); owner.stderr.on('data', chunk => { errors += chunk; });
+  try {
+    const name = await Promise.race([new Promise<string>((resolveReady, reject) => {
+      owner.stdout.setEncoding('utf8');
+      owner.stdout.on('data', chunk => {
+        output += chunk;
+        const match = /READY (codryn-index-[a-f0-9-]{36})/u.exec(output);
+        if (match?.[1]) resolveReady(match[1]);
+      });
+      owner.once('error', reject);
+      owner.once('exit', code => reject(new Error(`owner exited before ready: ${code}; ${errors}`)));
+    }), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('owner readiness timed out')), 30_000))]);
+    const resource = await resolveGitResource(gitDir);
+    const details = await stat(gitDir, { bigint: true });
+    const worktreeId = { gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+    const contender = new GitResourceCoordinator({ profileId: 'index-recovery-contender' });
+    await expect(contender.withExclusive(resource, 'must-wait-for-owner', signal, async lease => {
+      await lease.recordNotStarted();
+    }, { kind: 'index-only', worktreeId })).rejects.toThrow('R3_PROJECT_BUSY');
+    const exited = once(owner, 'exit');
+    expect(owner.kill()).toBe(true);
+    await exited;
+    await writeFile(f.path, 'stage after killed owner\n');
+    const local = new LocalGitOperations(f.root), view = await local.read(signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    await local.stage(view.snapshotId, 'project/file.ts', 'stage', signal);
+    await expect(readFile(join(gitDir, name))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(f.git('diff', '--cached')).toContain('+stage after killed owner');
+  } finally {
+    if (owner.exitCode === null && owner.signalCode === null) { owner.kill(); await once(owner, 'exit'); }
   }
 }, 150_000);

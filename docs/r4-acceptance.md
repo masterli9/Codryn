@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Nativní pomocník nyní umí připravit pomocný index s fyzickou identitou a odstranit jej jen při její shodě; náhradu a pevný odkaz zachová. Identitu lze trvale uložit do sdílené evidence a před dalším Git zápisem obnovit. Testy adaptéru a koordinátoru prošly společně 15/15; integrační testy obnovy vlastního a nahrazeného souboru prošly 2/2. Skutečné ukončení testovacího hosta s uloženou identitou a následný stage z jiného profilu prošly 1/1; nejde o zabalenou aplikaci ani o pád během běžícího Gitu. Běžné vytváření pracovního indexu zatím tuto evidenci nepoužívá a Git jej může nahradit, takže automatický úklid po běžné operaci ani celá obnova nejsou dokončené. Zdroj se po balíčku `caec53d` změnil, starší výsledky balíčku se na nové změny nevztahují.
+
 Po opravě zastaralých očekávání verze databáze prošel `git-agent-run-coordinator.test.ts` 3/3 s Node 24.19.0; migrační testy nově ověřují také tabulku evidence zámků. Dříve selhaný desktopový test mapy projektu prošel samostatně 1/1 na témže balíčku a verzi Node. Příčina původního selhání tím není prokázána a celá desktopová brána zůstává neúspěšná.
 
 Cílená sada `git-resource-coordinator.test.ts` následně prošla 21/21 s Node 24.19.0. Tento běh neopravuje ani nenahrazuje neúspěšnou desktopovou bránu.
