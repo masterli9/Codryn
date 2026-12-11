@@ -8,6 +8,13 @@ import { protectedGitEnvironment } from './windows-git-mutation-executor.js';
 
 export type GitLockName = 'HEAD.lock' | 'index.lock';
 
+export interface GitIndexEvidence {
+  readonly gitDir: string;
+  readonly name: string;
+  readonly directoryId: string;
+  readonly fileId: string;
+}
+
 export interface GitLockOwnership {
   readonly resource: GitResource;
   readonly lease: GitResourceLease;
@@ -123,6 +130,24 @@ export class WindowsGitLocks {
       || result.some((item, index) => !isEvidence(item) || item.gitDir !== gitDir
         || item.name !== locks[index]?.name || item.token !== locks[index]?.token)) throw unavailable();
     return result as GitLockEvidence[];
+  }
+
+  async prepareIndex(gitDir: string, ownership: GitLockOwnership): Promise<GitIndexEvidence> {
+    assertActiveGitIndexLease(ownership.lease, ownership.resource, gitDir);
+    const name = `codryn-index-${randomUUID()}`;
+    const result = await runWorker(this.workerPath, { action: 'prepare-index', gitDir, name }, ownership.lease);
+    if (!result || typeof result !== 'object' || Reflect.get(result, 'gitDir') !== gitDir
+      || Reflect.get(result, 'name') !== name || !identityPattern.test(String(Reflect.get(result, 'directoryId')))
+      || !identityPattern.test(String(Reflect.get(result, 'fileId')))) throw unavailable();
+    return result as GitIndexEvidence;
+  }
+
+  async cleanupIndex(evidence: GitIndexEvidence, ownership: GitLockOwnership): Promise<'removed' | 'absent' | 'manual'> {
+    if (!directoryPattern.test(evidence.gitDir) || !/^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(evidence.name)
+      || !identityPattern.test(evidence.directoryId) || !identityPattern.test(evidence.fileId)) return 'manual';
+    assertActiveGitIndexLease(ownership.lease, ownership.resource, evidence.gitDir);
+    const result = await runWorker(this.workerPath, { action: 'cleanup-index', evidence }, ownership.lease);
+    return result === 'removed' || result === 'absent' ? result : 'manual';
   }
 
   /** The caller must commit this evidence to the recovery journal before publication. */

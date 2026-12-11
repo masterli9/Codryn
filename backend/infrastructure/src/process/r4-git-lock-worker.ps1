@@ -9,7 +9,7 @@ try {
   $encoded = [Console]::In.ReadLine()
   if (!$encoded -or $encoded.Length -gt 16384) { throw 'request_missing' }
   $request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
-  if (($request.action -in @('publish', 'cleanup')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
+  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
   Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -216,6 +216,46 @@ public static class CodrynGitLocks
         if (status < 0) throw NativeError(status);
     }
 
+    static void CheckIndexName(string name)
+    {
+        if (name == null || !Regex.IsMatch(name, @"\Acodryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z"))
+            throw new IOException("invalid_index");
+    }
+
+    public static object PrepareIndex(string gitDir, string name)
+    {
+        CheckIndexName(name);
+        using (var directory = new DirectoryChain(gitDir, true))
+        using (var file = OpenRelative(directory.Handle, name, GenericWrite | Delete | ReadAttributes, ShareRead, CreateNew, NativeNonDirectory | NativeWriteThrough)) {
+            try {
+                var info = ReadInfo(file);
+                if ((info.Attributes & Directory) != 0 || info.Links != 1 || !FlushFileBuffers(file)) throw new IOException("not_private");
+                return new { gitDir = gitDir, name = name, directoryId = directory.Identity, fileId = ReadIdentity(file, info) };
+            } catch {
+                try { DeleteByHandle(file); } catch { }
+                throw;
+            }
+        }
+    }
+
+    public static string CleanupIndex(string gitDir, string name, string directoryId, string fileId)
+    {
+        CheckIndexName(name);
+        try {
+            using (var directory = new DirectoryChain(gitDir, false)) {
+                if (directory.Identity != directoryId) return "manual";
+                using (var file = OpenRelative(directory.Handle, name, Delete | ReadAttributes, ShareRead, OpenExisting, NativeNonDirectory)) {
+                    if (file == null) return "absent";
+                    var info = ReadInfo(file);
+                    if ((info.Attributes & Directory) != 0 || info.Links != 1 || ReadIdentity(file, info) != fileId) return "manual";
+                    DeleteByHandle(file);
+                }
+                using (var remaining = OpenRelative(directory.Handle, name, ReadAttributes, ShareRead | ShareWrite | ShareDelete, OpenExisting, NativeNonDirectory))
+                    return remaining == null ? "removed" : "manual";
+            }
+        } catch { return "manual"; }
+    }
+
     public static object[] Prepare(string gitDir, string[] names, string[] tokens)
     {
         if (names.Length < 1 || names.Length > 2 || names.Length != tokens.Length) throw new IOException("invalid_count");
@@ -302,7 +342,12 @@ public static class CodrynGitLocks
     }
 }
 '@
-  if ($request.action -eq 'prepare') {
+  if ($request.action -eq 'prepare-index') {
+    $result = [CodrynGitLocks]::PrepareIndex([string]$request.gitDir, [string]$request.name)
+  } elseif ($request.action -eq 'cleanup-index') {
+    $item = $request.evidence
+    $result = [CodrynGitLocks]::CleanupIndex([string]$item.gitDir, [string]$item.name, [string]$item.directoryId, [string]$item.fileId)
+  } elseif ($request.action -eq 'prepare') {
     $result = [CodrynGitLocks]::Prepare([string]$request.gitDir, [string[]]$request.locks.name, [string[]]$request.locks.token)
   } else {
     $item = $request.evidence

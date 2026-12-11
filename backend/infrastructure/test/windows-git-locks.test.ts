@@ -226,3 +226,34 @@ describe.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('Windows
     } finally { await f.cleanup(); }
   }, 60_000);
 });
+
+
+it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('removes a proven temporary index after a new lease but preserves a replacement', async () => {
+  const f = await fixture();
+  try {
+    const locks = new WindowsGitLocks();
+    const evidence = await f.withLease(async owner => {
+      const created = await locks.prepareIndex(f.gitDir, owner);
+      await writeFile(join(f.gitDir, created.name), 'temporary index');
+      return created;
+    });
+    await f.withLease(async owner => {
+      await expect(locks.cleanupIndex(evidence, owner)).resolves.toBe('removed');
+    });
+    const replacementEvidence = await f.withLease(owner => locks.prepareIndex(f.gitDir, owner));
+    const target = join(f.gitDir, replacementEvidence.name);
+    await rename(target, target + '.displaced');
+    await writeFile(target, 'foreign');
+    await f.withLease(async owner => {
+      await expect(locks.cleanupIndex(replacementEvidence, owner)).resolves.toBe('manual');
+    });
+    await expect(readFile(target, 'utf8')).resolves.toBe('foreign');
+    const linkedEvidence = await f.withLease(owner => locks.prepareIndex(f.gitDir, owner));
+    const linkedTarget = join(f.gitDir, linkedEvidence.name);
+    await link(linkedTarget, linkedTarget + '.link');
+    await f.withLease(async owner => {
+      await expect(locks.cleanupIndex(linkedEvidence, owner)).resolves.toBe('manual');
+    });
+    await expect(stat(linkedTarget)).resolves.toMatchObject({ nlink: 2 });
+  } finally { await f.cleanup(); }
+}, 90_000);
