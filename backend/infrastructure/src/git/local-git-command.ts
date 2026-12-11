@@ -28,8 +28,30 @@ export class GitFailure extends Error {
   }
 }
 
+const readCommands = new Set(['rev-parse', 'rev-list', 'for-each-ref', 'status', 'diff', 'log', 'show', 'ls-files', 'ls-tree', 'cat-file']);
+const readOptions = new Set(['-z', '-r', '-s', '--short', '--quiet', '--verify', '--show-toplevel', '--absolute-git-dir',
+  '--git-dir', '--git-common-dir', '--git-path', '--abbrev-ref', '--symbolic-full-name', '--left-right', '--count',
+  '--renames', '--cached', '--name-only', '--full-tree', '--stage', '--unmerged', '--no-ext-diff', '--no-textconv',
+  '--no-color', '--no-renames', '--no-follow', '--no-notes', '--no-patch', '--no-show-signature', '--root', '--show-pulls']);
+const readOptionPattern = /^(?:--path-format=absolute|--(?:count|skip)=\d+|-n\d+|--format=[^\0]*|--encoding=UTF-8|--diff-merges=first-parent|--no-walk=unsorted|--submodule=short|--ignore-submodules=all|--untracked-files=all|--porcelain(?:=v1)?)$/u;
+
+function isReadOnlyCommand(args: readonly string[]): boolean {
+  const [command, ...tail] = args;
+  if (command === 'hash-object') return JSON.stringify(args) === JSON.stringify(['hash-object', '-t', 'tree', '--stdin']);
+  if (command === 'config') return JSON.stringify(args) === JSON.stringify(['config', '--get-regexp', '^filter[.].*[.](clean|smudge|process)$']);
+  if (command === 'symbolic-ref') return JSON.stringify(args) === JSON.stringify(['symbolic-ref', '-q', 'HEAD'])
+    || JSON.stringify(args) === JSON.stringify(['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  if (!command || !readCommands.has(command)) return false;
+  for (const arg of tail) {
+    if (arg === '--') break;
+    if (arg.startsWith('-') && !readOptions.has(arg) && !readOptionPattern.test(arg)) return false;
+  }
+  return true;
+}
+
 export function runLocalGit(executable: string, cwd: string, args: readonly string[], signal: AbortSignal, options: { index?: string; input?: string } = {}): Promise<string> {
   signal.throwIfAborted();
+  if (!isReadOnlyCommand(args)) return Promise.reject(new Error('R4_GIT_READ_ONLY'));
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => allowedEnvironment.has(name.toUpperCase())));
   Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1',
     GIT_LITERAL_PATHSPECS: '1', GIT_NO_REPLACE_OBJECTS: '1', GIT_PAGER: 'cat', LC_ALL: 'C', ...(options.index ? { GIT_INDEX_FILE: options.index } : {}) });
