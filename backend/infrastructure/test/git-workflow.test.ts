@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { r3ModelDescriptor } from '@codryn/core';
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ import * as localGitCommand from '../src/git/local-git-command.js';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
 import { WindowsGitLocks } from '../src/git/windows-git-locks.js';
 import { getCurrentProcessIdentity, WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
-import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
+import { assertActiveGitIndexLease, GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { SqliteGitOperationAudit } from '../src/persistence/sqlite-git-operation-audit.js';
@@ -1034,3 +1034,35 @@ it.skipIf(process.platform !== 'win32')('rechecks the reviewed worktree immediat
     expect(await readFile(join(f.root, '.git', 'index'))).toEqual(originalIndex);
   } finally { concurrentEdit.mockRestore(); }
 }, 55_000);
+
+
+it.skipIf(process.platform !== 'win32').each(['owned', 'replaced'] as const)('handles a %s journaled temporary index before a new stage', async disposition => {
+  const f = await fixture(), signal = AbortSignal.timeout(120_000);
+  const gitDir = await realpath(join(f.root, '.git'));
+  const resource = await resolveGitResource(gitDir);
+  const details = await stat(gitDir, { bigint: true });
+  const worktreeId = { gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+  const coordinator = new GitResourceCoordinator({ profileId: 'old-index-owner' });
+  const previous = await coordinator.withExclusive(resource, randomUUID(), signal, async lease => {
+    const item = await new WindowsGitLocks().prepareIndex(gitDir, { resource, lease });
+    assertActiveGitIndexLease(lease, resource, gitDir);
+    await lease.rememberIndex(item);
+    return item;
+  }, { kind: 'index-only', worktreeId });
+  if (disposition === 'replaced') {
+    await rename(join(gitDir, previous.name), join(gitDir, previous.name + '.old'));
+    await writeFile(join(gitDir, previous.name), 'foreign file');
+  }
+  await writeFile(f.path, 'new stage after recovery\n');
+  const local = new LocalGitOperations(f.root), view = await local.read(signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  if (disposition === 'owned') {
+    await local.stage(view.snapshotId, 'project/file.ts', 'stage', signal);
+    await expect(readFile(join(gitDir, previous.name))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(f.git('diff', '--cached')).toContain('+new stage after recovery');
+  } else {
+    await expect(local.stage(view.snapshotId, 'project/file.ts', 'stage', signal)).rejects.toThrow('R3_RECOVERY_REQUIRED');
+    expect(await readFile(join(gitDir, previous.name), 'utf8')).toBe('foreign file');
+    expect(f.git('diff', '--cached')).toBe('');
+  }
+}, 150_000);

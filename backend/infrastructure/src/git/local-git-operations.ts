@@ -456,6 +456,11 @@ export class LocalGitOperations {
     const state = await this.require(snapshotId, signal);
     assertActiveGitIndexLease(lease, resource, state.gitDir);
     const locks = new WindowsGitLocks(), ownership = { resource, lease };
+    for (const prior of await lease.pendingIndexes()) {
+      const result = await locks.cleanupIndex(prior, ownership);
+      if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
+      await lease.forgetIndex(prior.name);
+    }
     for (const prior of await lease.pendingLocks()) {
       const result = await locks.cleanup(prior, ownership);
       if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
