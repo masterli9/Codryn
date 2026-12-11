@@ -197,7 +197,8 @@ it.skipIf(process.platform !== 'win32')('migrates a coordinator database v1 with
 
     const migrated = new DatabaseSync(databasePath, { readOnly: true });
     try {
-      expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(3);
+      expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(5);
+      expect(migrated.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_lock_evidence'").get()).toEqual({ name: 'git_resource_lock_evidence' });
       expect(migrated.prepare('SELECT owner_token, operation_id, profile_id, phase, process_pid, operation_kind, worktree_id FROM git_resource_owner WHERE singleton=1').get()).toEqual({
         owner_token: 'legacy-token',
         operation_id: 'legacy-operation',
@@ -264,7 +265,8 @@ it.skipIf(process.platform !== 'win32')('migrates a coordinator database v2 whil
       .rejects.toThrow('R3_PROJECT_BUSY');
     const migrated = new DatabaseSync(databasePath, { readOnly: true });
     try {
-      expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(3);
+      expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(5);
+      expect(migrated.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='git_resource_lock_evidence'").get()).toEqual({ name: 'git_resource_lock_evidence' });
       expect(migrated.prepare('SELECT owner_token, operation_kind FROM git_resource_owner').get()).toEqual({ owner_token: 'v2-owner', operation_kind: 'git-mutation' });
       expect(migrated.prepare('SELECT run_token, run_id, worktree_id FROM git_resource_agent_run').get()).toEqual({ run_token: 'v2-run-token', run_id: 'legacy-run', worktree_id: 'abc:123' });
     } finally { migrated.close(); }
