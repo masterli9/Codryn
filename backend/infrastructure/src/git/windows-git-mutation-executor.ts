@@ -226,9 +226,12 @@ export class WindowsGitMutationExecutor {
   }
 }
 
+let currentIdentity: Promise<GitProcessIdentity> | undefined;
 export async function getCurrentProcessIdentity(): Promise<GitProcessIdentity> {
   if (process.platform !== 'win32') throw new Error('process_identity_unsupported');
-  return getProcessIdentity(process.pid);
+  currentIdentity ??= getProcessIdentity(process.pid).then(identity => Object.freeze(identity))
+    .catch(error => { currentIdentity = undefined; throw error; });
+  return currentIdentity;
 }
 export async function getProcessIdentity(pid: number): Promise<GitProcessIdentity> {
   if (process.platform !== 'win32' || !Number.isInteger(pid) || pid <= 0) throw new Error('process_identity_unsupported');
@@ -246,7 +249,11 @@ async function inspectViaWorker(input: Record<string, unknown>): Promise<Record<
   const worker = externalAssetPath(workerDefault); const job = externalAssetPath(jobDefault);
   const child = spawn(shell, ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',worker,'-JobPath',job,'-CommandJson',Buffer.from(JSON.stringify(input)).toString('base64')], { windowsHide: true, shell: false, stdio: ['ignore','pipe','ignore'], env: protectedGitEnvironment() });
   const chunks: Buffer[] = []; child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-  const exit = await new Promise<number | null>((resolveExit, reject) => { child.once('error', reject); child.once('close', resolveExit); });
+  const exit = await new Promise<number | null>((resolveExit, reject) => {
+    const timer = setTimeout(() => { child.kill(); reject(new Error('identity_helper_timeout')); }, 10_000);
+    child.once('error', error => { clearTimeout(timer); reject(error); });
+    child.once('close', code => { clearTimeout(timer); resolveExit(code); });
+  });
   if (exit !== 0) throw new Error('identity_helper_failed');
   const lines = Buffer.concat(chunks).toString('utf8').trim().split(/\r?\n/); const value = JSON.parse(lines.at(-1) ?? 'null') as Record<string, unknown>;
   if (value.type !== 'inspection') throw new Error('identity_helper_protocol'); return value;
