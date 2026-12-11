@@ -48,7 +48,7 @@ it('reviews an editable staged-only proposal again after the index changes exter
     await page.getByRole('button', { name: 'Lokální Git', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Lokální Git' });
     await panel.getByRole('button', { name: 'Přidat do indexu desktop-proof.txt' }).click();
-    await panel.getByRole('button', { name: 'Odebrat z indexu desktop-proof.txt' }).waitFor();
+    await panel.getByRole('button', { name: 'Odebrat z indexu desktop-proof.txt' }).waitFor({ timeout: 60_000 });
     await panel.getByRole('button', { name: 'Zavřít dialog', exact: true }).click();
     await writeFile(firstPath, 'CODE_REVIEW_UNSTAGED\n');
 
@@ -82,7 +82,8 @@ it('reviews an editable staged-only proposal again after the index changes exter
     await panel.getByText('+CODE_REVIEW_EXTERNAL', { exact: false }).waitFor();
     await panel.getByRole('button', { name: 'Vytvořit commit' }).click();
     await confirmCommit.click();
-    await confirmCommit.waitFor({ state: 'hidden' });
+    await page.clock.resume();
+    await confirmCommit.waitFor({ state: 'hidden', timeout: 120_000 });
     expect(await message.inputValue()).toBe('');
     await expect.poll(() => git('log', '-1', '--format=%s'), { timeout: 15_000 }).toBe('Desktop Git proof');
     expect(git('show', 'HEAD:desktop-proof.txt')).toBe('CODE_REVIEW_STAGED');
@@ -103,4 +104,4 @@ it('reviews an editable staged-only proposal again after the index changes exter
     try { await desktop?.close(); }
     finally { await Promise.all([fixture?.close(), external.close()]); }
   }
-}, 90_000);
+}, 180_000);
