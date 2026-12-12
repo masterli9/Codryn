@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Koordinační sada po změnách evidence prošla 21/21. Přímý `update-ref` nad aktuální větví se současně drženým `HEAD.lock` byl samostatně odmítnut Gitem a zámek i původní HEAD zůstaly zachované (1/1); pomocná metadata nelze odstranit pouhým přepnutím na přímou referenci.
+
 Pokus zapojit stejnou evidenci do commitu odhalil, že Git při `write-tree` pomocný index nahradí: po úspěšném commitu následně úklid správně odmítl neprokázanou identitu, ale operace tím skončila chybou obnovy. Zapojení bylo vráceno, aby se tato regrese nedostala do větve. Samostatný test 1/1 ukázal, že podržení zámku pomocného indexu nestačí: Git pak `write-tree` odmítne spustit. Bezpečné vlastnictví náhradního indexu i úklid metadat commitu zůstávají otevřené.
 
 Stage v novém repozitáři nyní také vytváří a eviduje pomocný index před spuštěním Gitu. Simulované přerušení zachovalo tři záznamy (1/1) a první stage se skutečným Gitem prošel pro formáty SHA-1 i SHA-256 (2/2). Nejde o důkaz tvrdého pádu během těchto operací.

@@ -1179,3 +1179,16 @@ it.skipIf(process.platform !== 'win32')('write-tree refuses to run while the tem
   expect(after.ino).toBe(before.ino);
   expect(await readFile(index + '.lock', 'utf8')).toBe('owned lock');
 }, 40_000);
+
+
+it.skipIf(process.platform !== 'win32')('refuses to update the current branch while HEAD lock is held', async () => {
+  const f = await fixture(), lock = join(f.root, '.git', 'HEAD.lock');
+  const before = f.git('rev-parse', 'HEAD').trim();
+  const tree = f.git('rev-parse', 'HEAD^{tree}').trim();
+  const commit = f.git('commit-tree', tree, '-p', before, '-m', 'update fixture').trim();
+  await writeFile(lock, 'existing lock', { flag: 'wx' });
+  expect(() => execFileSync('git', ['update-ref', '--no-deref', '-m', 'commit: Codryn', 'refs/heads/main', commit, before],
+    { cwd: f.root, windowsHide: true, timeout: 5000, stdio: ['ignore', 'pipe', 'pipe'], env: gitFixtureEnvironment() })).toThrow();
+  expect(f.git('rev-parse', 'HEAD').trim()).toBe(before);
+  expect(await readFile(lock, 'utf8')).toBe('existing lock');
+}, 40_000);
