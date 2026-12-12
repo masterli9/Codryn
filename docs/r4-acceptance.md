@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Identitu pomocných metadat lze nově zapsat do sdílené evidence a obnovit pod další rezervací; cílený test ověřil i souběh s indexem a Git zámkem a odmítnutí záměny záznamů (1/1). Skutečný commit ji zatím nepoužívá.
+
 Nativní základ úklidu metadat commitu nyní ověřuje fyzickou identitu nadřazeného adresáře, samotného adresáře a obou jeho souborů; test zachoval podvržený adresář i podvržený HEAD (1/1). Tento pomocník zatím není napojen na skutečný commit ani na trvalou evidenci, takže automatická obnova metadat zůstává otevřená.
 
 Koordinační sada po změnách evidence prošla 21/21. Přímý `update-ref` nad aktuální větví se současně drženým `HEAD.lock` byl samostatně odmítnut Gitem a zámek i původní HEAD zůstaly zachované (1/1); pomocná metadata nelze odstranit pouhým přepnutím na přímou referenci.

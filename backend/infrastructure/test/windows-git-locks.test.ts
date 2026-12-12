@@ -5,7 +5,7 @@ import { link, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { assertActiveGitIndexLease, GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
+import { assertActiveGitCommitLease, assertActiveGitIndexLease, GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 import { WindowsGitLocks, type GitLockEvidence, type GitLockOwnership } from '../src/git/windows-git-locks.js';
 
 const lockMarker = (evidence: GitLockEvidence) => evidence.name + '\n' + evidence.token;
@@ -360,3 +360,37 @@ it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('cleans only p
     expect(await readFile(child, 'utf8')).toBe('foreign HEAD');
   } finally { await f.cleanup(); }
 }, 120_000);
+
+
+it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('retains commit metadata evidence across leases until verified cleanup', async () => {
+  const f = await fixture(), locks = new WindowsGitLocks();
+  try {
+    const [lock] = await locks.prepare(f.gitDir, ['HEAD.lock']);
+    if (!lock) throw new Error('expected lock evidence');
+    const saved = await f.withCommitLease(async owner => {
+      const index = await locks.prepareIndex(f.gitDir, owner);
+      const item = await locks.prepareRef(f.gitDir, 'a'.repeat(40), owner);
+      assertActiveGitCommitLease(owner.lease, owner.resource, f.gitDir);
+      await owner.lease.rememberIndex(index);
+      await owner.lease.rememberLock(lock);
+      await owner.lease.rememberRef(item);
+      return { item, index };
+    });
+    await f.withCommitLease(async owner => {
+      assertActiveGitCommitLease(owner.lease, owner.resource, f.gitDir);
+      expect(await owner.lease.pendingRefs()).toEqual([saved.item]);
+      expect(await owner.lease.pendingIndexes()).toEqual([saved.index]);
+      expect(await owner.lease.pendingLocks()).toEqual([lock]);
+      await owner.lease.recordNotStarted();
+      await expect(owner.lease.forgetRef(`codryn-ref-${lock.token}`)).rejects.toThrow('R4_GIT_COORDINATION_UNAVAILABLE');
+      await expect(owner.lease.forgetIndex(`codryn-index-${saved.item.name.slice('codryn-ref-'.length)}`)).rejects.toThrow('R4_GIT_COORDINATION_UNAVAILABLE');
+      expect(await locks.cleanupRef(saved.item, owner)).toBe('removed');
+      await owner.lease.forgetRef(saved.item.name);
+      expect(await locks.cleanupIndex(saved.index, owner)).toBe('removed');
+      await owner.lease.forgetIndex(saved.index.name);
+      expect(await locks.cleanup(lock, owner)).toBe('removed');
+      await owner.lease.forgetLock(lock.token);
+      expect(await owner.lease.pendingRefs()).toEqual([]);
+    });
+  } finally { await f.cleanup(); }
+}, 90_000);
