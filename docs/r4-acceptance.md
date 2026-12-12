@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Úplná zdrojová regrese na `ba26050` skončila neúspěchem: 136 souborů prošlo, 7 selhalo, 3 byly přeskočeny; 879 testů prošlo, 25 selhalo, 4 byly přeskočeny a dva pracovní procesy Vitestu se nespustily. Běh trval 7 284 s. Git integrační soubor měl deset selhání, většinou časové limity a následné chyby úklidu; jedno selhání ignorovaného přejmenování následně izolovaně prošlo 1/1 a příčina původního výsledku není potvrzena. Současný souběžný Git zápis neměl očekávaný úspěšný výsledek. TypeScriptový průchod selhal pro Git na časovém limitu a pro non-Git skončil neověřený. Další selhání zahrnují devět `R3_SECRET_UNAVAILABLE:ACL_VERIFY`, limity vyhledávání a TypeScript dotazu a timeout persistované permission; poslední test trval 4 735 s navzdory deklarovanému limitu 15 s. Příčiny zatím nebyly plošně určeny; toto není úspěšná regrese.
+
 Rozšířené opakování téhož scénáře se skutečnou databází původního profilu prošlo 1/1: po zveřejnění commitu a ukončení hosta druhá propojená kopie uklidila metadata, po restartu původního profilu měl audit přesně `queued`, `started`, `indeterminate` a vznikla jediná změna revize. Původní commit se neopakoval. Nadále nejde o zabalený Electron ani pád během běžícího Git procesu.
 
 Skutečný zdrojový Git commit byl zveřejněn, poté byl jeho testovací host tvrdě ukončen před úklidem a druhý profil v propojené pracovní kopii bezpečně uklidil evidovaná metadata (1/1). Původní HEAD zůstal na zveřejněném commitu, HEAD druhé větve se nezměnil a její další zápis byl testem záměrně zastaven. Test nepoužívá zabalený Electron ani trvalý audit původního profilu a nezahrnuje pád během běžícího Git procesu.
