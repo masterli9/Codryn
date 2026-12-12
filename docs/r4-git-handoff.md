@@ -18,4 +18,3 @@ Stav k 12. prosinci 2026. Práce je na větvi `codex/r4-git-crash-recovery`. Nej
 5. Poslední změny nebyly znovu sestaveny a ověřeny v zabalené aplikaci. Starší packaged důkazy patří staršímu zdrojovému stavu; neúspěšná desktopová brána nebyla nahrazena úspěšným během.
 
 Při dalším pokračování nejprve ověř aktuální změny na obou větvích a rozhodni, zda tyto dílčí změny začlenit společně nebo po samostatně ověřených commitech. Nepředpokládej, že přenos celé větve do hlavní větve je bezpečný jen proto, že cílené testy prošly.
-
