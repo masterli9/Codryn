@@ -1,5 +1,7 @@
 # Codryn
 
+Aktuálně se integruje **rozpracovaný vývojový základ R4**: návaznost chatu, TypeScript nástroje, kontext, otázky a lokální Git. R4 není dokončené ani přijaté. Úplná zdrojová regrese má nevyřešená selhání a aktuální zdroje nemají nový úspěšný úplný desktopový průchod. Před používáním Git obnovy čtěte [známá omezení](docs/r4-git-handoff.md); při nejistotě zůstávají operace blokované, zámky nemažte bez prokázaného vlastnictví a konce procesů. [Povinná navazující práce](docs/product/ROADMAP.md#r4-integration-followup) musí být dokončena před přijetím R4.
+
 Codryn je školní desktopový programovací nástroj pro Windows 11. R3 přidává pracovní plochu nad backendem R2: projekty a chaty, průběžný výstup, schvalování, diff (přehled změn), ověření a bezpečný návrat. Stav k 1. listopadu 2026: implementace má automatické a packaged důkazy, [čerstvý živý GUI protokol](docs/evals/r3-desktop-2026-11-01.md) dosáhl v poslední sérii 4/5; dvě předchozí série 0/5 s chybami testovacího ovladače zůstávají zachované. Osobní přijetí autora a vypsané mezery vizuálního/streamového ověření zůstávají otevřené. Celé O1 ani školní verze tím nejsou dokončené.
 
 Autorita: [PROJECT_CONTEXT](PROJECT_CONTEXT.md), [PRD v1.1](PRD_v1.1.md). Podrobné výsledky a omezení: [R3 akceptace](docs/r3-acceptance.md), [architektura](docs/architecture/r3-desktop.md), [autorský průchod](docs/r3-author-checklist.md).
@@ -43,6 +45,23 @@ Pro první live zkoušku použijte výhradně nový syntetický projekt. Nastavt
 Chyba připojení se zobrazí bezpečným důvodem; neodesílejte klíč, HTTP hlavičky ani raw odpovědi do reportu. Při chybě zachovejte zadání a nejdříve zkontrolujte stav běhu. Opakování je nový záměr s vazbou na původní požadavek; stejné doručené odeslání nevytvoří druhou akci. Pokud je projekt vytížený, přejděte z nastavení k aktivnímu běhu. **Zastavit** nejdříve požádá o ukončení; konečný stav závisí na potvrzení backendu.
 
 Obnovení okna načte uloženou historii a čekající schválení. Po pádu celé aplikace se nástroje ani model automaticky znovu nespouštějí; neukončené běhy zůstanou přerušené a stará schválení nelze znovu použít. Pokud návrat hlásí novější ruční změnu, zastaralý podklad nebo nutnou obnovu, zachovejte soubory a přečtěte diff; nepřepisujte je ručně kvůli zelenému výsledku. Nedostupná složka nemá zničit historii. Neúspěšné potvrzení zastavení při zavření ponechá aplikaci otevřenou.
+
+## Projektový `.codrynignore`
+
+Kořenový soubor `.codrynignore` umožňuje vynechat části projektu z procházení, hledání a načítání kontextu. Použijte UTF-8 a jedno pravidlo na řádek.
+
+```gitignore
+# Výstupy generátoru
+generated/
+**/*.map
+src/generated/**
+!src/generated/example.ts
+```
+
+- Prázdné řádky, mezery na okrajích a řádky začínající `#` se přeskočí. `*` a `?` odpovídají znakům uvnitř jedné části cesty, `**` může odpovídat i více částem.
+- Vzor s lomítkem uvnitř se vyhodnocuje od kořene projektu. Vzor bez lomítka uvnitř platí v libovolné úrovni. Koncové `/` označuje složku a její potomky. `./` na začátku je volitelné. Zpětné lomítko se čte jako oddělovač cesty. Na Windows se nerozlišuje velikost písmen.
+- Poslední odpovídající pravidlo rozhoduje. `!` zruší předchozí pravidlo pro odpovídající cestu. Pokud procházení vynechává celou nadřazenou složku, musí pravidla znovu povolit i její procházení. Pevná ochrana `.git`, `node_modules`, běžných výstupů, `.env*` a známých klíčů platí i po negaci.
+- Absolutní cesty, `..`, prázdné části cesty, znak NUL a znakové třídy typu `[a-z]` jsou neplatné. Chyba syntaxe uvádí řádek a důvod. Po opravě souboru se pravidla znovu načtou při dalším čtení. Pro čtení projektových souborů platí limit 1 MiB a formát UTF-8 bez NUL.
 
 ## Ověření
 

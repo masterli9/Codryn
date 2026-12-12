@@ -1,12 +1,81 @@
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile,writeFile,readdir } from 'node:fs/promises';
+import { appendFile,readFile,writeFile,readdir } from 'node:fs/promises';
 import { backup } from 'node:sqlite';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { expect,it } from 'vitest';
-import { createR2Project } from '@codryn/test-support';
+import { createR2Project, gitFixtureEnvironment } from '@codryn/test-support';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { createDesktopRuntimeFactory } from '../src/model/r3-runtime-factory.js';
 import { r3ModelDescriptor,type ModelAdapter,type SecretProtector } from '@codryn/core';
+import type { ModelRequest, R3ChangeView } from '@codryn/shared';
+
+const execFileAsync = promisify(execFile);
+
+for (const mode of ['git', 'non-git'] as const) it(`continues a completed same-chat exchange in ${mode} without replaying its tools`, async () => {
+  const fixture = await createR2Project(mode);
+  const requests: ModelRequest[] = [], callId = randomUUID(), nextCallId = randomUUID();
+  const secret = 'synthetic-chat-history-marker-6197';
+  const firstTask = 'Zjisti starou hodnotu.', nextTask = 'A teď zkontroluj novou.';
+  const model: ModelAdapter = { descriptor: r3ModelDescriptor('demo'), async *stream(request) {
+    requests.push(request);
+    if (!request.history?.length) {
+      yield { type: 'text_delta', text: request.task === firstTask ? 'Průběžný komentář z prvního běhu' : 'Komentář k novému čtení' };
+      yield { type: 'tool_call', call: { callId: request.task === firstTask ? callId : nextCallId, toolId: 'file.read', toolVersion: 1, arguments: { path: 'note.txt' } } };
+    } else {
+      yield { type: 'text_delta', text: request.task === firstTask ? `Původní soubor měl starou hodnotu. ${secret}` : 'Současný soubor se změnil.' };
+    }
+    yield { type: 'completed' };
+  } };
+  const host = await createR3Infrastructure({
+    userDataPath: fixture.userData, secretProtector: storageProtector,
+    runtimeFactory: resources => createDesktopRuntimeFactory({ ...resources, userDataPath: fixture.userData, nodeExecutable: process.execPath, providerFactory: async () => ({ model, dispose() {} }) })
+  });
+  try {
+    await host.settings.saveKey(secret);
+    const settings = await host.settings.get();
+    expect(settings.dataPolicy.notice).toContain('historii');
+    await expect(host.settings.confirmDataPolicy('openai-api-2026-10-11')).rejects.toThrow('R3_CONSENT_REQUIRED');
+    await host.settings.confirmDataPolicy(settings.dataPolicy.version);
+    await expect(host.settings.ensureProjectTransmissionAllowed()).resolves.toBeUndefined();
+    await writeFile(join(fixture.root, 'note.txt'), 'FIRST_TOOL_OUTPUT_ONLY');
+    const signal = AbortSignal.timeout(45_000);
+    const project = await host.projects.open(fixture.root, signal), chat = await host.chats.create(project.id, 'Navázání');
+    const run = async (task: string) => {
+      const accepted = await host.manager.submit({ chatId: chat.id, requestId: randomUUID(), mode: 'demo', maxSteps: 4, task });
+      expect((await host.manager.wait(accepted.jobId)).result?.status).toBe('completed');
+      return accepted;
+    };
+    const first = await run(firstTask);
+    await writeFile(join(fixture.root, 'note.txt'), 'CURRENT_TOOL_OUTPUT');
+    const next = await run(nextTask);
+    const priorConversation = [
+      { role: 'user', text: firstTask },
+      { role: 'assistant', text: 'Původní soubor měl starou hodnotu. [redacted]' }
+    ];
+    expect(next.requestId).not.toBe(first.requestId);
+    expect(requests[2]).toMatchObject({ priorConversation, history: [], previousToolResults: [] });
+    expect(requests[3]).toMatchObject({ priorConversation, previousToolResults: [{ callId: nextCallId }] });
+    expect(JSON.stringify(requests.slice(2))).not.toMatch(/FIRST_TOOL_OUTPUT_ONLY|Průběžný komentář/);
+    expect(JSON.stringify(requests[3]?.previousToolResults)).toContain('CURRENT_TOOL_OUTPUT');
+    const messages = await host.history(chat.id, null);
+    const firstMessages = messages.messages.filter(message => message.requestId === first.requestId);
+    const events = host.resources.database.prepare('SELECT event_type, payload_json FROM events WHERE correlation_id=? ORDER BY rowid').all(next.requestId);
+    const selected = events.filter(event => event.event_type === 'conversation.context_selected');
+    expect(selected).toHaveLength(1);
+    expect(JSON.parse(String(selected[0]?.payload_json))).toEqual({
+      messageIds: [firstMessages[0]?.id, firstMessages.at(-1)?.id],
+      messageCount: 2, byteLength: priorConversation.reduce((sum, item) => sum + Buffer.byteLength(item.text), 0), truncated: false, reason: 'none'
+    });
+    expect(events.findIndex(event => event.event_type === 'conversation.context_selected')).toBeLessThan(events.findIndex(event => event.event_type === 'model.requested'));
+    const detail = await host.inspectRun(chat.id, next.requestId);
+    expect(detail.activity.some(item => item.summary === 'Navázáno na 2 předchozí zprávy')).toBe(true);
+    expect(detail.contextAudit?.sources.find(item => item.source === 'chat_history')).toMatchObject({ used: 2, omitted: 0 });
+  } finally {
+    await host.shutdown(AbortSignal.timeout(10000)); host.close(); await fixture.close();
+  }
+}, 60000);
 
 // This protector proves backend persistence boundaries, not Windows DPAPI.
 const storageProtector:SecretProtector={available:async()=>true,encrypt:async value=>Uint8Array.from(Buffer.from(value),byte=>byte^129),decrypt:async bytes=>({value:Buffer.from(bytes.map(byte=>byte^129)).toString(),shouldReEncrypt:false})};
@@ -69,6 +138,26 @@ for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} ap
   const fixture=await createR2Project(mode),signal=AbortSignal.timeout(50000);
   const host=await createR3Infrastructure({userDataPath:fixture.userData,runtimeFactory:resources=>createDesktopRuntimeFactory({...resources,userDataPath:fixture.userData,nodeExecutable:process.execPath})});
   try {
+    let expectedBaseline: R3ChangeView['baseline'] | undefined;
+    let expectedRefs: string | undefined;
+    const readGit = async (args: string[]) => (await execFileAsync('git', args, {
+      cwd: fixture.root, env: gitFixtureEnvironment(), shell: false, timeout: 10_000, maxBuffer: 64 * 1024
+    })).stdout.trim();
+    const localRefs = ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads'];
+    if (mode === 'git') {
+      await appendFile(join(fixture.root, '.git', 'info', 'exclude'), '\n/user-data/\n');
+      const path = 'before-run.txt';
+      await writeFile(join(fixture.root, path), 'Existing untracked work.\n');
+      const [head, branch, status, refs] = await Promise.all([
+        readGit(['rev-parse', '--verify', 'HEAD']),
+        readGit(['symbolic-ref', '--short', 'HEAD']),
+        readGit(['status', '--porcelain=v1', '--untracked-files=all']),
+        readGit(localRefs)
+      ]);
+      expect(status).toBe(`?? ${path}`);
+      expectedBaseline = { mode: 'git', head, branch, status: [{ path, xy: '??' }], conflicts: [] };
+      expectedRefs = refs;
+    }
     const project=await host.projects.open(fixture.root,signal),chat=await host.chats.create(project.id,'Reference');
     const accepted=await host.manager.submit({requestId:randomUUID(),chatId:chat.id,mode:'demo',maxSteps:16,task:'Oprav součet a ověř jej.'});
     let snapshot=await host.snapshot(chat.id,signal);for(let count=0;count<100&&!snapshot.permissions.length&&!['finished','interrupted'].includes(snapshot.run?.state??'');count++){await new Promise(resolve=>setTimeout(resolve,25));snapshot=await host.snapshot(chat.id,signal);}
@@ -77,6 +166,14 @@ for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} ap
     const finished=await host.manager.wait(accepted.jobId);expect(finished.result).toMatchObject({status:'completed',verification:{status:'verified'}});
     snapshot=await host.snapshot(chat.id,signal);expect(snapshot.verification?.status).toBe('verified');expect(snapshot.messages.at(-1)).toMatchObject({state:'complete'});expect(snapshot.commands[0]?.treeStopped).toBe(true);
     const setId=snapshot.changes?.setId;if(!setId)throw new Error('missing set');const diff=await host.diff(chat.id,setId,signal);expect(diff.diffs[0]?.lines.some(line=>line.kind==='added'&&line.text.includes('a + b'))).toBe(true);
+    if (expectedBaseline?.mode === 'git') {
+      expect(diff.baseline).toEqual(expectedBaseline);
+      expect(await Promise.all([
+        readGit(['rev-parse', '--verify', 'HEAD']),
+        readGit(['symbolic-ref', '--short', 'HEAD']),
+        readGit(localRefs)
+      ])).toEqual([expectedBaseline.head, expectedBaseline.branch, expectedRefs]);
+    }
     const input={requestId:randomUUID(),chatId:chat.id,setId,expectedSetSequence:diff.observedSetSequence,expectedWorkspaceRevision:diff.workspaceRevision};
     const [first,duplicate]=await Promise.all([host.revert(input,signal),host.revert(input,signal)]);expect(first).toMatchObject({status:'reverted'});expect(duplicate).toEqual(first);expect(await host.revert(input,signal)).toMatchObject({status:'reverted'});expect(await readFile(join(fixture.root,'sum.mjs'),'utf8')).toContain('a - b');
     expect(host.resources.database.prepare("SELECT state FROM tool_calls WHERE tool_id='change.revert'").all()).toEqual([{state:'succeeded'}]);

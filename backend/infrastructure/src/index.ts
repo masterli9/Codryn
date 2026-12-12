@@ -59,7 +59,8 @@ export { ProviderAdapterError, normalizeProviderError, providerStatus } from './
 export type { ProviderErrorCode } from './model/provider-errors.js';
 export { SessionSecret } from './model/session-secret.js';
 export { ContextPathPolicy, ContextPathPolicyError } from './filesystem/context-path-policy.js';
-export type { ContextPathDecision, ContextPathDecisionCode, ContextPathPolicyInvalidReason } from './filesystem/context-path-policy.js';
+export type { ContextPathAction, ContextPathDecision, ContextPathDecisionCode, ContextPathMetadata, ContextPathPolicyInvalidReason } from './filesystem/context-path-policy.js';
+export { MAX_CONTEXT_FILE_BYTES, readBoundedContextFile } from './filesystem/read-bounded-context-file.js';
 export { SqliteChatStore } from './persistence/sqlite-chat-store.js';
 export { SqliteDesktopActionStore } from './persistence/sqlite-desktop-action-store.js';
 export { SqliteDesktopProjectionStore } from './persistence/sqlite-desktop-projection-store.js';
@@ -76,3 +77,6 @@ export { testProviderConnection } from './model/provider-connection-test.js';
 export type { R3Infrastructure,R3InfrastructureResources } from './create-r3-infrastructure.js';
 export { SqliteOwnedCommandStore } from './persistence/sqlite-owned-command-store.js';
 export { assertR3ProfileRoot } from './filesystem/r3-profile-boundary.js';
+export { runRepoMapWorker } from './context/repo-map-builder.js';
+export { TypeScriptQueryClient } from './typescript/typescript-query-client.js';
+export type { TypeScriptQueryRunner } from './typescript/typescript-query-client.js';

@@ -1,4 +1,4 @@
-import { runAgentRequestSchema, r2RunResultSchema, uuidSchema, type AgentRunFailureCode, type EventEnvelope, type ModelRequest, type ModelStreamEvent, type ModelTurn, type R2RunResult, type RunAgentRequest, type RunAgentResult, type ToolResult, type Uuid } from '@codryn/shared';
+import { conversationContextEventSchema, priorConversationSchema, runAgentRequestSchema, r2RunResultSchema, uuidSchema, type AgentRunFailureCode, type EventEnvelope, type ModelRequest, type ModelStreamEvent, type ModelTurn, type R2RunResult, type RunAgentRequest, type RunAgentResult, type ToolResult, type Uuid } from '@codryn/shared';
 import type { Clock, DiagnosticLogger, EventStore, IdGenerator } from '../diagnostics/ports.js';
 import { collectModelResponse, ModelResponseFailure } from './model-response-collector.js';
 import type { ContextAssembler } from './context-assembler.js';
@@ -9,9 +9,20 @@ import type { ToolExecutionHarness } from '../tools/tool-execution-harness.js';
 import type { AgentRunState } from '../state/agent-run.js';
 import { appendAssistantTurn, appendToolTurn, toolResultsFromHistory } from './model-history.js';
 import { canComplete } from './r2-completion.js';
+import type { ConversationSelection } from '../desktop/conversation-context.js';
+import { projectChecksDiscoveredSchema } from '@codryn/shared';
+import type { ProjectCheckCatalog } from '@codryn/shared';
+import { questionTool, QuestionSuspended, validateQuestion } from '../desktop/question-service.js';
+import type { QuestionBoundary } from '../desktop/question-service.js';
 
 export interface R2ExecutionOptions {
+  readonly workflow?: { selection: string; instructions: string; toolIds: readonly string[] };
+  readonly questions?: QuestionBoundary;
   readonly onRunCreated?: (runId: Uuid) => Promise<void>;
+  readonly prepareContext?: (runId: Uuid, signal: AbortSignal, step?: number) => Promise<readonly ModelRequest['context'][number][]>;
+  readonly prepareModelTurn?: (request: ModelRequest, signal: AbortSignal) => Promise<ModelRequest>;
+  readonly priorConversation?: ConversationSelection;
+  readonly projectChecks?: ProjectCheckCatalog;
   readonly allowReadOnlyCompletion?: boolean;
   readonly onModelEvent?: (input:{runId:Uuid;step:number;event:ModelStreamEvent})=>Promise<void>;
   readonly onModelTurnCompleted?: (input:{runId:Uuid;step:number})=>Promise<void>;
@@ -42,6 +53,8 @@ export interface RunAgentLoopDependencies {
 }
 
 const messages: Readonly<Record<AgentRunFailureCode, string>> = Object.freeze({
+  R2_CONTEXT_POLICY_INVALID: 'The .codrynignore rules are invalid or unreadable.',
+  R4_CONTEXT_POLICY_CHANGED: 'Project context rules changed during the operation.',
   R1_INPUT_INVALID: 'Agent run input is invalid.', R1_CONTEXT_REFERENCE_INVALID: 'Context reference is invalid.', R1_CONTEXT_LIMIT_EXCEEDED: 'Context limit exceeded.', R1_MODEL_CAPABILITY_MISSING: 'Model tool calling capability is missing.', R1_MODEL_ADAPTER_FAILED: 'Model adapter failed.', R1_MODEL_RESPONSE_UNSUPPORTED: 'Model response is unsupported.', R1_FAKE_SCENARIO_MISMATCH: 'Scripted model scenario mismatch.', R1_TOOL_UNKNOWN: 'Tool is not registered.', R1_TOOL_INPUT_INVALID: 'Tool input is invalid.', R1_TOOL_PERMISSION_DENIED: 'Tool permission was denied.', R1_TOOL_OUTPUT_INVALID: 'Tool output is invalid.', R1_TOOL_EXECUTION_FAILED: 'Tool execution failed.', R1_STEP_LIMIT_EXCEEDED: 'Agent run step limit exceeded.', R1_CANCELLED: 'Agent run cancelled.', R1_PERSISTENCE_FAILED: 'Agent run persistence failed.', R1_INTERNAL_ERROR: 'Agent run failed unexpectedly.'
 });
 
@@ -49,6 +62,14 @@ function code(error: unknown): AgentRunFailureCode {
   if (error instanceof ModelResponseFailure || error instanceof R1PersistenceFailure) return error.code;
   if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' && error.code in messages) return error.code as AgentRunFailureCode;
   return 'R1_INTERNAL_ERROR';
+}
+
+function policyFailureMessage(error: unknown, failure: AgentRunFailureCode): string | undefined {
+  if (error instanceof Error && error.name === 'ReferencePreparationFailure') return error.message;
+  if (failure === 'R4_CONTEXT_POLICY_CHANGED') return messages[failure];
+  if (failure !== 'R2_CONTEXT_POLICY_INVALID') return undefined;
+  if (!(error instanceof Error) || !/^Invalid \.codrynignore rule at line \d+: [a-z_]+\.$/.test(error.message)) return messages[failure];
+  return error.message;
 }
 
 export class RunAgentLoop {
@@ -76,7 +97,7 @@ export class RunAgentLoop {
         this.abort(signal);
         if (steps >= request.maxSteps) throw { code: 'R1_STEP_LIMIT_EXCEEDED' };
         state = await this.transition(runId, request.requestId, state, 'waiting_for_model', steps);
-        const modelRequest: ModelRequest = { runId, task: request.task, project: { id: 'project' }, context: [...context.modelContent], tools: [...this.dependencies.registry.descriptors], previousToolResults: [...results] };
+        const modelRequest: ModelRequest = { runId, task: request.task, project: { id: 'project' }, context: [...context.modelContent], tools: [...this.dependencies.registry.descriptors], previousToolResults: [...results], stepProgress: { currentStep: steps + 1, maxSteps: request.maxSteps } };
         await this.append(runId, request.requestId, 'model.requested', { step: steps + 1, toolCount: modelRequest.tools.length, contextSourceCount: modelRequest.context.length, previousToolResultCount: modelRequest.previousToolResults.length });
         let response;
         try { response = await collectModelResponse(this.dependencies.model.stream(modelRequest, signal), signal); }
@@ -112,42 +133,81 @@ export class RunAgentLoop {
       } catch { return this.unpersisted(request.requestId, 'R1_PERSISTENCE_FAILED', runId, steps); }
       return failure === 'R1_CANCELLED'
         ? { schemaVersion: 1, status: 'cancelled', runId, stepCount: steps, failure: { code: failure, message: messages[failure] }, verification: { status: 'not_applicable', reason: 'R1_READ_ONLY_RUN' } }
-        : { schemaVersion: 1, status: 'failed', runId, stepCount: steps, failure: { code: failure, message: messages[failure] }, verification: { status: 'not_applicable', reason: 'R1_READ_ONLY_RUN' } };
+        : { schemaVersion: 1, status: 'failed', runId, stepCount: steps, failure: { code: failure, message: policyFailureMessage(error, failure) ?? messages[failure] }, verification: { status: 'not_applicable', reason: 'R1_READ_ONLY_RUN' } };
     }
   }
 
   async executeR2(input: RunAgentRequest, signal: AbortSignal, options: R2ExecutionOptions): Promise<R2RunResult> {
     const parsed = runAgentRequestSchema.safeParse(input);
     const projectId = (() => { try { return uuidSchema.parse(options.projectId); } catch { return null; } })();
-    const runId = this.dependencies.ids.next();
+    const resumed = options.questions?.resume;
+    const runId = resumed?.runId ?? this.dependencies.ids.next();
     if (!parsed.success || projectId === null) return this.r2Failure(runId, 0, 'unverified', null, 'R2 input or project identity is invalid.', false);
     const request = parsed.data;
-    let state: AgentRunState = 'idle';
-    let steps = 0;
-    let activeChangeSetId = options.changeSetId;
-    let history: ModelTurn[] = [];
+    let state: AgentRunState = resumed ? 'waiting_for_user_input' : 'idle';
+    let steps = resumed?.stepCount ?? 0;
+    let activeChangeSetId = resumed?.changeSetId ?? options.changeSetId;
+    let history: ModelTurn[] = resumed?.history.map(turn => turn.kind === 'tool' && turn.result.ok && typeof turn.result.output === 'object'
+      ? { ...turn, result: { ...turn.result, output: { status: 'stale', reason: 'Prior tool output requires a fresh read after a user decision.' } } } : turn) ?? [];
+    // Preserve the accepted question result while marking earlier file/tool data stale.
+    const acceptedAnswer = resumed?.history.at(-1);
+    if (acceptedAnswer) history[history.length - 1] = acceptedAnswer;
     const observedCallIds = new Set<Uuid>();
-    let failedTool = false;
+    let failedTool = resumed?.failedTool ?? false;
+    for (const turn of history) if (turn.kind === 'assistant') for (const call of turn.calls) observedCallIds.add(call.callId);
     try {
       const timestamp = this.timestamp();
-      await this.dependencies.agentRunStore.createWithInitialEvent({ runId, requestId: request.requestId, state, task: request.task, maxSteps: request.maxSteps, stepCount: 0, adapterId: this.dependencies.model.descriptor.adapterId, modelId: this.dependencies.model.descriptor.modelId, createdAt: timestamp, updatedAt: timestamp }, this.event(runId, request.requestId, 'agent_run.created', { runId, maxSteps: request.maxSteps, profile: 'change' }));
+      if (!resumed) await this.dependencies.agentRunStore.createWithInitialEvent({ runId, requestId: request.requestId, state, task: request.task, maxSteps: request.maxSteps, stepCount: 0, adapterId: this.dependencies.model.descriptor.adapterId, modelId: this.dependencies.model.descriptor.modelId, createdAt: timestamp, updatedAt: timestamp }, this.event(runId, request.requestId, 'agent_run.created', { runId, maxSteps: request.maxSteps, profile: 'change' }));
       await options.onRunCreated?.(runId);
       if (activeChangeSetId === null && options.openChangeSet !== undefined) activeChangeSetId = await options.openChangeSet(runId);
       state = await this.transition(runId, request.requestId, state, 'preparing_context', steps);
       this.abort(signal);
-      const context = await this.dependencies.contextAssembler.assemble({ task: request.task, project: { id: projectId }, contextReferences: request.contextReferences }, signal);
+      let context = options.prepareContext
+        ? { modelContent: await options.prepareContext(runId, signal, steps + 1) }
+        : await this.dependencies.contextAssembler.assemble({ task: request.task, project: { id: projectId }, contextReferences: request.contextReferences }, signal);
       this.abort(signal);
-      await this.append(runId, request.requestId, 'context.assembled', { sources: context.sources.map((source) => ({ path: source.path, contentHash: source.contentHash, byteLength: source.byteLength, reason: source.reason })), totalBytes: context.totalBytes });
+      if ('sources' in context) await this.append(runId, request.requestId, 'context.assembled', { sources: context.sources.map((source) => ({ path: source.path, contentHash: source.contentHash, byteLength: source.byteLength, reason: source.reason })), totalBytes: context.totalBytes });
+      const projectChecks = options.projectChecks;
+      if(options.workflow)await this.append(runId,request.requestId,'workflow.selected',{selection:options.workflow.selection});
+      if (projectChecks && projectChecks.level !== 'unsupported') {
+        const { level, framework, typescriptVersion, reasons, checks } = projectChecks;
+        await this.append(runId, request.requestId, 'project.checks_discovered', projectChecksDiscoveredSchema.parse({
+          level, framework, typescriptVersion, reasons, checks: checks.map(({ kind, available, reason }) => ({ kind, available, reason }))
+        }));
+      }
+      const selection = options.priorConversation;
+      const conversation = selection ? priorConversationSchema.parse(selection.messages) : undefined;
+      if (selection && conversation) {
+        await this.append(runId, request.requestId, 'conversation.context_selected', conversationContextEventSchema.parse({
+          messageIds: selection.messageIds, messageCount: conversation.length, byteLength: selection.byteLength,
+          truncated: selection.truncated, reason: selection.reason
+        }));
+      }
       if (this.dependencies.model.descriptor.capabilities.toolCalling !== 'supported') throw { code: 'R1_MODEL_CAPABILITY_MISSING' };
+      let contextStep = steps;
       while (true) {
         this.abort(signal);
         if (steps >= request.maxSteps) throw { code: 'R1_STEP_LIMIT_EXCEEDED' };
+        if (contextStep !== steps) {
+          context = options.prepareContext
+            ? { modelContent: await options.prepareContext(runId, signal, steps + 1) }
+            : await this.dependencies.contextAssembler.assemble({task:request.task,project:{id:projectId},contextReferences:request.contextReferences},signal);
+          contextStep = steps;
+        }
         state = await this.transition(runId, request.requestId, state, 'waiting_for_model', steps);
         const previousToolResults = toolResultsFromHistory(history);
-        const modelRequest: ModelRequest = {
+        let modelRequest: ModelRequest = {
           runId, task: request.task, project: { id: projectId }, context: [...context.modelContent],
-          tools: [...this.dependencies.registry.descriptors], previousToolResults, history: [...history]
+          tools: [...this.dependencies.registry.descriptors.filter(tool=>!options.workflow||options.workflow.toolIds.includes(tool.toolId)), ...(options.questions ? [questionTool] : [])], previousToolResults, history: [...history],
+          stepProgress: { currentStep: steps + 1, maxSteps: request.maxSteps },
+          ...(options.workflow?{workflowInstructions:options.workflow.instructions}:{}),
+          ...(conversation?.length ? { priorConversation: conversation } : {}),
+          ...(projectChecks?.checks.length ? { recommendedChecks: projectChecks.checks } : {})
         };
+        if (options.prepareModelTurn) {
+          modelRequest = await options.prepareModelTurn(modelRequest, signal);
+          history = [...(modelRequest.history ?? [])];
+        }
         await this.append(runId, request.requestId, 'model.requested', { step: steps + 1, profile: 'change', toolCount: modelRequest.tools.length, contextSourceCount: modelRequest.context.length, previousToolResultCount: previousToolResults.length });
         const onModelEvent = options.onModelEvent;
         const response = await collectModelResponse(this.dependencies.model.stream(modelRequest, signal), signal, { allowCommentaryWithToolCalls: true, ...(onModelEvent === undefined ? {} : { onValidatedEvent: (event:ModelStreamEvent)=>onModelEvent({runId,step:steps+1,event}) }) });
@@ -164,9 +224,19 @@ export class RunAgentLoop {
           state = await this.transition(runId, request.requestId, state, allowed ? 'completed' : 'failed', steps, allowed ? undefined : 'R1_TOOL_EXECUTION_FAILED');
           return result;
         }
+        if (response.calls.some(call => call.toolId === 'ask_user')) {
+          const call = response.calls[0];
+          if (!options.questions || response.calls.length !== 1 || !call || call.toolVersion !== 1) throw { code: 'R1_MODEL_RESPONSE_UNSUPPORTED' };
+          const safe = this.dependencies.safeModelText ?? (text => text);
+          const question = validateQuestion(call.arguments, safe);
+          history = appendAssistantTurn(history, safe(response.text ?? ''), response.calls);
+          await options.questions.save(question, { runId, stepCount: steps, changeSetId: activeChangeSetId, history, failedTool });
+          throw new QuestionSuspended();
+        }
         history = appendAssistantTurn(history, response.text ?? '', response.calls);
         state = await this.transition(runId, request.requestId, state, 'executing_tool', steps);
         for (const toolCall of response.calls) {
+          if(options.workflow&&!options.workflow.toolIds.includes(toolCall.toolId))throw {code:'R1_TOOL_PERMISSION_DENIED'};
           if (observedCallIds.has(toolCall.callId)) throw { code: 'R1_MODEL_RESPONSE_UNSUPPORTED' };
           observedCallIds.add(toolCall.callId);
           this.abort(signal);
@@ -177,6 +247,7 @@ export class RunAgentLoop {
         }
       }
     } catch (error) {
+      if (error instanceof QuestionSuspended) throw error;
       const cancelled = signal.aborted || code(error) === 'R1_CANCELLED';
       const failureCode = cancelled ? 'R1_CANCELLED' : code(error);
       let recoveryRequired = true;
@@ -186,7 +257,8 @@ export class RunAgentLoop {
         const terminal = cancelled ? 'cancelled' : 'failed';
         await this.transition(runId, request.requestId, state, terminal, steps, cancelled ? undefined : failureCode);
       } catch { /* The stable R2 result remains explicit about its unverified state. */ }
-      const result = this.r2Failure(runId, steps, 'unverified', activeChangeSetId, cancelled ? 'The R2 run was cancelled.' : 'The R2 run did not reach a verified completion.', recoveryRequired, cancelled ? 'cancelled' : 'failed');
+      const reason = cancelled ? 'The R2 run was cancelled.' : policyFailureMessage(error, failureCode) ?? 'The R2 run did not reach a verified completion.';
+      const result = this.r2Failure(runId, steps, 'unverified', activeChangeSetId, reason, recoveryRequired, cancelled ? 'cancelled' : 'failed');
       try { await this.persistR2Detail(runId, result, failureCode); } catch { /* The terminal projection remains the fallback when detail persistence fails. */ }
       return result;
     }

@@ -8,6 +8,31 @@ import { r2AgentDetailsSql } from './r2-agent-details-migration.js';
 import { r3ChatSql } from './r3-chat-migration.js';
 import { r3ProjectionSql } from './r3-projection-migration.js';
 import { r3ProviderSettingsSql } from './r3-provider-settings-migration.js';
+import { r4RepoMapSql } from './r4-repo-map-migration.js';
+import { r4QuestionSql } from './r4-question-migration.js';
+
+const r4CheckInputsSql = `CREATE TABLE r4_verification_inputs (
+  record_id TEXT PRIMARY KEY REFERENCES verification_records(id),
+  input_hashes_json TEXT NOT NULL CHECK(json_valid(input_hashes_json)),
+  tool_paths_json TEXT NOT NULL CHECK(json_valid(tool_paths_json))
+) STRICT;`;
+
+const r4ProjectOpeningModeSql = `ALTER TABLE desktop_projects ADD COLUMN last_opened_git_mode TEXT
+  CHECK (last_opened_git_mode IN ('git', 'non-git', 'git-unavailable'));`;
+
+const r4WorkspaceSql = `
+ALTER TABLE workspaces ADD COLUMN observed_at TEXT;
+ALTER TABLE workspaces ADD COLUMN change_source TEXT NOT NULL DEFAULT 'unknown';
+CREATE TABLE workspace_mutations (
+  project_id TEXT NOT NULL REFERENCES workspaces(id), mutation_id TEXT NOT NULL, revision INTEGER NOT NULL,
+  change_source TEXT NOT NULL, occurred_at TEXT NOT NULL,
+  PRIMARY KEY(project_id, mutation_id)
+) STRICT;
+CREATE TABLE local_git_actions (
+  project_id TEXT NOT NULL REFERENCES workspaces(id), request_id TEXT NOT NULL, action TEXT NOT NULL,
+  snapshot_id TEXT NOT NULL, status TEXT NOT NULL, occurred_at TEXT NOT NULL,
+  PRIMARY KEY(project_id, request_id)
+) STRICT;`;
 
 export interface Migration {
   readonly version: number;
@@ -219,5 +244,10 @@ export const migrations: readonly Migration[] = [
   },
   { version: 10, name: 'r3_desktop_chats', sql: r3ChatSql, checksum: sha256(r3ChatSql) },
   { version: 11, name: 'r3_desktop_projections', sql: r3ProjectionSql, checksum: sha256(r3ProjectionSql) },
-  { version: 12, name: 'r3_provider_settings', sql: r3ProviderSettingsSql, checksum: sha256(r3ProviderSettingsSql) }
+  { version: 12, name: 'r3_provider_settings', sql: r3ProviderSettingsSql, checksum: sha256(r3ProviderSettingsSql) },
+  { version: 13, name: 'r4_repo_map', sql: r4RepoMapSql, checksum: sha256(r4RepoMapSql) },
+  { version: 14, name: 'r4_check_inputs', sql: r4CheckInputsSql, checksum: sha256(r4CheckInputsSql) },
+  { version: 15, name: 'r4_workspace_git', sql: r4WorkspaceSql, checksum: sha256(r4WorkspaceSql) },
+  { version: 16, name: 'r4_durable_questions', sql: r4QuestionSql, checksum: sha256(r4QuestionSql) },
+  { version: 17, name: 'r4_project_opening_mode', sql: r4ProjectOpeningModeSql, checksum: sha256(r4ProjectOpeningModeSql) }
 ];

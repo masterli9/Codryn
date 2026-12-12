@@ -12,6 +12,10 @@ export interface ToolDefinition {
   readonly requiresCanonicalGuard?: boolean;
   readonly inputSchema: z.ZodType;
   readonly outputSchema: z.ZodType;
+  prepareCommandApproval?(input: unknown, signal: AbortSignal, context: ToolExecutionContext): Promise<{
+    readonly binding: string;
+    execute(signal: AbortSignal): Promise<unknown>;
+  } | null>;
   handler(input: unknown, signal: AbortSignal, context?: ToolExecutionContext): Promise<unknown>;
 }
 

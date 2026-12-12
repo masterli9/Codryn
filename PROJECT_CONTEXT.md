@@ -1,5 +1,24 @@
 # Kontext projektu – maturitní práce
 
+## Integrační review R4 — 12. prosince 2026
+
+- Autor výslovně schválil začlenění rozpracovaného R4 do `main` jako použitelného vývojového základu, pokud krátké review neodhalí zásadní překážku. Nejde o přijetí R4, splnění celé O1 ani povolení přeskočit bezpečnostní dokončovací brány.
+- Po aktualizaci vzdálených referencí má `main` (`281b6b7`) stále tři lokální commity nad `origin/main` (`6136601`). `codex/r4-user-driven-design` (`faf2579`) je předkem `codex/r4-git-crash-recovery` (`c32cd2a`, dalších 38 commitů); novější větev obsahuje také celý lokální `main`. Integrační větev `codex/r4-integration-review` vychází z `c32cd2a`, bez přepisování historie a bez vynechání těchto změn.
+- Povinná následná práce a podmínky dokončení jsou v [roadmapě](docs/product/ROADMAP.md#r4-integration-followup), [předání Gitu](docs/r4-git-handoff.md) a [akceptaci R4](docs/r4-acceptance.md). Úplná neúspěšná regrese 879/25 a neúspěšná desktopová brána nejsou nahrazené cílenými úspěchy. Starší balíčky nedokládají aktuální zdrojový stav.
+
+## Opakovaná živá evidence R4 — 22. listopadu 2026
+
+- Samostatná následná diagnostika v2 s capem 0,10 USD / 24 požadavků prošla 1/1; v3 zůstává 5/6 a její neúspěch se nenahrazuje. Devět požadavků má známý horní odhad 0,003024 USD a rezervaci 0,04767325 USD. Včetně všech minulých rezervací činí konzervativní součet 0,544470375 USD z 0,60 USD. Pokus větší cap nevyužil a neprokazuje jeho příčinný účinek. Důkaz je oddělený v `docs/evals/r4-storage-v2-supplemental-summary-2026-11-22.json`.
+- Předem zmrazená série v3 na `80d4e92` dosáhla 5/6: ukládání s otázkou 1/2, oprava po neúspěšném testu 2/2, navazující chat po ruční změně zdroje 2/2. První ukládací slot zastavila konzervativní rozpočtová rezervace před testy. Všech šest pokusů je zachováno bez náhrad; 43 API požadavků má známou spotřebu, 36/36 návrhů bylo platných a obsloužených backendem.
+- Ověření oficiální ceny cache writes vedlo před sérií k sazbě 0,125 USD za milion všech vstupních tokenů pro horní odhady a rezervace. Historický konzervativní základ je po opravě 0,27022725 USD; nové známé horní odhady činí 0,01430175 USD a nové rezervace 0,226569875 USD. I se všemi rezervacemi jde o 0,496797125 USD z autorizovaných 0,60 USD. Nejde o fakturu.
+- Host offline po cenové opravě 3/3, cílené testy 38 passed / 1 skipped, typy/lint/závislosti prošly. Úplná sada po dřívější opravě jednoho testu znovu neběžela. Šest syntetických pokusů neprokazuje obecnou spolehlivost ani celé R4, osobní přijetí či nový GUI průchod. Důkazy, otisky i omezení jsou v `docs/r4-eval-report.md` a `docs/evals/r4-live-reliability-v3-summary-2026-11-22.json`; `FR-LLM-12` a `AC-O1-25` zůstávají otevřené.
+
+## Směr R4 — 10. listopadu 2026
+
+- Autor zvolil plánování R4 přes běžný uživatelský úkol: vlastní prompt v malém TypeScript/React projektu se skutečným modelem a postupné doplnění kontextu, strukturálních nástrojů, relevantního ověření a lokálního Gitu.
+- Autor výslovně chce, aby další prompt v témže chatu navazoval na předchozí obsah už v R4. `FR-CHAT-06` z PRD v1.1 má nejzazší etapu ŠF; jde o dřívější dodání, nikoli změnu jeho požadovaného chování. Historie musí být omezená, dohledatelná a nesmí vydávat staré soubory nebo výstupy nástrojů za aktuální stav projektu.
+- Návrh je v `docs/superpowers/specs/2026-11-10-r4-user-driven-alpha-design.md`. R3 je sloučené do `main`, ale jeho osobní přijetí a vypsané důkazní mezery zůstávají otevřené; plán R4 je nesmí automaticky označit za splněné.
+
 ## Doplnění R3 — 8. listopadu 2026
 
 - Autor dočasně odložil osobní průchod. Checklist zůstává nezaškrtnutý. Další fáze a plánování dodatečných funkcí mají navázat po sloučení PR.

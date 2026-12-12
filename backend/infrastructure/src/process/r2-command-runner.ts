@@ -6,6 +6,7 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, sep } from 'node:path';
 import { commandSpecSchema, type CommandSpec } from '@codryn/shared';
 import type { CommandResult, CommandRunner, CommandOutput, CommandOwnership } from '@codryn/core';
+import { isDirectGitInvocation } from '../git/direct-git-invocation.js';
 import { R2CommandProtocol } from './r2-command-protocol.js';
 import { buildCommandEnvironment } from './command-environment.js';
 
@@ -88,6 +89,7 @@ export class R2CommandRunner implements CommandRunner {
       return result('failed', startedAt, false);
     }
     if (!isWithin(root, cwd) || cwd !== root) return result('failed', startedAt, false);
+    if (await isDirectGitInvocation(command.executable, cwd)) return result('failed', startedAt, false);
     const environment = buildCommandEnvironment({
       ...this.environment,
       SystemRoot: this.environment.SystemRoot ?? process.env.SystemRoot

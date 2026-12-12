@@ -6,18 +6,24 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
+export function gitFixtureEnvironment(): NodeJS.ProcessEnv {
+  return {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/iu.test(name))),
+    // Git for Windows accepts /dev/null, while Node's Windows device path fails in Git.
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_OPTIONAL_LOCKS: '0',
+    GIT_TERMINAL_PROMPT: '0'
+  };
+}
+
 async function git(root: string, args: readonly string[]): Promise<void> {
   await execFileAsync('git', [...args], {
     cwd: root,
     shell: false,
     timeout: 10_000,
     maxBuffer: 64 * 1024,
-    env: {
-      ...process.env,
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_OPTIONAL_LOCKS: '0',
-      GIT_TERMINAL_PROMPT: '0'
-    }
+    env: gitFixtureEnvironment()
   });
 }
 

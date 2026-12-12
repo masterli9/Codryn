@@ -1,0 +1,370 @@
+{
+  "platform": "win32",
+  "node": "v24.19.0",
+  "directGitAvailable": true,
+  "gitVersion": "git version 2.55.0.windows.5",
+  "gitWrapperVersion": "git version 2.55.0.windows.5",
+  "osVersion": "Windows 11 Pro",
+  "scenarios": [
+    {
+      "name": "kill-worker-after-create-before-record-with-suspended-real-git",
+      "processIdentityMatched": true,
+      "directProcessHandleSignaled": true,
+      "prepareRecordFlushedAndReadBack": false,
+      "durableRecordPresent": false,
+      "markerWritten": false,
+      "before": {
+        "head": "62550b5273861e021ec3d73cb3bc4f36e398c43f",
+        "branch": "probe-restricted",
+        "indexHash": "ed112aedbb374fa22624af36cc65f074bf443ba41704b3f72b30daeb02e37a8b",
+        "files": {
+          "one.txt": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+          "two.txt": "d57987bc6d11cd4f4442105b4706156e38df17c2aea94e9633ca629e7185082d"
+        },
+        "status": ""
+      },
+      "after": {
+        "head": "62550b5273861e021ec3d73cb3bc4f36e398c43f",
+        "branch": "probe-restricted",
+        "indexHash": "ed112aedbb374fa22624af36cc65f074bf443ba41704b3f72b30daeb02e37a8b",
+        "files": {
+          "one.txt": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+          "two.txt": "d57987bc6d11cd4f4442105b4706156e38df17c2aea94e9633ca629e7185082d"
+        },
+        "status": ""
+      },
+      "repositoryStateUnchanged": true,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 814.5346000000009,
+        "prepareAndIdentityCheckMs": 390.1171999999988,
+        "processTerminationObservationMs": 11.453300000001036,
+        "repositoryStateRecheckMs": 107.40960000000086,
+        "crashToVerifiedRecoveryMs": 139.03460000000086,
+        "totalScenarioMs": 1471.2476000000006
+      }
+    },
+    {
+      "name": "kill-worker-after-record-before-go-with-suspended-real-git",
+      "processIdentityMatched": true,
+      "directProcessHandleSignaled": true,
+      "prepareRecordFlushedAndReadBack": true,
+      "durableRecordPresent": true,
+      "markerWritten": false,
+      "before": {
+        "head": "62550b5273861e021ec3d73cb3bc4f36e398c43f",
+        "branch": "probe-restricted",
+        "indexHash": "ed112aedbb374fa22624af36cc65f074bf443ba41704b3f72b30daeb02e37a8b",
+        "files": {
+          "one.txt": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+          "two.txt": "d57987bc6d11cd4f4442105b4706156e38df17c2aea94e9633ca629e7185082d"
+        },
+        "status": ""
+      },
+      "after": {
+        "head": "62550b5273861e021ec3d73cb3bc4f36e398c43f",
+        "branch": "probe-restricted",
+        "indexHash": "ed112aedbb374fa22624af36cc65f074bf443ba41704b3f72b30daeb02e37a8b",
+        "files": {
+          "one.txt": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+          "two.txt": "d57987bc6d11cd4f4442105b4706156e38df17c2aea94e9633ca629e7185082d"
+        },
+        "status": ""
+      },
+      "repositoryStateUnchanged": true,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 812.6225999999988,
+        "prepareAndIdentityCheckMs": 409.14110000000073,
+        "processTerminationObservationMs": 13.481999999999971,
+        "repositoryStateRecheckMs": 118.24309999999969,
+        "crashToVerifiedRecoveryMs": 152.5599999999995,
+        "totalScenarioMs": 1467.7608
+      }
+    },
+    {
+      "name": "kill-worker-after-create-before-record",
+      "observerIdentityMatched": true,
+      "directProcessHandleSignaled": true,
+      "childMarkerWritten": false,
+      "descendantRejected": false,
+      "descendantAllowed": false,
+      "durableRecordPresent": false
+    },
+    {
+      "name": "kill-worker-after-record-before-go",
+      "observerIdentityMatched": true,
+      "directProcessHandleSignaled": true,
+      "childMarkerWritten": false,
+      "descendantRejected": false,
+      "descendantAllowed": false,
+      "durableRecordPresent": true
+    },
+    {
+      "name": "kill-worker-after-go",
+      "observerIdentityMatched": true,
+      "directProcessHandleSignaled": true,
+      "childMarkerWritten": true,
+      "descendantRejected": true,
+      "descendantAllowed": false,
+      "durableRecordPresent": true
+    },
+    {
+      "name": "kill-host-before-go",
+      "hostProcessTerminated": true,
+      "workerProcessSignaled": true,
+      "childProcessSignaled": true,
+      "childCreationIdentityMatched": true,
+      "workerCreationIdentityMatched": true,
+      "childMarkerWritten": false,
+      "descendantRejected": false,
+      "descendantAllowed": false,
+      "durableRecordPresent": false
+    },
+    {
+      "name": "kill-host-after-go",
+      "hostProcessTerminated": true,
+      "workerProcessSignaled": true,
+      "childProcessSignaled": true,
+      "childCreationIdentityMatched": true,
+      "workerCreationIdentityMatched": true,
+      "childMarkerWritten": true,
+      "descendantRejected": true,
+      "descendantAllowed": false,
+      "durableRecordPresent": true
+    }
+  ],
+  "gitCommands": {
+    "add": "ok",
+    "restoreStaged": "ok",
+    "rmCached": "ok",
+    "writeTree": "efa4c546776cd5539cb54969a5e1c110b3232ee2",
+    "commitTreeUtf8": "820783dd33ebdc27a0b8ef9c6a40bcd04db399b8",
+    "updateRef": "ok",
+    "checkout": "ok",
+    "branch": "probe-branch",
+    "checkoutWorkers": "1",
+    "cleanStatus": true
+  },
+  "timingsMs": {
+    "directGitStatus": {
+      "first": 36.331300000000056,
+      "repeated": [
+        35.71119999999996,
+        38.40909999999985,
+        37.177799999999934,
+        37.23979999999983,
+        36.58759999999984,
+        39.715400000000045,
+        41.710399999999936,
+        42.077400000000125,
+        37.88349999999991,
+        37.73819999999978
+      ]
+    },
+    "cmdWrapperStatus": {
+      "first": 91.34469999999965,
+      "repeated": [
+        97.40049999999974,
+        90.74299999999994,
+        69.50879999999961,
+        64.83359999999993,
+        60.48810000000003,
+        56.9997000000003,
+        58.79520000000002,
+        59.95849999999973,
+        55.12570000000005,
+        56.77079999999978
+      ]
+    }
+  },
+  "commandTimeoutMs": 5000,
+  "restrictedGitCommands": [
+    {
+      "arguments": "-c checkout.workers=1 add -- two.txt",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 631.6882,
+        "prepareAndIdentityCheckMs": 351.7955000000002,
+        "gitCommandMs": 25.027500000000146,
+        "processTerminationObservationMs": 26.282799999999952,
+        "totalProtectedOperationMs": 1036.4515999999999
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 restore --staged -- two.txt",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 386.8917000000001,
+        "prepareAndIdentityCheckMs": 402.66280000000006,
+        "gitCommandMs": 37.67489999999998,
+        "processTerminationObservationMs": 37.99339999999938,
+        "totalProtectedOperationMs": 866.1687999999995
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 add -- two.txt",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 394.97149999999965,
+        "prepareAndIdentityCheckMs": 362.84280000000035,
+        "gitCommandMs": 23.72519999999986,
+        "processTerminationObservationMs": 21.179799999999886,
+        "totalProtectedOperationMs": 803.3082999999997
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 rm --cached -- two.txt",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 367.77909999999974,
+        "prepareAndIdentityCheckMs": 379.4976999999999,
+        "gitCommandMs": 19.90259999999944,
+        "processTerminationObservationMs": 24.77260000000024,
+        "totalProtectedOperationMs": 792.7007999999996
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 add -- two.txt",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 413.5571999999993,
+        "prepareAndIdentityCheckMs": 352.76800000000003,
+        "gitCommandMs": 25.304199999999582,
+        "processTerminationObservationMs": 26.44470000000001,
+        "totalProtectedOperationMs": 818.7469999999994
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 write-tree",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": "54ce891da421e90c4be20c1ebafb2e9deef8d13e",
+      "timingsMs": {
+        "startupToSuspendedGitMs": 429.83530000000064,
+        "prepareAndIdentityCheckMs": 377.6247000000003,
+        "gitCommandMs": 22.742599999999584,
+        "processTerminationObservationMs": 23.090500000000247,
+        "totalProtectedOperationMs": 853.9348000000009
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 commit-tree 54ce891da421e90c4be20c1ebafb2e9deef8d13e",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": "62550b5273861e021ec3d73cb3bc4f36e398c43f",
+      "timingsMs": {
+        "startupToSuspendedGitMs": 387.33860000000095,
+        "prepareAndIdentityCheckMs": 429.7534999999989,
+        "gitCommandMs": 24.70850000000064,
+        "processTerminationObservationMs": 26.29739999999947,
+        "totalProtectedOperationMs": 868.8289000000004
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 update-ref refs/heads/probe-branch 62550b5273861e021ec3d73cb3bc4f36e398c43f 820783dd33ebdc27a0b8ef9c6a40bcd04db399b8",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 373.6315999999988,
+        "prepareAndIdentityCheckMs": 372.3878000000004,
+        "gitCommandMs": 23.12079999999878,
+        "processTerminationObservationMs": 23.62790000000132,
+        "totalProtectedOperationMs": 793.4243999999999
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 checkout --detach 62550b5273861e021ec3d73cb3bc4f36e398c43f",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 486.0394000000015,
+        "prepareAndIdentityCheckMs": 491.96599999999853,
+        "gitCommandMs": 34.13060000000041,
+        "processTerminationObservationMs": 28.470900000000256,
+        "totalProtectedOperationMs": 1041.3933000000015
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 branch probe-restricted",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 448.8773999999994,
+        "prepareAndIdentityCheckMs": 448.2024000000001,
+        "gitCommandMs": 22.722900000000664,
+        "processTerminationObservationMs": 26.394899999999325,
+        "totalProtectedOperationMs": 947.048499999999
+      }
+    },
+    {
+      "arguments": "-c checkout.workers=1 checkout probe-restricted",
+      "exitCode": 0,
+      "prepareRecordFlushedAndReadBack": true,
+      "directProcessHandleSignaled": true,
+      "outputHash": null,
+      "timingsMs": {
+        "startupToSuspendedGitMs": 366.5536000000011,
+        "prepareAndIdentityCheckMs": 361.53279999999904,
+        "gitCommandMs": 37.59510000000046,
+        "processTerminationObservationMs": 31.519399999999223,
+        "totalProtectedOperationMs": 797.8858
+      }
+    }
+  ],
+  "gitCommandsUnderRestrictedJob": {
+    "launch": "CREATE_SUSPENDED + private Job Object (KILL_ON_JOB_CLOSE, one process) + PROCESS_CREATION_CHILD_PROCESS_RESTRICTED",
+    "commands": [
+      "add -- two.txt",
+      "restore --staged -- two.txt",
+      "add -- two.txt",
+      "rm --cached -- two.txt",
+      "add -- two.txt",
+      "write-tree",
+      "commit-tree 54ce891da421e90c4be20c1ebafb2e9deef8d13e",
+      "update-ref refs/heads/probe-branch 62550b5273861e021ec3d73cb3bc4f36e398c43f 820783dd33ebdc27a0b8ef9c6a40bcd04db399b8",
+      "checkout --detach 62550b5273861e021ec3d73cb3bc4f36e398c43f",
+      "branch probe-restricted",
+      "checkout probe-restricted"
+    ],
+    "allExitedZero": true,
+    "utf8CommitTreeInput": true,
+    "finalHead": "62550b5273861e021ec3d73cb3bc4f36e398c43f",
+    "finalBranch": "probe-restricted",
+    "cleanStatus": true
+  },
+  "limitations": [
+    "Host-crash scenarios use an outer Job Object that owns the host and a nested worker Job Object that owns the suspended child; this is a feasibility prototype, not production coordination.",
+    "Only the explicitly selected Git for Windows installation in this run is covered; repeat the runner for each supported installation.",
+    "After-GO host and worker crashes use a controlled PowerShell target. The real Git process is killed while suspended before GO, so this does not demonstrate interruption during a Git mutation.",
+    "The prepare record is a flushed and read-back JSON fixture, not SQLite synchronous=FULL; it does not prove directory metadata or power-loss durability.",
+    "Status timings compare synchronous direct and wrapper invocations. Per-operation protected Git timings include worker startup, prepare, Git execution, and termination observation; they do not measure a persistent native worker."
+  ],
+  "evidenceRedactions": [
+    "absolute executable and report paths",
+    "process IDs",
+    "process creation times"
+  ],
+  "durabilityLimit": "Prepare record was flushed and read back as a local JSON fixture; this is not SQLite synchronous=FULL and does not prove power-loss or directory metadata durability."
+}

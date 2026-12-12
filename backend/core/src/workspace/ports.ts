@@ -1,3 +1,5 @@
+import type { WorkspaceChangeSource } from '@codryn/shared';
+
 export interface WorkspaceObservation {
   fingerprint: string;
   gitIdentity: string | null;
@@ -5,10 +7,14 @@ export interface WorkspaceObservation {
   watcherGeneration?: string;
   /** Files actually hashed by this observation; absent on persisted-only snapshots. */
   observedPaths?: readonly string[];
+  /** Per-file hashes from this same complete observation. */
+  inputHashes?: Readonly<Record<string, string>>;
 }
 
 export interface WorkspaceSnapshot extends WorkspaceObservation {
   revision: number;
+  observedAt?: string | null;
+  changeSource?: WorkspaceChangeSource;
 }
 
 export interface WorkspaceObserver {
@@ -18,6 +24,7 @@ export interface WorkspaceObserver {
 export interface WorkspaceStore {
   observe(projectId: string, observation: WorkspaceObservation): Promise<WorkspaceSnapshot>;
   current(projectId: string): Promise<WorkspaceSnapshot>;
+  advance?(projectId: string, source: { changeSource: 'patch' | 'revert' | 'git'; mutationId: string }, expectedRevision?: number, observation?: WorkspaceObservation): Promise<WorkspaceSnapshot>;
 }
 
 export interface Lease {

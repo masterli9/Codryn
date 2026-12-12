@@ -29,7 +29,11 @@ export interface CommandExecutor {
   run(spec: CommandSpec, signal: AbortSignal, context?: ToolExecutionContext): Promise<CommandResult>;
 }
 
-export function commandRunTool(executor: CommandExecutor): ToolDefinition {
+export type PrepareCommandApproval = (
+  spec: CommandSpec, signal: AbortSignal, context: ToolExecutionContext
+) => Promise<{ readonly binding: string; execute(signal: AbortSignal): Promise<CommandResult> } | null>;
+
+export function commandRunTool(executor: CommandExecutor, prepareApproval?: PrepareCommandApproval): ToolDefinition {
   return {
     toolId: 'command.run',
     toolVersion: 1,
@@ -37,6 +41,8 @@ export function commandRunTool(executor: CommandExecutor): ToolDefinition {
     risk: 'command_project',
     inputSchema: commandRunInputSchema,
     outputSchema: commandRunOutputSchema,
+    ...(prepareApproval ? { prepareCommandApproval: (input: unknown, signal: AbortSignal, context: ToolExecutionContext) =>
+      prepareApproval(commandRunInputSchema.parse(input).command, signal, context) } : {}),
     async handler(input, signal, context) {
       if (context === undefined) return { status: 'rejected', code: 'R2_TOOL_CONTEXT_INVALID' };
       const value = commandRunInputSchema.parse(input);
