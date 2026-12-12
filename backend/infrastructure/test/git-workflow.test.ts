@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import { r3ModelDescriptor } from '@codryn/core';
-import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, copyFile, readdir, realpath, rename, rm, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -1163,3 +1163,19 @@ it.skipIf(process.platform !== 'win32').each(['sha1', 'sha256'] as const)('stage
   try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 0 }); }
   finally { coordination.close(); }
 }, 150_000);
+
+
+it.skipIf(process.platform !== 'win32')('write-tree refuses to run while the temporary index lock is held', async () => {
+  const f = await fixture(), gitDir = join(f.root, '.git');
+  await writeFile(f.path, 'staged fixture\n');
+  f.git('add', 'project/file.ts');
+  const index = join(gitDir, `codryn-index-${randomUUID()}`);
+  await copyFile(join(gitDir, 'index'), index);
+  const before = await stat(index, { bigint: true });
+  await writeFile(index + '.lock', 'owned lock', { flag: 'wx' });
+  expect(() => execFileSync('git', ['write-tree'], { cwd: f.root, windowsHide: true, timeout: 15_000,
+    encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...gitFixtureEnvironment(), GIT_INDEX_FILE: index, GIT_OPTIONAL_LOCKS: '0' } })).toThrow();
+  const after = await stat(index, { bigint: true });
+  expect(after.ino).toBe(before.ino);
+  expect(await readFile(index + '.lock', 'utf8')).toBe('owned lock');
+}, 40_000);

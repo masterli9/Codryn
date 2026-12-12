@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Pokus zapojit stejnou evidenci do commitu odhalil, že Git při `write-tree` pomocný index nahradí: po úspěšném commitu následně úklid správně odmítl neprokázanou identitu, ale operace tím skončila chybou obnovy. Zapojení bylo vráceno, aby se tato regrese nedostala do větve. Samostatný test 1/1 ukázal, že podržení zámku pomocného indexu nestačí: Git pak `write-tree` odmítne spustit. Bezpečné vlastnictví náhradního indexu i úklid metadat commitu zůstávají otevřené.
+
 Stage v novém repozitáři nyní také vytváří a eviduje pomocný index před spuštěním Gitu. Simulované přerušení zachovalo tři záznamy (1/1) a první stage se skutečným Gitem prošel pro formáty SHA-1 i SHA-256 (2/2). Nejde o důkaz tvrdého pádu během těchto operací.
 
 Stage a unstage při existujícím Git indexu nyní předem evidují identitu pomocného souboru a naplní jej přes ověřený nativní úchyt po kontrole SHA-256 zdroje. Dvě simulované varianty nepotvrzeného konce zachovaly evidenci všech tří souborů (2/2); běžný stage a unstage se skutečným Gitem prošly 1/1. Samostatný test nativní kopie prokázal odmítnutí chybného otisku i cizí náhrady (1/1). Běžný průchod dvou operací trval 87 sekund na aktuálním stroji; požadavek plánu na omezení opakované kompilace zůstává otevřený. Commit používá předchozí cestu a po výměně indexu Gitem není prokázána bezpečná identita výsledného souboru.
