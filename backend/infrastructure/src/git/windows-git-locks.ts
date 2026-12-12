@@ -149,6 +149,14 @@ export class WindowsGitLocks {
     if (await runWorker(this.workerPath, { action: 'populate-index', evidence, hash }, ownership.lease) !== 'populated') throw unavailable();
   }
 
+  async populateEmptyIndex(evidence: GitIndexEvidence, algorithm: 'sha1' | 'sha256', ownership: GitLockOwnership): Promise<void> {
+    if (!directoryPattern.test(evidence.gitDir) || !/^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(evidence.name)
+      || !identityPattern.test(evidence.directoryId) || !identityPattern.test(evidence.fileId)
+      || (algorithm !== 'sha1' && algorithm !== 'sha256')) throw unavailable();
+    assertActiveGitIndexLease(ownership.lease, ownership.resource, evidence.gitDir);
+    if (await runWorker(this.workerPath, { action: 'populate-empty-index', evidence, algorithm }, ownership.lease) !== 'populated') throw unavailable();
+  }
+
   async cleanupIndex(evidence: GitIndexEvidence, ownership: GitLockOwnership): Promise<'removed' | 'absent' | 'manual'> {
     if (!directoryPattern.test(evidence.gitDir) || !/^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(evidence.name)
       || !identityPattern.test(evidence.directoryId) || !identityPattern.test(evidence.fileId)) return 'manual';

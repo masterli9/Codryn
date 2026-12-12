@@ -20,12 +20,12 @@ import { SqliteGitOperationAudit } from '../src/persistence/sqlite-git-operation
 
 const roots: string[] = [];
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
-async function fixture(commitInitial = true) {
+async function fixture(commitInitial = true, objectFormat?: 'sha1' | 'sha256') {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r4-git-')));
   roots.push(root);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, windowsHide: true, timeout: 5000,
     env: gitFixtureEnvironment(), encoding: 'utf8' });
-  git('init', '-b', 'main');
+  git('init', '-b', 'main', ...(objectFormat ? [`--object-format=${objectFormat}`] : []));
   git('config', 'user.name', 'Codryn Test'); git('config', 'user.email', 'test@example.invalid');
   await mkdir(join(root, 'project'));
   await writeFile(join(root, 'project', 'file.ts'), 'export const value = 1;\n');
@@ -1125,4 +1125,41 @@ it.skipIf(process.platform !== 'win32')('recovers a journaled index after the ow
   } finally {
     if (owner.exitCode === null && owner.signalCode === null) { owner.kill(); await once(owner, 'exit'); }
   }
+}, 150_000);
+
+
+it.skipIf(process.platform !== 'win32')('journals the temporary index before staging in a new repository', async () => {
+  const f = await fixture(false), profile = await mkdtemp(join(tmpdir(), 'codryn-r4-new-index-'));
+  roots.push(profile);
+  const host = await createR3Infrastructure({ userDataPath: profile,
+    runtimeFactory: () => async () => { throw new Error('Git fixture must not start an agent.'); } });
+  const fake = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementationOnce(async (_spec, lease) => {
+    await lease.recordPrepared(await getCurrentProcessIdentity());
+    return { status: 'indeterminate', exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0),
+      truncated: false, durationMs: 0, terminationConfirmed: false };
+  });
+  try {
+    const signal = AbortSignal.timeout(120_000), project = await host.projects.open(f.root, signal);
+    const view = await host.localGit.status(project.id, signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    await expect(host.localGit.mutate(project.id, randomUUID(), 'stage', view.snapshotId, 'project/file.ts', signal))
+      .rejects.toThrow('R4_GIT_MUTATION_INDETERMINATE');
+    const coordination = new DatabaseSync(join(f.root, '.git', 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+    try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 3 }); }
+    finally { coordination.close(); }
+    const names = await readdir(join(f.root, '.git'));
+    expect(names.some(name => name.startsWith('codryn-index-'))).toBe(true);
+  } finally { fake.mockRestore(); await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
+}, 150_000);
+
+
+it.skipIf(process.platform !== 'win32').each(['sha1', 'sha256'] as const)('stages the first file with a journaled %s index', async format => {
+  const f = await fixture(false, format), signal = AbortSignal.timeout(120_000);
+  const local = new LocalGitOperations(f.root), view = await local.read(signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  await local.stage(view.snapshotId, 'project/file.ts', 'stage', signal);
+  expect(f.git('diff', '--cached')).toContain('+export const value = 1;');
+  const coordination = new DatabaseSync(join(f.root, '.git', 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+  try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 0 }); }
+  finally { coordination.close(); }
 }, 150_000);

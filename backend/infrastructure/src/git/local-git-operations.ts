@@ -516,6 +516,17 @@ export class LocalGitOperations {
           await utimes(temporary, info.atime, info.mtime);
         }
       }
+      if (state.indexHash === 'missing' && trackTemporary) {
+        const emptyTree = gitObjectIdSchema.parse((await this.command(latest, ['hash-object', '-t', 'tree', '--stdin'], signal)).trim());
+        const algorithm = emptyTree.length === 40 ? 'sha1' : emptyTree.length === 64 ? 'sha256' : undefined;
+        if (!algorithm) throw safeError('R4_GIT_UNSAFE');
+        preserve = true;
+        indexEvidence = await locks.prepareIndex(state.gitDir, ownership);
+        temporary = join(state.gitDir, indexEvidence.name);
+        await lease.rememberIndex(indexEvidence);
+        await locks.populateEmptyIndex(indexEvidence, algorithm, ownership);
+        preserve = false;
+      }
       return await action(latest, temporary, async () => {
         await this.require(snapshotId, signal);
         const info = await lstat(temporary);

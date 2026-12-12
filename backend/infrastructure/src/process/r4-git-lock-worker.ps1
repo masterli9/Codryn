@@ -9,7 +9,7 @@ try {
   $encoded = [Console]::In.ReadLine()
   if (!$encoded -or $encoded.Length -gt 16384) { throw 'request_missing' }
   $request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
-  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index', 'populate-index')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
+  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index', 'populate-index', 'populate-empty-index')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
   Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -276,6 +276,35 @@ public static class CodrynGitLocks
         return "populated";
     }
 
+    public static string PopulateEmptyIndex(string gitDir, string name, string directoryId, string fileId, string algorithm)
+    {
+        CheckIndexName(name);
+        if (algorithm != "sha1" && algorithm != "sha256") throw new IOException("invalid_hash_algorithm");
+        using (var directory = new DirectoryChain(gitDir, false)) {
+            if (directory.Identity != directoryId) throw new IOException("directory_changed");
+            using (var existing = OpenRelative(directory.Handle, "index", ReadAttributes, ShareRead, OpenExisting, NativeNonDirectory))
+                if (existing != null) throw new IOException("index_created");
+            using (var target = OpenRelative(directory.Handle, name, GenericWrite | ReadAttributes, ShareRead, OpenExisting, NativeNonDirectory)) {
+                if (target == null) throw new IOException("target_missing");
+                var info = ReadInfo(target);
+                if ((info.Attributes & Directory) != 0 || info.Links != 1 || info.SizeHigh != 0 || info.SizeLow != 0
+                    || ReadIdentity(target, info) != fileId) throw new IOException("target_changed");
+                var header = new byte[] { 68, 73, 82, 67, 0, 0, 0, 2, 0, 0, 0, 0 };
+                byte[] checksum;
+                using (System.Security.Cryptography.HashAlgorithm hash = algorithm == "sha1"
+                    ? (System.Security.Cryptography.HashAlgorithm)System.Security.Cryptography.SHA1.Create()
+                    : System.Security.Cryptography.SHA256.Create()) checksum = hash.ComputeHash(header);
+                var bytes = new byte[header.Length + checksum.Length];
+                Buffer.BlockCopy(header, 0, bytes, 0, header.Length);
+                Buffer.BlockCopy(checksum, 0, bytes, header.Length, checksum.Length);
+                uint written;
+                if (!WriteFile(target, bytes, (uint)bytes.Length, out written, IntPtr.Zero)
+                    || written != bytes.Length || !FlushFileBuffers(target)) throw LastError();
+            }
+        }
+        return "populated";
+    }
+
     public static string CleanupIndex(string gitDir, string name, string directoryId, string fileId)
     {
         CheckIndexName(name);
@@ -382,6 +411,9 @@ public static class CodrynGitLocks
 '@
   if ($request.action -eq 'prepare-index') {
     $result = [CodrynGitLocks]::PrepareIndex([string]$request.gitDir, [string]$request.name)
+  } elseif ($request.action -eq 'populate-empty-index') {
+    $item = $request.evidence
+    $result = [CodrynGitLocks]::PopulateEmptyIndex([string]$item.gitDir, [string]$item.name, [string]$item.directoryId, [string]$item.fileId, [string]$request.algorithm)
   } elseif ($request.action -eq 'populate-index') {
     $item = $request.evidence
     $result = [CodrynGitLocks]::PopulateIndex([string]$item.gitDir, [string]$item.name, [string]$item.directoryId, [string]$item.fileId, [string]$request.hash)

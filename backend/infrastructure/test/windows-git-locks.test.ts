@@ -310,3 +310,18 @@ it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('copies the cu
     });
   } finally { await f.cleanup(); }
 }, 90_000);
+
+
+it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('does not initialize an empty index after an external index appears', async () => {
+  const f = await fixture();
+  try {
+    const locks = new WindowsGitLocks();
+    await f.withLease(async owner => {
+      const item = await locks.prepareIndex(f.gitDir, owner);
+      await writeFile(join(f.gitDir, 'index'), 'foreign index');
+      await expect(locks.populateEmptyIndex(item, 'sha1', owner)).rejects.toThrow();
+      expect(await readFile(join(f.gitDir, 'index'), 'utf8')).toBe('foreign index');
+      expect(await readFile(join(f.gitDir, item.name))).toEqual(Buffer.alloc(0));
+    });
+  } finally { await f.cleanup(); }
+}, 60_000);
