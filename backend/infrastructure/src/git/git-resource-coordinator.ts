@@ -1,5 +1,5 @@
 import type { GitIndexEvidence, GitLockEvidence, GitRefEvidence } from './windows-git-locks.js';
-import { execFileSync } from 'node:child_process';
+import { isFixedLocalVolume } from './windows-fixed-volume-probe.js';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -341,24 +341,6 @@ function createAgentRunSchema(database: DatabaseSync): void {
   ) STRICT;`);
 }
 
-function isFixedLocalVolume(root: string): boolean {
-  if (process.platform !== 'win32' || !/^[A-Za-z]:\\$/u.test(root)) return false;
-  const windowsDirectory = process.env.WINDIR ?? process.env.SystemRoot;
-  if (!windowsDirectory || !win32.isAbsolute(windowsDirectory)) return false;
-  const powershell = join(windowsDirectory, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const source = '[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode)] public static extern uint GetDriveType(string root);';
-  try {
-    const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
-    const result = execFileSync(powershell, [
-      '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
-      'Add-Type -Namespace CodrynR4 -Name DriveProbe -MemberDefinition ' + literal(source) + '; [CodrynR4.DriveProbe]::GetDriveType(' + literal(root) + ')',
-    ], { encoding: 'utf8', windowsHide: true, timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return result === '3';
-  } catch {
-    return false;
-  }
-}
-
 export async function resolveGitResource(commonDirInput: string): Promise<GitResource> {
   if (process.platform !== 'win32' || !win32.isAbsolute(commonDirInput) || commonDirInput.startsWith('\\\\')) {
     throw new Error('R4_GIT_RESOURCE_UNSUPPORTED');
@@ -366,7 +348,7 @@ export async function resolveGitResource(commonDirInput: string): Promise<GitRes
   try {
     const commonDir = await realpath(commonDirInput);
     const parsed = win32.parse(commonDir);
-    if (!/^[A-Za-z]:\\$/u.test(parsed.root) || !isFixedLocalVolume(parsed.root)) throw new Error('R4_GIT_RESOURCE_UNSUPPORTED');
+    if (!/^[A-Za-z]:\\$/u.test(parsed.root) || !(await isFixedLocalVolume(parsed.root))) throw new Error('R4_GIT_RESOURCE_UNSUPPORTED');
     const details = await stat(commonDir, { bigint: true });
     if (!details.isDirectory() || details.dev < 0n || details.ino <= 0n) throw new Error('R4_GIT_RESOURCE_UNSUPPORTED');
     return { commonDir, identity: fileIdentity(details) };
