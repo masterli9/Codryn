@@ -1238,3 +1238,60 @@ it.skipIf(process.platform !== 'win32').each(['owned', 'replaced'] as const)('ha
     expect(f.git('rev-parse', 'HEAD')).toBe(before);
   } finally { fake.mockRestore(); }
 }, 150_000);
+
+
+it.skipIf(process.platform !== 'win32')('recovers commit metadata after its owning host is killed', async () => {
+  const f = await fixture(), signal = AbortSignal.timeout(150_000);
+  await writeFile(f.path, 'next commit after crash\n'); f.git('add', 'project/file.ts');
+  const gitDir = await realpath(join(f.root, '.git'));
+  const coordinatorUrl = pathToFileURL(resolve('backend/infrastructure/src/git/git-resource-coordinator.ts')).href;
+  const locksUrl = pathToFileURL(resolve('backend/infrastructure/src/git/windows-git-locks.ts')).href;
+  const loaderUrl = pathToFileURL(resolve('apps/cli/src/typescript-resolution-loader.mjs')).href;
+  const code = `import { stat } from 'node:fs/promises';
+    import { GitResourceCoordinator, resolveGitResource } from ${JSON.stringify(coordinatorUrl)};
+    import { WindowsGitLocks } from ${JSON.stringify(locksUrl)};
+    const gitDir = process.argv[1], resource = await resolveGitResource(gitDir);
+    const details = await stat(gitDir, { bigint: true });
+    const worktreeId = { gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+    const coordinator = new GitResourceCoordinator({ profileId: 'crashed-ref-owner' });
+    await coordinator.withExclusive(resource, 'crashed-ref-operation', AbortSignal.timeout(90000), async lease => {
+      const item = await new WindowsGitLocks().prepareRef(gitDir, 'a'.repeat(40), { resource, lease });
+      await lease.rememberRef(item);
+      process.stdout.write('READY ' + item.name + '\\n');
+      await new Promise(resolve => process.stdin.once('data', resolve));
+    }, { kind: 'commit', worktreeId });`;
+  const owner = spawn(process.execPath, ['--no-warnings', '--experimental-loader', loaderUrl,
+    '--experimental-transform-types', '--input-type=module', '-e', code, gitDir],
+  { cwd: resolve('.'), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let output = '', errors = '';
+  owner.stderr.setEncoding('utf8'); owner.stderr.on('data', chunk => { errors += chunk; });
+  try {
+    const name = await Promise.race([new Promise<string>((resolveReady, reject) => {
+      owner.stdout.setEncoding('utf8');
+      owner.stdout.on('data', chunk => {
+        output += chunk;
+        const match = /READY (codryn-ref-[a-f0-9-]{36})/u.exec(output);
+        if (match?.[1]) resolveReady(match[1]);
+      });
+      owner.once('error', reject);
+      owner.once('exit', code => reject(new Error(`owner exited before ready: ${code}; ${errors}`)));
+    }), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('owner readiness timed out')), 60_000))]);
+    const exited = once(owner, 'exit');
+    expect(owner.kill()).toBe(true);
+    await exited;
+    const before = f.git('rev-parse', 'HEAD'), local = new LocalGitOperations(f.root), view = await local.read(signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const fake = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementation(async (_spec, lease) => {
+      await lease.recordNotStarted();
+      return { status: 'unsupported', exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0),
+        truncated: false, durationMs: 0, terminationConfirmed: true, notStarted: true };
+    });
+    try {
+      await expect(local.commit(view.snapshotId, 'not replayed', signal)).rejects.toThrow('R4_GIT_MUTATION_UNSUPPORTED');
+      await expect(stat(join(gitDir, name))).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(f.git('rev-parse', 'HEAD')).toBe(before);
+    } finally { fake.mockRestore(); }
+  } finally {
+    if (owner.exitCode === null && owner.signalCode === null) { owner.kill(); await once(owner, 'exit'); }
+  }
+}, 180_000);
