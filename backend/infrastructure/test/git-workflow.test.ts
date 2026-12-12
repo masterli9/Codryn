@@ -1335,3 +1335,75 @@ it.skipIf(process.platform !== 'win32')('recovers common commit metadata from a 
   try { expect(coordination.prepare('SELECT token FROM git_resource_lock_evidence').all()).toEqual([{ token: originalLock.token }]); }
   finally { coordination.close(); }
 }, 150_000);
+
+
+it.skipIf(process.platform !== 'win32')('recovers published commit metadata from a linked worktree after host death', async () => {
+  const f = await fixture(), signal = AbortSignal.timeout(240_000);
+  const parent = await mkdtemp(join(tmpdir(), 'codryn-r4-linked-crash-')); roots.push(parent);
+  const linked = join(parent, 'linked');
+  f.git('worktree', 'add', '-b', 'linked-crash-recovery', linked, 'HEAD');
+  const gitDir = await realpath(join(f.root, '.git'));
+  const headBefore = f.git('rev-parse', 'HEAD').trim();
+  await writeFile(f.path, 'committed before crash\n'); f.git('add', 'project/file.ts');
+  const operationUrl = pathToFileURL(resolve('backend/infrastructure/src/git/local-git-operations.ts')).href;
+  const coordinatorUrl = pathToFileURL(resolve('backend/infrastructure/src/git/git-resource-coordinator.ts')).href;
+  const locksUrl = pathToFileURL(resolve('backend/infrastructure/src/git/windows-git-locks.ts')).href;
+  const loaderUrl = pathToFileURL(resolve('apps/cli/src/typescript-resolution-loader.mjs')).href;
+  const code = `import { randomUUID } from 'node:crypto';
+    import { LocalGitOperations } from ${JSON.stringify(operationUrl)};
+    import { GitResourceCoordinator } from ${JSON.stringify(coordinatorUrl)};
+    import { WindowsGitLocks } from ${JSON.stringify(locksUrl)};
+    WindowsGitLocks.prototype.cleanupRef = async function(item) {
+      process.stdout.write('PUBLISHED ' + item.name + '\\n');
+      await new Promise(resolve => process.stdin.once('data', resolve));
+      throw new Error('test_should_have_terminated');
+    };
+    const local = new LocalGitOperations(process.argv[1]), signal = AbortSignal.timeout(210000);
+    const view = await local.read(signal);
+    if (!view.snapshotId) throw new Error('snapshot_missing');
+    await local.commit(view.snapshotId, 'published before crash', signal, {
+      coordinator: new GitResourceCoordinator({ profileId: 'published-owner' }), requestId: randomUUID(),
+      start: async () => {}, finish: async () => {}
+    });`;
+  const owner = spawn(process.execPath, ['--no-warnings', '--experimental-loader', loaderUrl,
+    '--experimental-transform-types', '--input-type=module', '-e', code, f.root],
+  { cwd: resolve('.'), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let output = '', errors = '';
+  owner.stderr.setEncoding('utf8'); owner.stderr.on('data', chunk => { errors += chunk; });
+  try {
+    const name = await Promise.race([new Promise<string>((resolveReady, reject) => {
+      owner.stdout.setEncoding('utf8');
+      owner.stdout.on('data', chunk => {
+        output += chunk;
+        const match = /PUBLISHED (codryn-ref-[a-f0-9-]{36})/u.exec(output);
+        if (match?.[1]) resolveReady(match[1]);
+      });
+      owner.once('error', reject);
+      owner.once('exit', code => reject(new Error(`owner exited before publication: ${code}; ${errors}`)));
+    }), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('publication timed out')), 180_000))]);
+    const committed = f.git('rev-parse', 'HEAD').trim();
+    expect(committed).not.toBe(headBefore);
+    expect(f.git('log', '-1', '--format=%s').trim()).toBe('published before crash');
+    const exited = once(owner, 'exit'); expect(owner.kill()).toBe(true); await exited;
+    await writeFile(join(linked, 'project', 'file.ts'), 'linked change\n');
+    f.git('-C', linked, 'add', 'project/file.ts');
+    const local = new LocalGitOperations(linked), view = await local.read(signal);
+    if (!view.snapshotId) throw new Error('Missing snapshot.');
+    const fake = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementation(async (_spec, lease) => {
+      await lease.recordNotStarted();
+      return { status: 'unsupported', exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0),
+        truncated: false, durationMs: 0, terminationConfirmed: true, notStarted: true };
+    });
+    try {
+      await expect(local.commit(view.snapshotId, 'not replayed', signal, {
+        coordinator: new GitResourceCoordinator({ profileId: 'linked-recovery' }), requestId: randomUUID(),
+        start: async () => undefined, finish: async () => undefined
+      })).rejects.toThrow('R4_GIT_MUTATION_UNSUPPORTED');
+      await expect(stat(join(gitDir, name))).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(f.git('rev-parse', 'HEAD').trim()).toBe(committed);
+      expect(f.git('-C', linked, 'rev-parse', 'HEAD').trim()).toBe(headBefore);
+    } finally { fake.mockRestore(); }
+  } finally {
+    if (owner.exitCode === null && owner.signalCode === null) { owner.kill(); await once(owner, 'exit'); }
+  }
+}, 270_000);

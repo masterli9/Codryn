@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Skutečný zdrojový Git commit byl zveřejněn, poté byl jeho testovací host tvrdě ukončen před úklidem a druhý profil v propojené pracovní kopii bezpečně uklidil evidovaná metadata (1/1). Původní HEAD zůstal na zveřejněném commitu, HEAD druhé větve se nezměnil a její další zápis byl testem záměrně zastaven. Test nepoužívá zabalený Electron ani trvalý audit původního profilu a nezahrnuje pád během běžícího Git procesu.
+
 Společná metadata lze obnovit také z druhé propojené pracovní kopie po získání sdílené rezervace; cílený test prošel 1/1 a zachoval cizí `HEAD.lock` i evidenci zámku původní pracovní kopie. Test předal uloženou evidenci mezi profily, nepředstavuje nový tvrdý pád zabalené aplikace.
 
 Po skutečném ukončení samostatného testovacího hosta po zaznamenání metadat je další profil bezpečně uklidil a HEAD zůstal nezměněný (1/1). Host byl ukončen před spuštěním zápisu reference, nejde o test zabalené aplikace ani pádu během běžícího Gitu.
