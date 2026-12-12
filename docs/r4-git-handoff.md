@@ -1,6 +1,6 @@
 # R4 Git operace — předání rozpracovaného stavu
 
-Stav k 12. prosinci 2026. Práce je na větvi `codex/r4-git-crash-recovery`. Nejde o dokončené ani přijaté R4. Hlavní větev nebyla touto prací měněna; další vývoj může pokračovat samostatně z hlavní větve. Před pozdějším navázáním stáhni aktuální větev, ověř stav pracovního stromu, historii a tyto podklady spolu s `r4-acceptance.md` a plánem `superpowers/plans/2026-12-06-r4-git-crash-recovery.md`.
+Stav k 12. prosinci 2026. Původní práce je na větvi `codex/r4-git-crash-recovery` (`c32cd2a`), integrační review probíhá na `codex/r4-integration-review`. Autor schválil její začlenění do `main` jako rozpracovaného vývojového základu. Nejde o dokončené ani přijaté R4. Novější R4 obsahuje starší `codex/r4-user-driven-design` (`faf2579`) i celý lokální `main` (`281b6b7`), včetně jeho tří commitů nad `origin/main` (`6136601`); ověřeno po fetchi. Před pozdějším navázáním stáhni aktuální větev, ověř stav pracovního stromu a historii. Čti také `r4-acceptance.md`, povinné pokračování v [roadmapě](product/ROADMAP.md#r4-integration-followup) a plán `superpowers/plans/2026-12-06-r4-git-crash-recovery.md`.
 
 ## Doložený dílčí výsledek
 
@@ -17,4 +17,4 @@ Stav k 12. prosinci 2026. Práce je na větvi `codex/r4-git-crash-recovery`. Nej
 4. Úplná zdrojová regrese na `ba26050` selhala: 879 testů prošlo, 25 selhalo, 4 byly přeskočeny a dva pracovní procesy Vitestu se nespustily. Většina Git selhání měla časové limity; samostatný test ignorovaného přejmenování a pozdější cílený test souběhu prošly. Další selhání včetně ACL úložiště klíčů a TypeScriptového průchodu nemají potvrzenou příčinu. Podrobnosti jsou v `r4-acceptance.md`.
 5. Poslední změny nebyly znovu sestaveny a ověřeny v zabalené aplikaci. Starší packaged důkazy patří staršímu zdrojovému stavu; neúspěšná desktopová brána nebyla nahrazena úspěšným během.
 
-Při dalším pokračování nejprve ověř aktuální změny na obou větvích a rozhodni, zda tyto dílčí změny začlenit společně nebo po samostatně ověřených commitech. Nepředpokládej, že přenos celé větve do hlavní větve je bezpečný jen proto, že cílené testy prošly.
+Při dalším pokračování vycházej z aktuální historie `main` a integračního PR; původní větve zůstávají dohledatelné. Cílené testy dokládají jen svůj rozsah. Sloučení tohoto vývojového základu neuzavírá uvedené mezery a neprokazuje obecnou bezpečnost Git obnovy.

@@ -1,5 +1,22 @@
 # R4 — ověření návaznosti chatu
 
+## Integrační review vývojového základu — 12. prosince 2026
+
+**R4 zůstává rozpracované a nepřijaté.** Autor výslovně schválil začlenění dosavadní práce do `main` jako použitelného vývojového základu. Krátké review historie a kritických Git/agentních cest neodhalilo novou zásadní překážku takové integrace; nejde o úplný bezpečnostní audit ani uzavření dokončovací brány.
+
+Po fetchi zůstává lokální `main` (`281b6b7`) tři commity nad `origin/main` (`6136601`). `faf2579` ze starší R4 větve je předkem `c32cd2a` z navazující větve, která obsahuje dalších 38 commitů i celý lokální `main`. Integrační větev `codex/r4-integration-review` vychází z `c32cd2a`. Pracovní strom byl čistý; ancestry kontroly i shoda zadávacích DOCX/PDF s lokálním `main` prošly. Historie se nepřepisuje.
+
+Aktuálně provedené kontroly nad tímto zdrojovým stavem, Node 24.19.0 / npm 11.3.0 na Windows:
+
+- `npm.cmd run typecheck`, `npm.cmd run lint` a `npm.cmd run check:deps` prošly (424 modulů / 1 559 vazeb).
+- Sada `windows-fixed-volume-probe`, `sqlite-git-operation-audit`, `git-agent-run-coordinator`, `local-git-command`, `git-lock-evidence` a core `tool-execution-harness` prošla **27/27 za 26,11 s**. Spuštěna přes `node node_modules/vitest/vitest.mjs run` s uvedenými testovacími soubory, `--maxWorkers=1 --no-file-parallelism`.
+- `git-workflow.test.ts`, projekt `host-integration`, filtr `stages and unstages through the protected Git path with audit|commits the reviewed index through the protected Git path with audit|blocks stage, unstage and commit when an earlier Git action needs recovery|recovers published commit metadata from a linked worktree after host death`, `--maxWorkers=1 --no-file-parallelism`: **4 passed / 43 skipped filtrem, 206,64 s**. Skutečné dočasné Git repozitáře, audit stage/unstage a commitu, odmítnutí neobnovené akce, ukončení hosta po publikaci a následná obnova auditu bez replay. Nejde o pád během běžícího Gitu ani o zabalený Electron.
+- Testy běžely mimo omezený sandbox, bez placeného API. `git diff --check` prošlo. Produkční kód se při tomto review neměnil.
+
+Úplná zdrojová regrese **879 passed / 25 failed / 4 skipped se dvěma nespouštěnými pracovními procesy zůstává neúspěšná**. Cílené úspěchy nepotvrzují příčinu původních selhání, zejména ACL úložiště klíčů, TypeScriptového průchodu a timeoutů. Úplná sada, nové balení ani dlouhá desktopová brána se zde neopakovaly; starší neúspěšná desktopová brána není nahrazena úspěchem a starší balíčky nejsou důkazem pro aktuální zdroje.
+
+Povinné dokončení je evidované v [roadmapě](product/ROADMAP.md#r4-integration-followup), [Git předání](r4-git-handoff.md) a [matici požadavků](r4-requirement-matrix.md). Patří sem vlastnictví náhradního indexu commitu, okno výměny metadat, bezpečná obnova registrace agenta a hranice nepřímého Gitu ze shellu. Nejisté vlastnictví dál blokuje zápisy; cizí zámky se automaticky nemažou. `FR-VCS-20`, ostatní otevřené M/O1 položky a osobní přijetí se sloučením neuzavírají.
+
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
 Kontrola typu disku nyní používá sdílený čtecí proces, ale každý požadavek znovu zjišťuje aktuální stav. Pět cílených testů pokrylo čerstvost, souběh, shodu s Windows API a bezpečné odmítnutí při chybném výstupu, ukončení a timeoutu (5/5). Následně společně prošly skutečný stage/unstage, souběžná mutace a ignorované přejmenování (3/3, 144 s). Typy, lint a hranice závislostí prošly (424 modulů / 1 559 vazeb). Úplná zdrojová ani desktopová regrese po této úpravě neběžela; předchozí selhání tím nejsou plošně vyřešena.

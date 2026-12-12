@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Integrační review R4 — 12. prosince 2026
+
+- Autor výslovně schválil začlenění rozpracovaného R4 do `main` jako použitelného vývojového základu, pokud krátké review neodhalí zásadní překážku. Nejde o přijetí R4, splnění celé O1 ani povolení přeskočit bezpečnostní dokončovací brány.
+- Po aktualizaci vzdálených referencí má `main` (`281b6b7`) stále tři lokální commity nad `origin/main` (`6136601`). `codex/r4-user-driven-design` (`faf2579`) je předkem `codex/r4-git-crash-recovery` (`c32cd2a`, dalších 38 commitů); novější větev obsahuje také celý lokální `main`. Integrační větev `codex/r4-integration-review` vychází z `c32cd2a`, bez přepisování historie a bez vynechání těchto změn.
+- Povinná následná práce a podmínky dokončení jsou v [roadmapě](docs/product/ROADMAP.md#r4-integration-followup), [předání Gitu](docs/r4-git-handoff.md) a [akceptaci R4](docs/r4-acceptance.md). Úplná neúspěšná regrese 879/25 a neúspěšná desktopová brána nejsou nahrazené cílenými úspěchy. Starší balíčky nedokládají aktuální zdrojový stav.
+
 ## Opakovaná živá evidence R4 — 22. listopadu 2026
 
 - Samostatná následná diagnostika v2 s capem 0,10 USD / 24 požadavků prošla 1/1; v3 zůstává 5/6 a její neúspěch se nenahrazuje. Devět požadavků má známý horní odhad 0,003024 USD a rezervaci 0,04767325 USD. Včetně všech minulých rezervací činí konzervativní součet 0,544470375 USD z 0,60 USD. Pokus větší cap nevyužil a neprokazuje jeho příčinný účinek. Důkaz je oddělený v `docs/evals/r4-storage-v2-supplemental-summary-2026-11-22.json`.

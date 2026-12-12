@@ -1,5 +1,9 @@
 # R4 Git Crash Recovery Implementation Plan
 
+## Stav při integračním review — 12. prosince 2026
+
+Plán zůstává rozpracovaný. Dosavadní implementace a důkazy z `codex/r4-git-crash-recovery` se začleňují společně s hlavní R4 prací jako vývojový základ; sloučení do `main` není splnění tohoto plánu ani `FR-VCS-20`. Aktuální výchozí bod určuje historie integračního PR, [Git předání](../../r4-git-handoff.md) a [povinné pokračování v roadmapě](../../product/ROADMAP.md#r4-integration-followup). Historický patch uvedený níže znovu slepě neaplikuj: jeho části jsou již přepracované v implementaci. Nezaškrtnuté kroky a historické dílčí výsledky nejsou důkazem dokončené záruky.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Pracuj samostatně, vždy jen na právě ověřovaném kroku.
 
 **Goal:** Po pádu Codryn hosta se žádná další stavová Git operace nad sdíleným zdrojem nespustí, dokud backend neprokáže, že přerušená operace už nemůže zapisovat. Každý požadavek má auditní stopu a obnovení ho znovu nespustí.

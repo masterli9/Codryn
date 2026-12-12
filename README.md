@@ -1,5 +1,7 @@
 # Codryn
 
+Aktuálně se integruje **rozpracovaný vývojový základ R4**: návaznost chatu, TypeScript nástroje, kontext, otázky a lokální Git. R4 není dokončené ani přijaté. Úplná zdrojová regrese má nevyřešená selhání a aktuální zdroje nemají nový úspěšný úplný desktopový průchod. Před používáním Git obnovy čtěte [známá omezení](docs/r4-git-handoff.md); při nejistotě zůstávají operace blokované, zámky nemažte bez prokázaného vlastnictví a konce procesů. [Povinná navazující práce](docs/product/ROADMAP.md#r4-integration-followup) musí být dokončena před přijetím R4.
+
 Codryn je školní desktopový programovací nástroj pro Windows 11. R3 přidává pracovní plochu nad backendem R2: projekty a chaty, průběžný výstup, schvalování, diff (přehled změn), ověření a bezpečný návrat. Stav k 1. listopadu 2026: implementace má automatické a packaged důkazy, [čerstvý živý GUI protokol](docs/evals/r3-desktop-2026-11-01.md) dosáhl v poslední sérii 4/5; dvě předchozí série 0/5 s chybami testovacího ovladače zůstávají zachované. Osobní přijetí autora a vypsané mezery vizuálního/streamového ověření zůstávají otevřené. Celé O1 ani školní verze tím nejsou dokončené.
 
 Autorita: [PROJECT_CONTEXT](PROJECT_CONTEXT.md), [PRD v1.1](PRD_v1.1.md). Podrobné výsledky a omezení: [R3 akceptace](docs/r3-acceptance.md), [architektura](docs/architecture/r3-desktop.md), [autorský průchod](docs/r3-author-checklist.md).

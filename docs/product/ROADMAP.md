@@ -307,6 +307,24 @@ R3 je dokončeno, když Electron ovládá stejný referenční průchod jako CLI
 
 ## 8. R4 – schopná široká alfa
 
+<a id="r4-integration-followup"></a>
+
+### Stav integrace a povinné dokončení R4
+
+Autor schválil začlenění dosavadní práce jako **rozpracovaného vývojového základu**. Sloučení do `main` neuzavírá tento krok, bezpečnostní záruky, akceptaci ani závislosti R5. Produktový kontrakt nadále určuje PRD v1.1; historické odkazy na v1.0 níže nejsou změnou této autority.
+
+Před označením R4 za dokončené je nutné:
+
+- [ ] Doložit bezpečné vlastnictví pomocného indexu nahrazeného Gitem při commitu a jeho obnovu/úklid. Neověřené soubory ani cizí zámky automaticky nemazat.
+- [ ] Uzavřít okno pro výměnu pomocných metadat mezi kontrolou a otevřením Gitem; oddělený prototyp není integrovaná ochrana.
+- [ ] Doložit konec všech relevantních procesů a bezpečnou obnovu registrace agenta po pádu napříč profily a propojenými pracovními kopiemi. Nejistota musí dál blokovat zápisy.
+- [ ] Vyřešit vymahatelnou hranici pro nepřímý Git ze schváleného shellu či skriptu, případně schválit změnu produktového kontraktu. Samotné rozpoznání přímého `git` není úplná izolace; `FR-VCS-20` zůstává otevřené.
+- [ ] Diagnostikovat neúspěšnou zdrojovou regresi na `ba26050` (879 passed / 25 failed / 4 skipped, dva nespouštěné pracovní procesy), včetně ACL úložiště klíčů, TypeScript průchodu, časových limitů a souběhu. Cílené úspěchy nejsou náhradou nové úspěšné regrese po opravách.
+- [ ] Sestavit a ověřit aktuální zdroje v zabalené aplikaci, doplnit pádové scénáře a úspěšný relevantní desktopový průchod. Starší packaged důkazy a izolované opakování neopravují neúspěšnou úplnou bránu.
+- [ ] Uzavřít ostatní otevřené M/O1 položky matice [R4 akceptace](../r4-acceptance.md), včetně `FR-CTX-17`, `FR-LLM-12` a `AC-O1-25`, a doložit osobní přijetí; dřívější mezery R3 se sloučením automaticky neuzavírají.
+
+Technické pokračování: [Git handoff](../r4-git-handoff.md) a [plán obnovy](../superpowers/plans/2026-12-06-r4-git-crash-recovery.md). Krátké integrační review a skutečně provedené kontroly jsou na začátku [akceptace R4](../r4-acceptance.md). Pořadí práce zůstává: bezpečnost a diagnostika → cílené opravy → zdrojová regrese → aktuální balíček a desktopové důkazy → přijetí R4 → dokončení brány R5.
+
 ### Cíl
 
 Doplnit rozlišující schopnosti a povinný funkční rozsah první obhajoby nad stabilní agentní smyčkou.
