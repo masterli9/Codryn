@@ -8,7 +8,7 @@ import { ContextPathPolicy } from '../filesystem/context-path-policy.js';
 import { readBoundedContextFile } from '../filesystem/read-bounded-context-file.js';
 import { gitCommandArguments, gitExecutable, GitFailure, requirePassiveGitFilters, runLocalGit } from './local-git-command.js';
 import { assertActiveGitIndexLease, assertActiveGitResourceLease, GitResourceCoordinator, resolveGitResource, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
-import { WindowsGitLocks, type GitLockEvidence } from './windows-git-locks.js';
+import { WindowsGitLocks, type GitIndexEvidence, type GitLockEvidence } from './windows-git-locks.js';
 import { MAX_STDIN_BYTES, privateGitIndexName, protectedGitEnvironment, verifiedGitExecutable, verifyGitInstallation, WindowsGitMutationExecutor, type GitMutationResult, type VerifiedGitInstallation, type WindowsGitMutationSpec } from './windows-git-mutation-executor.js';
 
 const normalized = (value: string) => value.replaceAll('\\', '/');
@@ -452,7 +452,7 @@ export class LocalGitOperations {
   }
 
   private async withIndex<T>(snapshotId: string, signal: AbortSignal, resource: GitResource, lease: GitResourceLease,
-    action: (state: Snapshot, temporary: string, publish: () => Promise<void>) => Promise<T>) {
+    action: (state: Snapshot, temporary: string, publish: () => Promise<void>) => Promise<T>, trackTemporary = false) {
     const state = await this.require(snapshotId, signal);
     assertActiveGitIndexLease(lease, resource, state.gitDir);
     const locks = new WindowsGitLocks(), ownership = { resource, lease };
@@ -466,9 +466,16 @@ export class LocalGitOperations {
       if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
       await lease.forgetLock(prior.token);
     }
-    const temporary = join(state.gitDir, `codryn-index-${randomUUID()}`);
+    let temporary = join(state.gitDir, `codryn-index-${randomUUID()}`);
+    let indexEvidence: GitIndexEvidence | undefined;
     const remembered: GitLockEvidence[] = [];
     let preserve = false;
+    const cleanupIndex = async () => {
+      if (!indexEvidence) return;
+      const result = await locks.cleanupIndex(indexEvidence, ownership);
+      if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
+      await lease.forgetIndex(indexEvidence.name);
+    };
     const cleanupLocks = async () => {
       for (const item of remembered) {
         const result = await locks.cleanup(item, ownership);
@@ -495,9 +502,19 @@ export class LocalGitOperations {
         if (!info.isFile() || info.isSymbolicLink() || await realpath(state.index) !== state.index) throw safeError('R3_STALE_VIEW');
         const bytes = await readBoundedContextFile(state.index, 32 * 1024 * 1024, info);
         if (!bytes || digest(bytes) !== state.indexHash) throw safeError('R3_STALE_VIEW');
-        const file = await open(temporary, 'wx');
-        try { await file.writeFile(bytes); } finally { await file.close(); }
-        await utimes(temporary, info.atime, info.mtime);
+        if (trackTemporary) {
+          // Record the worker and file before writing or passing the name to Git.
+          preserve = true;
+          indexEvidence = await locks.prepareIndex(state.gitDir, ownership);
+          temporary = join(state.gitDir, indexEvidence.name);
+          await lease.rememberIndex(indexEvidence);
+          await locks.populateIndex(indexEvidence, state.indexHash, ownership);
+          preserve = false;
+        } else {
+          const file = await open(temporary, 'wx');
+          try { await file.writeFile(bytes); } finally { await file.close(); }
+          await utimes(temporary, info.atime, info.mtime);
+        }
       }
       return await action(latest, temporary, async () => {
         await this.require(snapshotId, signal);
@@ -515,8 +532,8 @@ export class LocalGitOperations {
       throw error;
     } finally {
       if (!preserve) {
-        // Git may replace its temporary index; its current identity is not yet journaled.
-        // Leave it for manual inspection instead of unlinking an unproven file.
+        await cleanupIndex();
+        // Git may replace an unjournaled temporary index; leave it for inspection.
         await cleanupLocks();
       }
     }
@@ -571,7 +588,7 @@ export class LocalGitOperations {
         }
       });
       await publish();
-        });
+        }, true);
       } catch (error) {
         if (!(error instanceof ProtectedGitCommandFailure) || error.outcome !== 'unconfirmed') await audit?.finish('indeterminate');
         throw error;

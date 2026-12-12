@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { link, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -284,6 +285,28 @@ it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('retains tempo
       expect(await locks.cleanupIndex(saved, owner)).toBe('removed');
       await owner.lease.forgetIndex(saved.name);
       expect(await owner.lease.pendingIndexes()).toEqual([]);
+    });
+  } finally { await f.cleanup(); }
+}, 90_000);
+
+
+it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('copies the current index only into the verified temporary file', async () => {
+  const f = await fixture();
+  try {
+    const locks = new WindowsGitLocks();
+    const bytes = Buffer.from('real index fixture');
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    await writeFile(join(f.gitDir, 'index'), bytes);
+    await f.withLease(async owner => {
+      const item = await locks.prepareIndex(f.gitDir, owner);
+      await expect(locks.populateIndex(item, '0'.repeat(64), owner)).rejects.toThrow();
+      expect(await readFile(join(f.gitDir, item.name))).toEqual(Buffer.alloc(0));
+      await locks.populateIndex(item, hash, owner);
+      expect(await readFile(join(f.gitDir, item.name))).toEqual(bytes);
+      await rename(join(f.gitDir, item.name), join(f.gitDir, item.name + '.old'));
+      await writeFile(join(f.gitDir, item.name), 'foreign');
+      await expect(locks.populateIndex(item, hash, owner)).rejects.toThrow();
+      expect(await readFile(join(f.gitDir, item.name), 'utf8')).toBe('foreign');
     });
   } finally { await f.cleanup(); }
 }, 90_000);

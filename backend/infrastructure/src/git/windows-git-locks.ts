@@ -142,6 +142,13 @@ export class WindowsGitLocks {
     return result as GitIndexEvidence;
   }
 
+  async populateIndex(evidence: GitIndexEvidence, hash: string, ownership: GitLockOwnership): Promise<void> {
+    if (!directoryPattern.test(evidence.gitDir) || !/^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(evidence.name)
+      || !identityPattern.test(evidence.directoryId) || !identityPattern.test(evidence.fileId) || !/^[a-f0-9]{64}$/u.test(hash)) throw unavailable();
+    assertActiveGitIndexLease(ownership.lease, ownership.resource, evidence.gitDir);
+    if (await runWorker(this.workerPath, { action: 'populate-index', evidence, hash }, ownership.lease) !== 'populated') throw unavailable();
+  }
+
   async cleanupIndex(evidence: GitIndexEvidence, ownership: GitLockOwnership): Promise<'removed' | 'absent' | 'manual'> {
     if (!directoryPattern.test(evidence.gitDir) || !/^codryn-index-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(evidence.name)
       || !identityPattern.test(evidence.directoryId) || !identityPattern.test(evidence.fileId)) return 'manual';

@@ -718,7 +718,7 @@ it.skipIf(process.platform !== 'win32').each(['indeterminate', 'exception'] as c
     expect(names).toContain('HEAD.lock');
     expect(names.some(name => name.startsWith('codryn-index-'))).toBe(true);
     const coordination = new DatabaseSync(join(f.root, '.git', 'codryn', 'git-coordination.sqlite'), { readOnly: true });
-    try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 2 }); }
+    try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 3 }); }
     finally { coordination.close(); }
     expect(host.resources.database.prepare('SELECT status FROM local_git_actions WHERE project_id=? AND request_id=?').get(project.id, requestId))
       .toEqual({ status: 'started' });

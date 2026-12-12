@@ -9,7 +9,7 @@ try {
   $encoded = [Console]::In.ReadLine()
   if (!$encoded -or $encoded.Length -gt 16384) { throw 'request_missing' }
   $request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
-  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
+  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index', 'populate-index')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
   Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -79,6 +79,9 @@ public static class CodrynGitLocks
     static extern bool ReadFile(SafeFileHandle file, byte[] bytes, uint count, out uint transferred, IntPtr overlapped);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool WriteFile(SafeFileHandle file, byte[] bytes, uint count, out uint transferred, IntPtr overlapped);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetFileTime(SafeFileHandle file, IntPtr creation,
+        ref System.Runtime.InteropServices.ComTypes.FILETIME access, ref System.Runtime.InteropServices.ComTypes.FILETIME write);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool FlushFileBuffers(SafeFileHandle file);
     [DllImport("ntdll.dll")]
@@ -238,6 +241,41 @@ public static class CodrynGitLocks
         }
     }
 
+    public static string PopulateIndex(string gitDir, string name, string directoryId, string fileId, string expectedHash)
+    {
+        CheckIndexName(name);
+        if (expectedHash == null || !Regex.IsMatch(expectedHash, @"\A[a-f0-9]{64}\z")) throw new IOException("invalid_hash");
+        using (var directory = new DirectoryChain(gitDir, false)) {
+            if (directory.Identity != directoryId) throw new IOException("directory_changed");
+            using (var source = OpenRelative(directory.Handle, "index", GenericRead, ShareRead, OpenExisting, NativeNonDirectory)) {
+                if (source == null) throw new IOException("source_missing");
+                var sourceInfo = ReadInfo(source);
+                if ((sourceInfo.Attributes & Directory) != 0 || sourceInfo.SizeHigh != 0 || sourceInfo.SizeLow > 32 * 1024 * 1024)
+                    throw new IOException("source_invalid");
+                var bytes = new byte[sourceInfo.SizeLow];
+                uint read;
+                if (!ReadFile(source, bytes, (uint)bytes.Length, out read, IntPtr.Zero) || read != bytes.Length) throw LastError();
+                string hash;
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    hash = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+                if (hash != expectedHash) throw new IOException("source_changed");
+                using (var target = OpenRelative(directory.Handle, name, GenericWrite | ReadAttributes, ShareRead, OpenExisting, NativeNonDirectory)) {
+                    if (target == null) throw new IOException("target_missing");
+                    var info = ReadInfo(target);
+                    if ((info.Attributes & Directory) != 0 || info.Links != 1 || info.SizeHigh != 0 || info.SizeLow != 0
+                        || ReadIdentity(target, info) != fileId) throw new IOException("target_changed");
+                    uint written;
+                    if (!WriteFile(target, bytes, (uint)bytes.Length, out written, IntPtr.Zero) || written != bytes.Length)
+                        throw LastError();
+                    var access = new System.Runtime.InteropServices.ComTypes.FILETIME { dwLowDateTime = unchecked((int)sourceInfo.AccessLow), dwHighDateTime = unchecked((int)sourceInfo.AccessHigh) };
+                    var write = new System.Runtime.InteropServices.ComTypes.FILETIME { dwLowDateTime = unchecked((int)sourceInfo.WriteLow), dwHighDateTime = unchecked((int)sourceInfo.WriteHigh) };
+                    if (!SetFileTime(target, IntPtr.Zero, ref access, ref write) || !FlushFileBuffers(target)) throw LastError();
+                }
+            }
+        }
+        return "populated";
+    }
+
     public static string CleanupIndex(string gitDir, string name, string directoryId, string fileId)
     {
         CheckIndexName(name);
@@ -344,6 +382,9 @@ public static class CodrynGitLocks
 '@
   if ($request.action -eq 'prepare-index') {
     $result = [CodrynGitLocks]::PrepareIndex([string]$request.gitDir, [string]$request.name)
+  } elseif ($request.action -eq 'populate-index') {
+    $item = $request.evidence
+    $result = [CodrynGitLocks]::PopulateIndex([string]$item.gitDir, [string]$item.name, [string]$item.directoryId, [string]$item.fileId, [string]$request.hash)
   } elseif ($request.action -eq 'cleanup-index') {
     $item = $request.evidence
     $result = [CodrynGitLocks]::CleanupIndex([string]$item.gitDir, [string]$item.name, [string]$item.directoryId, [string]$item.fileId)
