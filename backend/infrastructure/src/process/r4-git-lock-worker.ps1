@@ -9,7 +9,7 @@ try {
   $encoded = [Console]::In.ReadLine()
   if (!$encoded -or $encoded.Length -gt 16384) { throw 'request_missing' }
   $request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded)) | ConvertFrom-Json
-  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index', 'populate-index', 'populate-empty-index')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
+  if (($request.action -in @('publish', 'cleanup', 'prepare-index', 'cleanup-index', 'populate-index', 'populate-empty-index', 'prepare-ref', 'cleanup-ref')) -ne $Mutation.IsPresent) { throw 'mutation_handshake_required' }
   Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -22,7 +22,7 @@ using Microsoft.Win32.SafeHandles;
 
 public static class CodrynGitLocks
 {
-    const uint ReadAttributes = 0x80, AddFile = 0x2, Delete = 0x10000, Synchronize = 0x100000;
+    const uint ReadAttributes = 0x80, AddFile = 0x2, AddSubdirectory = 0x4, Delete = 0x10000, Synchronize = 0x100000;
     const uint GenericRead = 0x80000000, GenericWrite = 0x40000000;
     const uint ShareRead = 1, ShareWrite = 2, ShareDelete = 4, WinOpenExisting = 3, OpenExisting = 1, CreateNew = 2;
     const uint Directory = 0x10, ReparsePoint = 0x400, OpenDirectoryFlags = 0x02200000;
@@ -171,7 +171,7 @@ public static class CodrynGitLocks
                 RequireDirectory(handle);
                 var segments = path.Substring(root.Length).Split('\\');
                 for (int i = 0; i < segments.Length; i++) {
-                    var access = ReadAttributes | (write && i == segments.Length - 1 ? AddFile : 0);
+                    var access = ReadAttributes | (write && i == segments.Length - 1 ? AddFile | AddSubdirectory : 0);
                     handle = OpenRelative(Handle, segments[i], access, ShareRead | ShareWrite, OpenExisting, NativeDirectory);
                     if (handle == null) throw new IOException("directory_missing");
                     handles.Add(handle);
@@ -217,6 +217,68 @@ public static class CodrynGitLocks
         IoStatusBlock io;
         var status = NtSetInformationFile(handle, out io, new byte[] { 1 }, 1, FileDispositionInformation);
         if (status < 0) throw NativeError(status);
+    }
+
+    static void CheckRef(string name, string commit)
+    {
+        if (name == null || !Regex.IsMatch(name, @"\Acodryn-ref-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z")
+            || commit == null || !Regex.IsMatch(commit, @"\A(?:[a-f0-9]{40}|[a-f0-9]{64})\z")) throw new IOException("invalid_ref");
+    }
+
+    public static object PrepareRef(string commonDir, string name, string commit)
+    {
+        CheckRef(name, commit);
+        using (var parent = new DirectoryChain(commonDir, true))
+        using (var directory = OpenRelative(parent.Handle, name, ReadAttributes | AddFile | Delete, ShareRead, CreateNew, NativeDirectory | NativeWriteThrough)) {
+            var opened = new List<SafeFileHandle>();
+            try {
+                var dirInfo = ReadInfo(directory);
+                if ((dirInfo.Attributes & Directory) == 0) throw new IOException("not_directory");
+                var names = new string[] { "commondir", "HEAD" };
+                var values = new string[] { "..\n", commit + "\n" };
+                var ids = new string[2];
+                for (int i = 0; i < 2; i++) {
+                    var file = OpenRelative(directory, names[i], GenericWrite | Delete | ReadAttributes, ShareRead, CreateNew, NativeNonDirectory | NativeWriteThrough);
+                    opened.Add(file);
+                    var info = ReadInfo(file);
+                    if ((info.Attributes & Directory) != 0 || info.Links != 1) throw new IOException("not_private");
+                    var bytes = Encoding.ASCII.GetBytes(values[i]);
+                    uint written;
+                    if (!WriteFile(file, bytes, (uint)bytes.Length, out written, IntPtr.Zero)
+                        || written != bytes.Length || !FlushFileBuffers(file)) throw LastError();
+                    ids[i] = ReadIdentity(file, info);
+                }
+                return new { commonDir = commonDir, name = name, commit = commit, parentId = parent.Identity,
+                    directoryId = ReadIdentity(directory, dirInfo), commonId = ids[0], headId = ids[1] };
+            } catch {
+                foreach (var file in opened) { try { DeleteByHandle(file); } catch { } }
+                foreach (var file in opened) file.Dispose();
+                opened.Clear();
+                try { DeleteByHandle(directory); } catch { }
+                throw;
+            } finally { foreach (var file in opened) file.Dispose(); }
+        }
+    }
+
+    public static string CleanupRef(string commonDir, string name, string commit, string parentId, string directoryId, string commonId, string headId)
+    {
+        CheckRef(name, commit);
+        try {
+            using (var parent = new DirectoryChain(commonDir, false)) {
+                if (parent.Identity != parentId) return "manual";
+                using (var directory = OpenRelative(parent.Handle, name, ReadAttributes | Delete, ShareRead, OpenExisting, NativeDirectory)) {
+                    if (directory == null) return "absent";
+                    var info = ReadInfo(directory);
+                    if ((info.Attributes & Directory) == 0 || ReadIdentity(directory, info) != directoryId) return "manual";
+                    var head = CleanupOne(directory, "HEAD", commit + "\n", headId);
+                    var common = CleanupOne(directory, "commondir", "..\n", commonId);
+                    if (head == "manual" || common == "manual") return "manual";
+                    DeleteByHandle(directory);
+                }
+                using (var remaining = OpenRelative(parent.Handle, name, ReadAttributes, ShareRead | ShareWrite | ShareDelete, OpenExisting, NativeDirectory))
+                    return remaining == null ? "removed" : "manual";
+            }
+        } catch { return "manual"; }
     }
 
     static void CheckIndexName(string name)
@@ -409,7 +471,12 @@ public static class CodrynGitLocks
     }
 }
 '@
-  if ($request.action -eq 'prepare-index') {
+  if ($request.action -eq 'prepare-ref') {
+    $result = [CodrynGitLocks]::PrepareRef([string]$request.commonDir, [string]$request.name, [string]$request.commit)
+  } elseif ($request.action -eq 'cleanup-ref') {
+    $item = $request.evidence
+    $result = [CodrynGitLocks]::CleanupRef([string]$item.commonDir, [string]$item.name, [string]$item.commit, [string]$item.parentId, [string]$item.directoryId, [string]$item.commonId, [string]$item.headId)
+  } elseif ($request.action -eq 'prepare-index') {
     $result = [CodrynGitLocks]::PrepareIndex([string]$request.gitDir, [string]$request.name)
   } elseif ($request.action -eq 'populate-empty-index') {
     $item = $request.evidence

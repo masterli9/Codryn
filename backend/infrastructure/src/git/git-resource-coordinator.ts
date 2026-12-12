@@ -85,6 +85,14 @@ export function assertActiveGitIndexLease(lease: unknown, resource: GitResource,
   validateWorktreeIdentity(resource, capability.worktree);
 }
 
+export function assertActiveGitCommitLease(lease: unknown, resource: GitResource, commonDir: string): asserts lease is GitIndexEvidenceLease {
+  assertActiveGitResourceLease(lease, resource);
+  const capability = activeLeaseCapabilities.get(lease);
+  if (!capability?.worktree || capability.operationKind !== 'commit'
+    || win32.relative(resource.commonDir, commonDir) !== '') throw new Error('R4_GIT_LEASE_RESOURCE_MISMATCH');
+  validateWorktreeIdentity(resource, capability.worktree);
+}
+
 function validLockEvidence(value: unknown): value is GitLockEvidence {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<GitLockEvidence>;

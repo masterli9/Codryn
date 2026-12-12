@@ -25,7 +25,10 @@ async function fixture() {
   const withLease = <T>(run: (ownership: GitLockOwnership) => Promise<T>) =>
     coordinator.withExclusive(resource, 'native-lock', AbortSignal.timeout(45_000),
       lease => run({ resource, lease }), { kind: 'index-only', worktreeId });
-  return { gitDir, withLease, cleanup: () => rm(root, { recursive: true, force: true }) };
+  const withCommitLease = <T>(run: (ownership: GitLockOwnership) => Promise<T>) =>
+    coordinator.withExclusive(resource, 'native-ref', AbortSignal.timeout(45_000),
+      lease => run({ resource, lease }), { kind: 'commit', worktreeId });
+  return { gitDir, withLease, withCommitLease, cleanup: () => rm(root, { recursive: true, force: true }) };
 }
 
 describe.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('Windows Git lock ownership', () => {
@@ -325,3 +328,35 @@ it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('does not init
     });
   } finally { await f.cleanup(); }
 }, 60_000);
+
+
+it.skipIf(process.platform !== 'win32' || process.arch !== 'x64')('cleans only proven commit metadata and preserves a replaced directory', async () => {
+  const f = await fixture(), locks = new WindowsGitLocks(), commit = 'a'.repeat(40);
+  try {
+    const item = await f.withCommitLease(owner => locks.prepareRef(f.gitDir, commit, owner));
+    const directory = join(f.gitDir, item.name);
+    expect(await readFile(join(directory, 'commondir'), 'utf8')).toBe('..\n');
+    expect(await readFile(join(directory, 'HEAD'), 'utf8')).toBe(commit + '\n');
+    await f.withCommitLease(async owner => {
+      expect(await locks.cleanupRef(item, owner)).toBe('removed');
+    });
+    await expect(stat(directory)).rejects.toMatchObject({ code: 'ENOENT' });
+    const replaced = await f.withCommitLease(owner => locks.prepareRef(f.gitDir, commit, owner));
+    const target = join(f.gitDir, replaced.name);
+    await rename(target, target + '.old');
+    await mkdir(target);
+    await writeFile(join(target, 'foreign'), 'keep');
+    await f.withCommitLease(async owner => {
+      expect(await locks.cleanupRef(replaced, owner)).toBe('manual');
+    });
+    expect(await readFile(join(target, 'foreign'), 'utf8')).toBe('keep');
+    const childChanged = await f.withCommitLease(owner => locks.prepareRef(f.gitDir, commit, owner));
+    const child = join(f.gitDir, childChanged.name, 'HEAD');
+    await rename(child, child + '.old');
+    await writeFile(child, 'foreign HEAD');
+    await f.withCommitLease(async owner => {
+      expect(await locks.cleanupRef(childChanged, owner)).toBe('manual');
+    });
+    expect(await readFile(child, 'utf8')).toBe('foreign HEAD');
+  } finally { await f.cleanup(); }
+}, 120_000);

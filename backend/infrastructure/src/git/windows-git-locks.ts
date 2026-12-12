@@ -3,10 +3,20 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertActiveGitIndexLease, type GitProcessIdentity, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
+import { assertActiveGitCommitLease, assertActiveGitIndexLease, type GitProcessIdentity, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
 import { protectedGitEnvironment } from './windows-git-mutation-executor.js';
 
 export type GitLockName = 'HEAD.lock' | 'index.lock';
+
+export interface GitRefEvidence {
+  readonly commonDir: string;
+  readonly name: string;
+  readonly commit: string;
+  readonly parentId: string;
+  readonly directoryId: string;
+  readonly headId: string;
+  readonly commonId: string;
+}
 
 export interface GitIndexEvidence {
   readonly gitDir: string;
@@ -43,6 +53,15 @@ function isEvidence(item: unknown): item is GitLockEvidence {
     && typeof evidence.token === 'string' && tokenPattern.test(evidence.token)
     && typeof evidence.directoryId === 'string' && identityPattern.test(evidence.directoryId)
     && typeof evidence.fileId === 'string' && identityPattern.test(evidence.fileId);
+}
+
+function isRefEvidence(item: unknown): item is GitRefEvidence {
+  if (!item || typeof item !== 'object') return false;
+  const evidence = item as Partial<GitRefEvidence>;
+  return typeof evidence.commonDir === 'string' && directoryPattern.test(evidence.commonDir)
+    && typeof evidence.name === 'string' && /^codryn-ref-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(evidence.name)
+    && typeof evidence.commit === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u.test(evidence.commit)
+    && [evidence.parentId, evidence.directoryId, evidence.headId, evidence.commonId].every(value => typeof value === 'string' && identityPattern.test(value));
 }
 
 async function runWorker(workerPath: string, request: unknown, lease?: GitResourceLease): Promise<unknown> {
@@ -130,6 +149,22 @@ export class WindowsGitLocks {
       || result.some((item, index) => !isEvidence(item) || item.gitDir !== gitDir
         || item.name !== locks[index]?.name || item.token !== locks[index]?.token)) throw unavailable();
     return result as GitLockEvidence[];
+  }
+
+  async prepareRef(commonDir: string, commit: string, ownership: GitLockOwnership): Promise<GitRefEvidence> {
+    assertActiveGitCommitLease(ownership.lease, ownership.resource, commonDir);
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u.test(commit)) throw unavailable();
+    const name = `codryn-ref-${randomUUID()}`;
+    const result = await runWorker(this.workerPath, { action: 'prepare-ref', commonDir, name, commit }, ownership.lease);
+    if (!isRefEvidence(result) || result.commonDir !== commonDir || result.name !== name || result.commit !== commit) throw unavailable();
+    return result;
+  }
+
+  async cleanupRef(evidence: GitRefEvidence, ownership: GitLockOwnership): Promise<'removed' | 'absent' | 'manual'> {
+    if (!isRefEvidence(evidence)) return 'manual';
+    assertActiveGitCommitLease(ownership.lease, ownership.resource, evidence.commonDir);
+    const result = await runWorker(this.workerPath, { action: 'cleanup-ref', evidence }, ownership.lease);
+    return result === 'removed' || result === 'absent' ? result : 'manual';
   }
 
   async prepareIndex(gitDir: string, ownership: GitLockOwnership): Promise<GitIndexEvidence> {
