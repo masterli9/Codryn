@@ -1295,3 +1295,43 @@ it.skipIf(process.platform !== 'win32')('recovers commit metadata after its owni
     if (owner.exitCode === null && owner.signalCode === null) { owner.kill(); await once(owner, 'exit'); }
   }
 }, 180_000);
+
+
+it.skipIf(process.platform !== 'win32')('recovers common commit metadata from a linked worktree', async () => {
+  const f = await fixture(), signal = AbortSignal.timeout(120_000);
+  const parent = await mkdtemp(join(tmpdir(), 'codryn-r4-linked-ref-')); roots.push(parent);
+  const linked = join(parent, 'linked');
+  f.git('worktree', 'add', '-b', 'linked-ref-recovery', linked, 'HEAD');
+  const commonDir = await realpath(join(f.root, '.git'));
+  const linkedDir = await realpath(f.git('-C', linked, 'rev-parse', '--absolute-git-dir').trim());
+  const resource = await resolveGitResource(commonDir);
+  await writeFile(join(commonDir, 'HEAD.lock'), 'foreign lock', { flag: 'wx' });
+  const identity = async (gitDir: string) => {
+    const info = await stat(gitDir, { bigint: true });
+    return { gitDir, identity: info.dev.toString(16) + ':' + info.ino.toString(16) };
+  };
+  const coordinator = new GitResourceCoordinator({ profileId: 'ref-source' }), locks = new WindowsGitLocks();
+  const [originalLock] = await locks.prepare(commonDir, ['index.lock']);
+  if (!originalLock) throw new Error('Missing lock evidence.');
+  const saved = await coordinator.withExclusive(resource, randomUUID(), signal, async lease => {
+    const evidence = await locks.prepareRef(commonDir, 'a'.repeat(40), { resource, lease });
+    assertActiveGitCommitLease(lease, resource, commonDir);
+    await lease.rememberRef(evidence);
+    await lease.rememberLock(originalLock);
+    return evidence;
+  }, { kind: 'commit', worktreeId: await identity(commonDir) });
+  const other = new GitResourceCoordinator({ profileId: 'ref-linked' });
+  await other.withExclusive(resource, randomUUID(), signal, async lease => {
+    assertActiveGitCommitLease(lease, resource, commonDir);
+    await lease.recordNotStarted();
+    expect(await lease.pendingRefs()).toEqual([saved]);
+    expect(await lease.pendingLocks()).toEqual([]);
+    expect(await locks.cleanupRef(saved, { resource, lease })).toBe('removed');
+    await lease.forgetRef(saved.name);
+  }, { kind: 'commit', worktreeId: await identity(linkedDir) });
+  await expect(stat(join(commonDir, saved.name))).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(await readFile(join(commonDir, 'HEAD.lock'), 'utf8')).toBe('foreign lock');
+  const coordination = new DatabaseSync(join(commonDir, 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+  try { expect(coordination.prepare('SELECT token FROM git_resource_lock_evidence').all()).toEqual([{ token: originalLock.token }]); }
+  finally { coordination.close(); }
+}, 150_000);

@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Společná metadata lze obnovit také z druhé propojené pracovní kopie po získání sdílené rezervace; cílený test prošel 1/1 a zachoval cizí `HEAD.lock` i evidenci zámku původní pracovní kopie. Test předal uloženou evidenci mezi profily, nepředstavuje nový tvrdý pád zabalené aplikace.
+
 Po skutečném ukončení samostatného testovacího hosta po zaznamenání metadat je další profil bezpečně uklidil a HEAD zůstal nezměněný (1/1). Host byl ukončen před spuštěním zápisu reference, nejde o test zabalené aplikace ani pádu během běžícího Gitu.
 
 Commit nyní ukládá identitu pomocných metadat před zveřejněním reference a po prokázaném konci je uklidí; při další operaci obnoví dříve evidovaná metadata. Běžný skutečný commit prošel 1/1 a tři cílené scénáře obnovy, cizí náhrady a nejistého konce prošly 3/3. Nejde o nový důkaz tvrdého pádu hosta; pomocný index při commitu a obnova běhu agenta po pádu zůstávají otevřené.
