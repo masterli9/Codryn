@@ -7,7 +7,7 @@ import type { GitItem, GitSide, GitSnapshot } from '@codryn/shared';
 import { ContextPathPolicy } from '../filesystem/context-path-policy.js';
 import { readBoundedContextFile } from '../filesystem/read-bounded-context-file.js';
 import { gitCommandArguments, gitExecutable, GitFailure, requirePassiveGitFilters, runLocalGit } from './local-git-command.js';
-import { assertActiveGitIndexLease, assertActiveGitResourceLease, GitResourceCoordinator, resolveGitResource, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
+import { assertActiveGitCommitLease, assertActiveGitIndexLease, assertActiveGitResourceLease, GitResourceCoordinator, resolveGitResource, type GitResource, type GitResourceLease } from './git-resource-coordinator.js';
 import { WindowsGitLocks, type GitIndexEvidence, type GitLockEvidence } from './windows-git-locks.js';
 import { MAX_STDIN_BYTES, privateGitIndexName, protectedGitEnvironment, verifiedGitExecutable, verifyGitInstallation, WindowsGitMutationExecutor, type GitMutationResult, type VerifiedGitInstallation, type WindowsGitMutationSpec } from './windows-git-mutation-executor.js';
 
@@ -654,6 +654,13 @@ export class LocalGitOperations {
         runProtectedGitCommand({ executable, cwd: original.root, args, ...extra, signal, resource, lease, beforeStart,
           executor: new WindowsGitMutationExecutor({ verifyExecutable: verifyGitInstallation }) });
       try {
+        assertActiveGitCommitLease(lease, resource, resource.commonDir);
+        const refLocks = new WindowsGitLocks(), ownership = { resource, lease };
+        for (const prior of await lease.pendingRefs()) {
+          const result = await refLocks.cleanupRef(prior, ownership);
+          if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
+          await lease.forgetRef(prior.name);
+        }
         await local.withIndex(snapshotId, signal, resource, lease, async (state, index) => {
           if (!state.view.canCommit || !state.headRef || !gitBranchSchema.safeParse(state.view.branch).success) throw safeError('R4_GIT_UNSAFE');
           const old = state.view.head;
@@ -661,12 +668,25 @@ export class LocalGitOperations {
           const commit = gitObjectIdSchema.parse((await protectedCommand(['commit-tree', tree, ...(old ? ['-p', old] : []), '-F', '-'],
             { stdin: Buffer.from(gitMessageSchema.parse(message) + '\n', 'utf8'), index })).stdout.toString('utf8').trim());
           await local.require(snapshotId, signal);
-          const metadata = await mkdtemp(join(state.commonDir, 'codryn-ref-'));
-          await writeFile(join(metadata, 'commondir'), '..\n', { flag: 'wx' });
-          await writeFile(join(metadata, 'HEAD'), commit + '\n', { flag: 'wx' });
-          await protectedCommand([`--git-dir=${metadata}`, 'update-ref', '--no-deref', '-m', 'commit: Codryn',
-            state.headRef, commit, old ?? '0'.repeat(commit.length)]);
-          // Metadata is left in place until its physical ownership can be journaled.
+          const refEvidence = await refLocks.prepareRef(state.commonDir, commit, ownership);
+          await lease.rememberRef(refEvidence);
+          const metadata = join(state.commonDir, refEvidence.name);
+          let preserveRef = true;
+          const cleanupRef = async () => {
+            const result = await refLocks.cleanupRef(refEvidence, ownership);
+            if (result === 'manual') throw safeError('R3_RECOVERY_REQUIRED');
+            await lease.forgetRef(refEvidence.name);
+          };
+          try {
+            await protectedCommand([`--git-dir=${metadata}`, 'update-ref', '--no-deref', '-m', 'commit: Codryn',
+              state.headRef, commit, old ?? '0'.repeat(commit.length)]);
+            preserveRef = false;
+          } catch (error) {
+            if (error instanceof ProtectedGitCommandFailure && error.outcome !== 'unconfirmed') preserveRef = false;
+            throw error;
+          } finally {
+            if (!preserveRef) await cleanupRef();
+          }
 
         });
       } catch (error) {

@@ -2,6 +2,8 @@
 
 ## Dílčí pokračování Git obnovy — 11. prosince 2026
 
+Commit nyní ukládá identitu pomocných metadat před zveřejněním reference a po prokázaném konci je uklidí; při další operaci obnoví dříve evidovaná metadata. Běžný skutečný commit prošel 1/1 a tři cílené scénáře obnovy, cizí náhrady a nejistého konce prošly 3/3. Nejde o nový důkaz tvrdého pádu hosta; pomocný index při commitu a obnova běhu agenta po pádu zůstávají otevřené.
+
 Identitu pomocných metadat lze nově zapsat do sdílené evidence a obnovit pod další rezervací; cílený test ověřil i souběh s indexem a Git zámkem a odmítnutí záměny záznamů (1/1). Skutečný commit ji zatím nepoužívá.
 
 Nativní základ úklidu metadat commitu nyní ověřuje fyzickou identitu nadřazeného adresáře, samotného adresáře a obou jeho souborů; test zachoval podvržený adresář i podvržený HEAD (1/1). Tento pomocník zatím není napojen na skutečný commit ani na trvalou evidenci, takže automatická obnova metadat zůstává otevřená.

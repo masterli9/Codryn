@@ -13,7 +13,7 @@ import * as localGitCommand from '../src/git/local-git-command.js';
 import { LocalGitOperations } from '../src/git/local-git-operations.js';
 import { WindowsGitLocks } from '../src/git/windows-git-locks.js';
 import { getCurrentProcessIdentity, WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
-import { assertActiveGitIndexLease, GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
+import { assertActiveGitCommitLease, assertActiveGitIndexLease, GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 import { createR2Infrastructure } from '../src/create-r2-infrastructure.js';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { SqliteGitOperationAudit } from '../src/persistence/sqlite-git-operation-audit.js';
@@ -806,6 +806,9 @@ it.skipIf(process.platform !== 'win32')('preserves commit evidence when referenc
     expect(names).toContain('index.lock'); expect(names).toContain('HEAD.lock');
     expect(names.some(name => name.startsWith('codryn-index-'))).toBe(true);
     expect(names.some(name => name.startsWith('codryn-ref-'))).toBe(true);
+    const coordination = new DatabaseSync(join(f.root, '.git', 'codryn', 'git-coordination.sqlite'), { readOnly: true });
+    try { expect(coordination.prepare('SELECT count(*) AS n FROM git_resource_lock_evidence').get()).toEqual({ n: 3 }); }
+    finally { coordination.close(); }
     expect(host.resources.database.prepare('SELECT status FROM local_git_actions WHERE project_id=? AND request_id=?').get(project.id, requestId))
       .toEqual({ status: 'started' });
   } finally { fake.mockRestore(); await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
@@ -828,6 +831,7 @@ it.skipIf(process.platform !== 'win32')('commits the reviewed index through the 
     expect(f.git('log', '-1', '--format=%s').trim()).toBe('Protected message');
     expect(f.git('show', 'HEAD:project/file.ts')).toBe('reviewed content\n');
     expect(await readFile(f.path, 'utf8')).toBe('later working content\n');
+    expect((await readdir(join(f.root, '.git'))).some(name => name.startsWith('codryn-ref-'))).toBe(false);
     expect(host.resources.database.prepare("SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY sequence").all(requestId))
       .toEqual([{ status: 'queued' }, { status: 'started' }, { status: 'applied' }]);
   } finally { await host.shutdown(AbortSignal.timeout(30_000)); host.close(); }
@@ -1192,3 +1196,45 @@ it.skipIf(process.platform !== 'win32')('refuses to update the current branch wh
   expect(f.git('rev-parse', 'HEAD').trim()).toBe(before);
   expect(await readFile(lock, 'utf8')).toBe('existing lock');
 }, 40_000);
+
+
+it.skipIf(process.platform !== 'win32').each(['owned', 'replaced'] as const)('handles %s commit metadata before the next commit', async disposition => {
+  const f = await fixture(), signal = AbortSignal.timeout(120_000);
+  const gitDir = await realpath(join(f.root, '.git'));
+  const resource = await resolveGitResource(gitDir);
+  const details = await stat(gitDir, { bigint: true });
+  const worktreeId = { gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
+  const coordinator = new GitResourceCoordinator({ profileId: 'old-ref-owner' });
+  const previous = await coordinator.withExclusive(resource, randomUUID(), signal, async lease => {
+    const item = await new WindowsGitLocks().prepareRef(gitDir, 'a'.repeat(40), { resource, lease });
+    assertActiveGitCommitLease(lease, resource, gitDir);
+    await lease.rememberRef(item);
+    return item;
+  }, { kind: 'commit', worktreeId });
+  const directory = join(gitDir, previous.name);
+  if (disposition === 'replaced') {
+    await rename(directory, directory + '.old');
+    await mkdir(directory);
+    await writeFile(join(directory, 'foreign'), 'keep');
+  }
+  await writeFile(f.path, 'next commit\n'); f.git('add', 'project/file.ts');
+  const before = f.git('rev-parse', 'HEAD'), local = new LocalGitOperations(f.root), view = await local.read(signal);
+  if (!view.snapshotId) throw new Error('Missing snapshot.');
+  const fake = vi.spyOn(WindowsGitMutationExecutor.prototype, 'run').mockImplementation(async (_spec, lease) => {
+    await lease.recordNotStarted();
+    return { status: 'unsupported', exitCode: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0),
+      truncated: false, durationMs: 0, terminationConfirmed: true, notStarted: true };
+  });
+  try {
+    await expect(local.commit(view.snapshotId, 'not published', signal)).rejects.toThrow(
+      disposition === 'owned' ? 'R4_GIT_MUTATION_UNSUPPORTED' : 'R3_RECOVERY_REQUIRED');
+    if (disposition === 'owned') {
+      await expect(stat(directory)).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(fake).toHaveBeenCalled();
+    } else {
+      expect(await readFile(join(directory, 'foreign'), 'utf8')).toBe('keep');
+      expect(fake).not.toHaveBeenCalled();
+    }
+    expect(f.git('rev-parse', 'HEAD')).toBe(before);
+  } finally { fake.mockRestore(); }
+}, 150_000);
