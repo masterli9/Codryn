@@ -1340,33 +1340,30 @@ it.skipIf(process.platform !== 'win32')('recovers common commit metadata from a 
 it.skipIf(process.platform !== 'win32')('recovers published commit metadata from a linked worktree after host death', async () => {
   const f = await fixture(), signal = AbortSignal.timeout(240_000);
   const parent = await mkdtemp(join(tmpdir(), 'codryn-r4-linked-crash-')); roots.push(parent);
-  const linked = join(parent, 'linked');
+  const linked = join(parent, 'linked'), profile = join(parent, 'profile'), requestId = randomUUID();
+  await mkdir(profile);
   f.git('worktree', 'add', '-b', 'linked-crash-recovery', linked, 'HEAD');
   const gitDir = await realpath(join(f.root, '.git'));
   const headBefore = f.git('rev-parse', 'HEAD').trim();
   await writeFile(f.path, 'committed before crash\n'); f.git('add', 'project/file.ts');
-  const operationUrl = pathToFileURL(resolve('backend/infrastructure/src/git/local-git-operations.ts')).href;
-  const coordinatorUrl = pathToFileURL(resolve('backend/infrastructure/src/git/git-resource-coordinator.ts')).href;
+  const hostUrl = pathToFileURL(resolve('backend/infrastructure/src/create-r3-infrastructure.ts')).href;
   const locksUrl = pathToFileURL(resolve('backend/infrastructure/src/git/windows-git-locks.ts')).href;
   const loaderUrl = pathToFileURL(resolve('apps/cli/src/typescript-resolution-loader.mjs')).href;
-  const code = `import { randomUUID } from 'node:crypto';
-    import { LocalGitOperations } from ${JSON.stringify(operationUrl)};
-    import { GitResourceCoordinator } from ${JSON.stringify(coordinatorUrl)};
+  const code = `import { createR3Infrastructure } from ${JSON.stringify(hostUrl)};
     import { WindowsGitLocks } from ${JSON.stringify(locksUrl)};
     WindowsGitLocks.prototype.cleanupRef = async function(item) {
       process.stdout.write('PUBLISHED ' + item.name + '\\n');
       await new Promise(resolve => process.stdin.once('data', resolve));
       throw new Error('test_should_have_terminated');
     };
-    const local = new LocalGitOperations(process.argv[1]), signal = AbortSignal.timeout(210000);
-    const view = await local.read(signal);
+    const host = await createR3Infrastructure({ userDataPath: process.argv[2],
+      runtimeFactory: () => async () => { throw new Error('unexpected_agent'); } });
+    const signal = AbortSignal.timeout(210000), project = await host.projects.open(process.argv[1], signal);
+    const view = await host.localGit.status(project.id, signal);
     if (!view.snapshotId) throw new Error('snapshot_missing');
-    await local.commit(view.snapshotId, 'published before crash', signal, {
-      coordinator: new GitResourceCoordinator({ profileId: 'published-owner' }), requestId: randomUUID(),
-      start: async () => {}, finish: async () => {}
-    });`;
+    await host.localGit.mutate(project.id, process.argv[3], 'commit', view.snapshotId, 'published before crash', signal);`;
   const owner = spawn(process.execPath, ['--no-warnings', '--experimental-loader', loaderUrl,
-    '--experimental-transform-types', '--input-type=module', '-e', code, f.root],
+    '--experimental-transform-types', '--input-type=module', '-e', code, f.root, profile, requestId],
   { cwd: resolve('.'), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
   let output = '', errors = '';
   owner.stderr.setEncoding('utf8'); owner.stderr.on('data', chunk => { errors += chunk; });
@@ -1403,6 +1400,17 @@ it.skipIf(process.platform !== 'win32')('recovers published commit metadata from
       expect(f.git('rev-parse', 'HEAD').trim()).toBe(committed);
       expect(f.git('-C', linked, 'rev-parse', 'HEAD').trim()).toBe(headBefore);
     } finally { fake.mockRestore(); }
+    const restored = await createR3Infrastructure({ userDataPath: profile,
+      runtimeFactory: () => async () => { throw new Error('Git recovery must not start an agent.'); } });
+    try {
+      expect(restored.resources.database.prepare('SELECT status FROM local_git_actions WHERE request_id=?').get(requestId))
+        .toEqual({ status: 'indeterminate' });
+      expect(restored.resources.database.prepare("SELECT json_extract(payload_json,'$.status') AS status FROM events WHERE event_type='git.operation' AND correlation_id=? ORDER BY sequence").all(requestId))
+        .toEqual([{ status: 'queued' }, { status: 'started' }, { status: 'indeterminate' }]);
+      expect(restored.resources.database.prepare('SELECT count(*) AS n FROM workspace_mutations WHERE mutation_id=?').get(requestId))
+        .toEqual({ n: 1 });
+      expect(f.git('rev-parse', 'HEAD').trim()).toBe(committed);
+    } finally { await restored.shutdown(AbortSignal.timeout(30_000)); restored.close(); }
   } finally {
     if (owner.exitCode === null && owner.signalCode === null) { owner.kill(); await once(owner, 'exit'); }
   }
