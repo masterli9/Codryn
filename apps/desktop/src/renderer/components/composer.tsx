@@ -252,11 +252,14 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
           const next={...draft,workflow:event.target.value?builtinWorkflowSchema.parse(event.target.value):undefined};
           setDraft(next);drafts.current.set(chatId,next);
         }}><option value="">Běžný úkol</option><option value="planning@1.0.0">Plán · čtení projektu</option><option value="verification@1.0.0">Ověření · čtení a povolené příkazy</option></select></label>
-        <span className="meta">{archived ? 'Archivovaný chat' : busy ? 'Běh nebo načítání chatu' : picker ? 'Šipky a Enter vyberou · Esc zavře' : searchReferences ? '@ hledá v projektu · Enter odešle · Shift+Enter nový řádek' : 'Enter odešle · Shift+Enter nový řádek'}</span>
         <button className="primary" type="submit" disabled={sending || authorizing || busy || archived || !draft.text.trim()} aria-label="Odeslat úkol"><Icon name="send" />{sending ? 'Odesílání…' : 'Odeslat'}</button>
       </div>
     </form>
     {error && <p role="alert" className="error">{error}</p>}
-    <p className="hint">Nové zadání navazuje na tento chat s omezenou historií dokončených výměn.</p>
+    <div className="composer-help">
+      <span>{archived ? 'Archivovaný chat' : busy ? 'Běh nebo načítání chatu' : picker ? 'Šipky vyberou · Enter potvrdí · Esc zavře' : searchReferences ? '@ přidá soubor nebo složku' : ''}</span>
+      <span>Enter odešle · Shift+Enter nový řádek</span>
+    </div>
+    <p className="sr-only">Nové zadání navazuje na tento chat s omezenou historií dokončených výměn.</p>
   </footer>;
 }
