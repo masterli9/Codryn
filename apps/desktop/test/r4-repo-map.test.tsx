@@ -24,3 +24,13 @@ it('shows the progress of a deep scan and provides an independent cancel action'
   fireEvent.click(await screen.findByRole('button', { name: 'Zrušit prohlubování mapy' }));
   expect(await screen.findByText('Prohlubování mapy bylo zrušeno')).toBeTruthy();
 });
+
+it('shows loading and retries an unavailable initial map status',async()=>{
+  const client=new R3Client({invoke:vi.fn(),onUpdate:()=>()=>undefined});
+  const call=vi.spyOn(client,'call').mockRejectedValueOnce(new Error('offline')).mockResolvedValue({mode:'quick',state:'ready',entries:3,scanned:3,instructions:0});
+  render(<ProjectMap client={client} projectId={id(100)}/>);
+  expect(screen.getByRole('status').textContent).toContain('Načítání mapy');
+  fireEvent.click(await screen.findByRole('button',{name:'Zkusit načíst mapu znovu'}));
+  await screen.findByText('Mapa projektu je připravená');
+  expect(call).toHaveBeenCalledTimes(2);
+});

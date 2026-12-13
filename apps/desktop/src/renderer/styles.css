@@ -175,3 +175,9 @@ fieldset{border:1px solid var(--border);border-radius:10px}
 @supports (appearance:base-select){.composer-footer label select{display:flex}}
 
 .detail-body [role=tabpanel]:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:4px}
+
+/* Keep long clarification forms reachable in the minimum desktop window. */
+.workspace>.question-card{flex:0 1 auto;min-height:0;max-height:45%;overflow-y:auto;overscroll-behavior:contain}
+
+.run-outcome{padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--soft);font-size:13px;margin:12px 0}
+.run-outcome p{margin:0}.run-outcome p+p{margin-top:6px}

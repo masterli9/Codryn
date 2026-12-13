@@ -9,3 +9,14 @@ it('offers a direct return to the active run after backend rejects busy provider
   const client=new R3Client({invoke:vi.fn(),onUpdate:()=>()=>undefined});vi.spyOn(client,'call').mockResolvedValueOnce(provider).mockRejectedValueOnce(new Error('R3_PROJECT_BUSY: Probíhá běh.'));const returnToRun=vi.fn();render(<Settings client={client} close={()=>undefined} changed={()=>undefined} returnToRun={returnToRun}/>);
   fireEvent.click(await screen.findByRole('button',{name:'Odstranit klíč'}));fireEvent.click(await screen.findByRole('button',{name:'Přejít k aktivnímu běhu'}));expect(returnToRun).toHaveBeenCalledTimes(1);
 });
+
+it('explains initial loading and permits recovery after settings fail to load',async()=>{
+  const client=new R3Client({invoke:vi.fn(),onUpdate:()=>()=>undefined});
+  const call=vi.spyOn(client,'call').mockRejectedValueOnce(new Error('offline')).mockResolvedValue(provider);
+  render(<Settings client={client} close={()=>undefined} changed={()=>undefined} returnToRun={()=>undefined}/>);
+  expect(screen.getByRole('status').textContent).toBe('Načítání nastavení…');
+  fireEvent.click(await screen.findByRole('button',{name:'Zkusit načíst nastavení znovu'}));
+  await screen.findByRole('combobox',{name:'Režim modelu'});
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(call).toHaveBeenCalledTimes(2);
+});

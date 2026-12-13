@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup,fireEvent,render,screen,waitFor } from '@testing-library/react';
+import { act,cleanup,fireEvent,render,screen,waitFor } from '@testing-library/react';
 import { afterEach,beforeAll,expect,it,vi } from 'vitest';
 import type { R3IpcRequest } from '@codryn/shared';
 import { Workspace } from '../src/renderer/workspace.js';
@@ -45,4 +45,38 @@ it('replaces loading with an error when the chat cannot be attached', async () =
   await screen.findByRole('heading',{name:'Chat se nepodařilo načíst'});
   expect(screen.queryByRole('heading',{name:'Načítání chatu…'})).toBeNull();
   expect(screen.getByRole('button',{name:'Obnovit chat'})).toBeTruthy();
+});
+
+it('ignores a delayed history page after switching chats',async()=>{
+  const {call,values}=await setup();const first=values[0];if(!first)throw new Error('fixture');
+  first.beforeMessageSequence=2;
+  fireEvent.click(screen.getByRole('button',{name:'Chat 1'}));
+  await screen.findByRole('button',{name:'Starší zprávy'});
+  let finish:(value:unknown)=>void=()=>undefined;
+  call.mockImplementationOnce((()=>new Promise<unknown>(resolve=>{finish=resolve;})) as typeof R3Client.prototype.call);
+  fireEvent.click(screen.getByRole('button',{name:'Starší zprávy'}));
+  fireEvent.click(screen.getByRole('button',{name:'Chat 2'}));
+  await screen.findByRole('heading',{name:'Chat 2'});
+  await act(async()=>finish({messages:[{...first.messages[0],id:id(9000),text:'Stará zpráva jiného chatu'}],beforeMessageSequence:null}));
+  await waitFor(()=>expect(screen.queryByText('Stará zpráva jiného chatu')).toBeNull());
+});
+it('invalidates an in-flight historical detail when reloading project chats',async()=>{
+  const {call,values}=await setup();let finish:(value:unknown)=>void=()=>undefined;
+  call.mockImplementationOnce((()=>new Promise<unknown>(resolve=>{finish=resolve;})) as typeof R3Client.prototype.call);
+  fireEvent.click(screen.getByRole('button',{name:'Detail běhu'}));
+  const first=values[0];if(!first)throw new Error('fixture');
+  fireEvent.change(screen.getByRole('combobox',{name:'Vybraný projekt'}),{target:{value:first.project.id}});
+  await screen.findByRole('heading',{name:'Chat 1'});
+  await act(async()=>finish({...first,run:first.run}));
+  await waitFor(()=>expect(screen.queryByText(/Historický běh/)).toBeNull());
+});
+
+it('ignores a delayed historical-detail error after switching chats',async()=>{
+  const {call}=await setup();let reject:(error:Error)=>void=()=>undefined;
+  call.mockImplementationOnce((()=>new Promise<unknown>((_resolve,fail)=>{reject=fail;})) as typeof R3Client.prototype.call);
+  fireEvent.click(screen.getByRole('button',{name:'Detail běhu'}));
+  fireEvent.click(screen.getByRole('button',{name:'Chat 2'}));
+  await screen.findByRole('heading',{name:'Chat 2'});
+  await act(async()=>reject(new Error('Chyba detailu předchozího chatu')));
+  expect(screen.queryByText('Chyba detailu předchozího chatu')).toBeNull();
 });
