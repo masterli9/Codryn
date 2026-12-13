@@ -21,3 +21,28 @@ it('keeps settings usable when the active run has already ended',async()=>{const
 it('does not expose stop when the target finishes between lookup and attach',async()=>{const {values}=await setup();fireEvent.click(screen.getByRole('button',{name:'Nastavení'}));fireEvent.click(await screen.findByRole('button',{name:'Odstranit klíč'}));const button=await screen.findByRole('button',{name:'Přejít k aktivnímu běhu'});const target=values[1];if(!target)throw new Error('Missing fixture');target.run={...run(),state:'finished',phase:'completed'};fireEvent.click(button);await screen.findByRole('heading',{name:'Chat 2'});expect(screen.queryByRole('button',{name:'Zastavit'})).toBeNull();});
 it('shows a diagnostics error, prevents duplicate runs and permits an explicit retry',async()=>{const {diagnostics}=await setup();let reject:(error:Error)=>void=()=>undefined;diagnostics.mockImplementationOnce(()=>new Promise((_resolve,fail)=>{reject=fail;}));fireEvent.click(screen.getByRole('button',{name:'Diagnostika'}));const button=await screen.findByRole('button',{name:'Spustit diagnostiku'});fireEvent.click(button);fireEvent.click(button);expect(diagnostics).toHaveBeenCalledTimes(1);reject(new Error('Diagnostika není dostupná během jiného běhu.'));await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Spustit diagnostiku'}));await screen.findByText('Databáze je dostupná.');expect(diagnostics).toHaveBeenCalledTimes(2);});
 it('reuses the whole submit payload after a lost answer even if provider settings changed',async()=>{const {submit}=await setup();submit.mockRejectedValueOnce(new Error('Ztracená odpověď'));fireEvent.click(screen.getByRole('button',{name:'Nový pokus'}));fireEvent.click(screen.getByRole('button',{name:'Odeslat úkol'}));await screen.findByRole('alert');fireEvent.click(screen.getByRole('button',{name:'Nastavení'}));const limit=await screen.findByRole('spinbutton',{name:'Limit kroků'});fireEvent.change(limit,{target:{value:'8'}});await waitFor(()=>expect((limit as HTMLInputElement).value).toBe('8'));fireEvent.click(screen.getByRole('button',{name:'Zavřít dialog'}));fireEvent.click(screen.getByRole('button',{name:'Odeslat úkol'}));await waitFor(()=>expect(submit).toHaveBeenCalledTimes(2));expect(submit.mock.calls[1]?.[0]).toEqual(submit.mock.calls[0]?.[0]);});
+
+it('does not reserve a detail column before a chat is selected', async () => {
+  const client = new R3Client({invoke:vi.fn(),onUpdate:()=>()=>undefined});
+  vi.spyOn(client,'call').mockImplementation((async (operation:string) => operation === 'project.list' ? [] : provider) as typeof client.call);
+  const view = render(<Workspace client={client}/>);
+  await screen.findByRole('heading',{name:'Začněte projektem'});
+  expect(view.container.querySelector('.shell')?.classList.contains('detail-open')).toBe(false);
+});
+
+it('replaces loading with an error when the chat cannot be attached', async () => {
+  const value = snapshot();
+  const client = new R3Client({invoke:vi.fn(),onUpdate:()=>()=>undefined});
+  vi.spyOn(client,'call').mockImplementation((async (operation:string) => {
+    if (operation === 'project.list') return [value.project];
+    if (operation === 'settings.get') return provider;
+    if (operation === 'chat.list') return [value.chat];
+    throw new Error('unavailable');
+  }) as typeof client.call);
+  render(<Workspace client={client}/>);
+  await screen.findByRole('option',{name:value.project.displayName});
+  fireEvent.change(screen.getByRole('combobox',{name:'Vybraný projekt'}),{target:{value:value.project.id}});
+  await screen.findByRole('heading',{name:'Chat se nepodařilo načíst'});
+  expect(screen.queryByRole('heading',{name:'Načítání chatu…'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Obnovit chat'})).toBeTruthy();
+});

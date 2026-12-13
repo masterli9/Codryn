@@ -93,3 +93,10 @@ it('renders model and command HTML as inert text and exposes both truncation not
   value.commands=[{callId:'call',executable:'node',args:['fixture'],cwd:'fixture',status:'succeeded',exitCode:0,durationMs:20,treeStopped:true,stdoutTail:html,stderrTail:html,truncated:true,outputAvailable:true}];value.activity=[{...activity(1),summary:html,details:[{label:'HTML',value:html}],detailsTruncated:true}];
   const view=render(show(value));expect(screen.getByText('Výstup je zkrácený.')).toBeTruthy();expect(screen.getByText('Podrobnosti byly zkráceny.')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Zobrazit výstup'}));await screen.findByText('Výstup byl zkrácen na uložený limit.');expect(view.container.querySelectorAll('script,img,a,iframe')).toHaveLength(0);expect(view.container.textContent).toContain(html);expect(Reflect.get(globalThis,'codrynInjected')).toBeUndefined();
 });
+
+it('explains empty command and activity sections', () => {
+  const {show}=setup(async()=>undefined);
+  render(show({...snapshot(),commands:[],activity:[],beforeActivitySequence:null}));
+  expect(screen.getByText('Žádné příkazy.')).toBeTruthy();
+  expect(screen.getByText('Zatím žádná aktivita.')).toBeTruthy();
+});

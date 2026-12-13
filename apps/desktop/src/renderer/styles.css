@@ -82,3 +82,39 @@ dialog h2{font-size:19px}
 .git-paths{margin:0;padding:0;list-style:none}
 .git-paths>li{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .git-paths>li button{max-width:100%;overflow-wrap:anywhere}
+
+/* A compact, consistent workspace. Native selects retain their keyboard behavior. */
+select{appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%235a675f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+:root[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23b0bbb3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.theme-label select{padding-right:28px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+dialog button:not(.primary),.detail section button,.permission button:not(.primary),.reference-picker button{border-color:var(--border)}
+dialog button:hover:not(:disabled),.detail section button:hover:not(:disabled){border-color:var(--control-border)}
+dialog header button{border-color:transparent!important}
+dialog textarea{background:var(--panel);border:1px solid var(--control-border);border-radius:9px;padding:8px 10px;resize:vertical}
+.workspace header>div:first-child{min-width:0}
+.header-actions button{border-color:var(--border)}
+.header-actions button[aria-label="Zobrazit detail"]{border-color:var(--control-border)}
+.empty-chat{max-width:520px;margin:6vh auto;color:var(--muted)}
+.empty-chat h2{color:var(--text);font-size:18px;margin:0 0 6px}
+.empty-chat p{margin:0}
+.composer{padding:10px 12px;border-color:var(--control-border)}
+.composer textarea{display:block;min-height:60px;padding:2px 0 8px;line-height:1.5}
+.composer-footer{display:flex;flex-wrap:wrap;align-items:end;gap:6px 12px}
+.composer-footer label{flex:0 1 190px;min-width:140px;margin:0;font-size:12px;color:var(--muted)}
+.composer-footer label select{display:block;margin-top:3px;color:var(--text);font-size:13px}
+.composer-footer .meta{flex:1 1 170px;align-self:center;line-height:1.35}
+.composer-footer .primary{flex:none;align-self:end}
+.detail{gap:0;padding:0;overscroll-behavior:contain}
+.detail>header{position:sticky;top:0;z-index:1;background:var(--panel);padding:12px 14px;border-bottom:1px solid var(--border)}
+.detail>section{padding:14px;border-bottom:1px solid var(--border)}
+.detail>section:last-child{border-bottom:0}
+.detail>p{margin:12px 14px 0}
+.detail h3{margin:0 0 8px}
+.detail section p:last-child{margin-bottom:0}
+.detail section button+button{margin-left:6px}
+.detail .status{border:1px solid var(--border)}
+.detail pre{max-width:100%}
+::selection{background:var(--accent);color:var(--on-accent)}
+@media(max-width:1099px){.detail-open .detail{padding:0}.composer-footer .meta{flex-basis:100%;order:3}.composer-footer .primary{margin-left:auto}}
+.detail p.error{color:var(--error)}
