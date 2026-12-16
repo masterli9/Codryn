@@ -92,3 +92,21 @@ it('backs up a legacy WAL database before upgrade and preserves all legacy check
   expect(handle.database.prepare('SELECT version, checksum FROM schema_migrations WHERE version <= 9 ORDER BY version').all()).toEqual(migrations.filter(m => m.version <= 9).map(m => ({ version: m.version, checksum: m.checksum })));
   expect(handle.database.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
 });
+
+it('lists persisted agent states per chat, including job failures without an attached run',async()=>{
+ const f=await fixture();
+ expect((await f.chats.list(f.projectId,false))[0]?.agent).toBeNull();
+ const first=await f.requests.accept(f.input,f.projectId,model);
+ expect((await f.chats.get(f.chat.id))?.agent).toEqual({state:'queued',phase:null});
+ await f.requests.setState(first.jobId,'interrupted',{code:'R3_RUNTIME_UNAVAILABLE',message:'Runtime unavailable'});
+ expect((await f.chats.list(f.projectId,false))[0]?.agent).toEqual({state:'interrupted',phase:'failed'});
+ const next=await f.requests.accept({...f.input,requestId:randomUUID()},f.projectId,model);
+ expect((await f.chats.get(f.chat.id))?.agent).toEqual({state:'queued',phase:null});
+ await f.requests.setState(next.jobId,'interrupted',{code:'R1_CANCELLED',message:'Cancelled'});
+ const other=await f.chats.create(f.projectId,'No run');
+ f.db.close();const db=openR0Database(join(f.root,'codryn.sqlite'));databases.push(db);
+ const chats=new SqliteChatStore(db,clock,ids);
+ expect((await chats.get(f.chat.id))?.agent).toEqual({state:'interrupted',phase:'cancelled'});
+ expect((await chats.get(other.id))?.agent).toBeNull();
+ expect(await chats.list(f.projectId,true)).toEqual([]);
+});

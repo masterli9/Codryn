@@ -169,3 +169,13 @@ it('explains missing verification without claiming a hardcoded reference file wa
  expect(value.verification?.reason).toContain('nemá aktivní změny');
  expect(value.verification?.reason).not.toContain('sum.mjs');
 });
+
+it('keeps chat-list phases consistent with the selected chat projection',async()=>{
+ const f=await fixture();
+ for(const phase of ['waiting_for_model','executing_tool','waiting_for_approval','waiting_for_user_input','verifying','completed','failed'] as const){
+  f.db.prepare('UPDATE agent_runs SET state=? WHERE run_id=?').run(phase,f.runId);
+  const summary=(await f.chats.list(f.projectId,false))[0]?.agent;
+  const run=(await f.projection.snapshot(f.chat.id)).run;
+  expect(summary).toEqual({state:run?.state,phase:run?.phase});
+ }
+});
