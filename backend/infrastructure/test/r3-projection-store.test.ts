@@ -162,3 +162,10 @@ it('persists exact command ownership before start and only clears a confirmed st
   await store.recordResult(actor,{status:'termination_failed',exitCode:null,stdout:'',stderr:'',durationMs:10,truncated:false,treeStopped:false});expect(await store.pending(f.projectId)).toHaveLength(1);
   await store.recordResult(actor,{status:'cancelled',exitCode:null,stdout:'',stderr:'',durationMs:20,truncated:false,treeStopped:true});expect(await store.pending(f.projectId)).toEqual([]);
 });
+
+it('explains missing verification without claiming a hardcoded reference file was checked',async()=>{
+ const f=await fixture();const value=await f.projection.snapshot(f.chat.id);
+ expect(value.verification?.status).toBe('unverified');
+ expect(value.verification?.reason).toContain('nemá aktivní změny');
+ expect(value.verification?.reason).not.toContain('sum.mjs');
+});

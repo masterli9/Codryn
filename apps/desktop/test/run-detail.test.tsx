@@ -73,9 +73,9 @@ it('distinguishes existing user Git changes from agent changes in the run detail
 });
 it('retains older activity through refresh, deduplicates overlap and keeps the oldest cursor',async()=>{
   const read=vi.fn(async()=>({items:[activity(1),activity(2)],beforeSequence:null})),{show}=setup(read),value=snapshot();const view=render(show(value));
-  openActivity();fireEvent.click(screen.getByRole('button',{name:'Starší aktivita'}));await screen.findByText('Aktivita 1');
+  openActivity();fireEvent.click(screen.getByRole('button',{name:'Starší aktivita'}));await screen.findByText('Aktivita 1',{selector:'.audit-event > summary'});
   view.rerender(show({...value,cursor:3,activity:[activity(2),activity(3)],beforeActivitySequence:2}));
-  expect(screen.getByText('Aktivita 1')).toBeTruthy();expect(screen.getAllByText('Aktivita 2')).toHaveLength(1);expect(screen.getByText('Aktivita 3')).toBeTruthy();expect(screen.queryByRole('button',{name:'Starší aktivita'})).toBeNull();
+  expect(screen.getByText('Aktivita 1',{selector:'.audit-event > summary'})).toBeTruthy();expect(screen.getAllByText('Aktivita 2',{selector:'.audit-event > summary'})).toHaveLength(1);expect(screen.getByText('Aktivita 3',{selector:'.audit-event > summary'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Starší aktivita'})).toBeNull();
 });
 for(const change of ['run','chat'] as const)it(`ignores a delayed activity page after a ${change} switch`,async()=>{
   let resolve:(value:unknown)=>void=()=>undefined;const {show}=setup(()=>new Promise(done=>{resolve=done;}));const view=render(show(snapshot()));openActivity();fireEvent.click(screen.getByRole('button',{name:'Starší aktivita'}));
@@ -84,9 +84,9 @@ for(const change of ['run','chat'] as const)it(`ignores a delayed activity page 
 it('coalesces double pagination clicks',async()=>{const read=vi.fn(()=>new Promise(()=>undefined)),{show}=setup(read);render(show(snapshot()));openActivity();const button=screen.getByRole('button',{name:'Starší aktivita'});fireEvent.click(button);fireEvent.click(button);expect(read).toHaveBeenCalledTimes(1);});
 it('reaches all 101 activities by accessible controls and retains the oldest decision after refresh',async()=>{
   const oldest={...activity(1),summary:'Nejstarší rozhodnutí',details:[{label:'Důvod',value:'Výslovně zamítnuto uživatelem'}]},read=vi.fn(async()=>({items:[oldest,...Array.from({length:50},(_,n)=>activity(n+2))],beforeSequence:null})),{show}=setup(read),value={...snapshot(),activity:Array.from({length:50},(_,n)=>activity(n+52)),beforeActivitySequence:52};
-  const view=render(show(value));openActivity();const next=screen.getByRole('button',{name:'Starší aktivita'});next.focus();expect(document.activeElement).toBe(next);fireEvent.click(next);await screen.findByText('Nejstarší rozhodnutí');
-  const decision=screen.getByText('Nejstarší rozhodnutí');expect(decision.tagName).toBe('SUMMARY');(decision as HTMLElement).focus();expect(document.activeElement).toBe(decision);decision.closest('details')?.setAttribute('open','');expect(screen.getByText('Důvod: Výslovně zamítnuto uživatelem')).toBeTruthy();expect(view.container.querySelectorAll('summary')).toHaveLength(101);
-  view.rerender(show({...value,cursor:1000,activity:Array.from({length:50},(_,n)=>activity(n+53)),beforeActivitySequence:53}));expect(screen.getByText('Nejstarší rozhodnutí')).toBeTruthy();expect(view.container.querySelectorAll('summary')).toHaveLength(102);expect(screen.queryByRole('button',{name:'Starší aktivita'})).toBeNull();
+  const view=render(show(value));openActivity();const next=screen.getByRole('button',{name:'Starší aktivita'});next.focus();expect(document.activeElement).toBe(next);fireEvent.click(next);await screen.findByText('Nejstarší rozhodnutí',{selector:'.audit-event > summary'});
+  const decision=screen.getByText('Nejstarší rozhodnutí',{selector:'.audit-event > summary'});expect(decision.tagName).toBe('SUMMARY');(decision as HTMLElement).focus();expect(document.activeElement).toBe(decision);decision.closest('details')?.setAttribute('open','');expect(screen.getByText('Důvod: Výslovně zamítnuto uživatelem')).toBeTruthy();expect(view.container.querySelectorAll('.audit-event > summary')).toHaveLength(101);
+  view.rerender(show({...value,cursor:1000,activity:Array.from({length:50},(_,n)=>activity(n+53)),beforeActivitySequence:53}));expect(screen.getByText('Nejstarší rozhodnutí',{selector:'.audit-event > summary'})).toBeTruthy();expect(view.container.querySelectorAll('.audit-event > summary')).toHaveLength(102);expect(screen.queryByRole('button',{name:'Starší aktivita'})).toBeNull();
   view.rerender(show(snapshot(2)));expect(screen.queryByText('Nejstarší rozhodnutí')).toBeNull();expect(screen.queryByText('Aktivita 102')).toBeNull();
 });
 it('renders model and command HTML as inert text and exposes both truncation notices',async()=>{

@@ -64,7 +64,7 @@ export function ProjectMap({ client, projectId }: { client: R3Client; projectId:
     }
   };
 
-  return <div className="project">
+  return <details className="project map-disclosure"><summary>Mapa projektu</summary>
     <div role="status" className="meta">
       {failed ? 'Stav mapy projektu nelze načíst' : !status ? 'Načítání mapy projektu…' : <>
         <div>{message(status)}</div>
@@ -75,5 +75,5 @@ export function ProjectMap({ client, projectId }: { client: R3Client; projectId:
     {status?.state === 'indexing' && status.mode === 'deep'
       ? <button type="button" disabled={pending} onClick={() => void act('context.map.cancel')}>Zrušit prohlubování mapy</button>
       : status && <button type="button" disabled={pending} onClick={() => void act('context.map.init')}>Prohloubit mapu projektu</button>}
-  </div>;
+  </details>;
 }
