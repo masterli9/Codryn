@@ -80,3 +80,8 @@ it('ignores a delayed historical-detail error after switching chats',async()=>{
   await act(async()=>reject(new Error('Chyba detailu předchozího chatu')));
   expect(screen.queryByText('Chyba detailu předchozího chatu')).toBeNull();
 });
+it('focuses the task field by physical shortcut even when AltGr changes the letter',async()=>{
+ await setup();const input=screen.getByRole('textbox',{name:'Zadání úkolu'});
+ fireEvent.keyDown(window,{key:'ł',code:'KeyL',ctrlKey:true,altKey:true});expect(document.activeElement).toBe(input);
+ fireEvent.keyDown(window,{key:'ń',code:'KeyN',ctrlKey:true,altKey:true});expect(await screen.findByRole('dialog',{name:'Nový chat'})).toBeTruthy();
+});

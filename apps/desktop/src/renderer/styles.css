@@ -196,3 +196,9 @@ fieldset{border:1px solid var(--border);border-radius:10px}
 
 .composer-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .composer-actions{margin-left:auto}.composer-actions .primary{margin-left:0}
+@supports (appearance:base-select){select{position:relative;padding-right:32px}select::picker-icon{position:absolute;right:10px;flex-shrink:0;background:var(--panel);padding-left:5px}}
+
+@supports (appearance:base-select){
+ select>.select-value{display:flex;flex:1;min-width:0;width:100%;min-height:0;padding:0;border:0;border-radius:0;text-align:left;background:none;justify-content:flex-start}
+ selectedcontent{display:block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}

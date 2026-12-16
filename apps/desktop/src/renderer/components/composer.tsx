@@ -4,6 +4,7 @@ import { maxR4References, builtinWorkflowSchema } from '@codryn/shared';
 import type { BuiltinWorkflow } from '@codryn/shared';
 import type { R4Reference, R4ReferencePermitInput, R4ReferenceSearchPage } from '@codryn/shared';
 import type {DraftRepository} from '../draft-repository.js';
+import {SelectValue} from './select-value.js';
 import { Icon } from './icon.js';
 
 export interface RetryDraft {
@@ -268,7 +269,7 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
         <label>Pracovní postup<select aria-label="Pracovní postup" disabled={sending||busy||archived} value={draft.workflow??''} onChange={event=>{
           const next={...draft,workflow:event.target.value?builtinWorkflowSchema.parse(event.target.value):undefined};
           setDraft(next);drafts.current.set(chatId,next);persist(chatId,next);
-        }}><option value="">Běžný úkol</option><option value="planning@1.0.0">Plán · čtení projektu</option><option value="verification@1.0.0">Ověření · čtení a povolené příkazy</option></select></label>
+        }}><SelectValue/><option value="">Běžný úkol</option><option value="planning@1.0.0">Plán · čtení projektu</option><option value="verification@1.0.0">Ověření · čtení a povolené příkazy</option></select></label>
         <div className="composer-actions">{repository&&(draft.text||draft.references.length>0)&&<button type="button" className="meta" disabled={sending} onClick={()=>{attempts.current.delete(chatId);updateDraft(emptyDraft);}}>Smazat koncept</button>}<button className="primary" type="submit" disabled={sending || authorizing || busy || archived || !draft.text.trim()} aria-label="Odeslat úkol"><Icon name="send" />{sending ? 'Odesílání…' : 'Odeslat'}</button></div>
       </div>
     </form>
