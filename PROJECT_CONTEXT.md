@@ -5,6 +5,7 @@
 - Autor po hloubkovém UI review výslovně zvolil ukládání rozepsaných konceptů lokálně přes backend až do odeslání nebo výslovného smazání. Koncept je po chatu, zahrnuje text, reference, postup a metadata nejistého odeslání; obsah referencovaných souborů se do konceptu nekopíruje.
 - Migrace 18 a úzké validované IPC zachovávají backend jako zdroj pravdy a renderer bez Node API. Verze chrání novější koncept před opožděným přepsáním či smazáním. Při náhlém výpadku není garantována editace, která ještě nedorazila do backendu.
 - Reakce na review, aktuální lokální commity, automatické kontroly i skutečné vizuální pokrytí a jeho omezení jsou v [záznamu úprav UI](docs/design/reviews/2026-12-16-ui-review-followup.md). Výchozí skóre 24/40 nebylo po opravách znovu měřeno; nejde o přijetí celého R4.
+- Navazující sjednocení odsazení a prosincové stavy agenta používají backendový souhrn posledního či aktivního běhu i v seznamu chatů; dokončení se nevydává za ověření výsledku. Zjištění, vizuální průchod a omezení jsou v [review odsazení a stavů agenta](docs/design/reviews/2026-12-16-spacing-agent-states.md).
 
 ## Integrační review R4 — 12. prosince 2026
 
