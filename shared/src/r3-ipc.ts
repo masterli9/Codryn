@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {r3DraftSchema,r3DraftViewSchema} from './r3-draft.js';
 import { uuidSchema } from './ids.js';
 import { r3AcceptedSchema, r3ChatSchema, r3ErrorCodeSchema, r3MessageSchema, r3ModeSchema, r3SubmitInputSchema, r3TitleSchema } from './r3-chat.js';
 import { r3ProjectSchema } from './r3-project.js';
@@ -33,13 +34,14 @@ export const r3IpcRequestSchema = z.discriminatedUnion('operation', [
   operation('context.map.init', { projectId: uuidSchema }), operation('context.map.cancel', { projectId: uuidSchema }),
   operation('context.reference.search', { ...owned, ...r4ReferenceSearchSchema.shape }),
   operation('context.reference.permit', { ...owned, ...r4ReferencePermitInputSchema.shape }),
+  operation('chat.draft.get',chat), operation('chat.draft.save',{...chat,draft:r3DraftSchema.nullable(),expectedRevision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1)}),
   operation('chat.create', { projectId: uuidSchema, title: r3TitleSchema }), operation('chat.list', { projectId: uuidSchema, archived: z.boolean() }),
   operation('chat.rename', { ...owned, title: r3TitleSchema }), operation('chat.archive', owned), operation('chat.snapshot', chat), operation('chat.history', { ...chat, beforeSequence: before }),
   operation('run.active', {}), operation('run.submit', r3SubmitInputSchema.shape), operation('run.stop', { ...owned, jobId: uuidSchema }), operation('run.inspect', { ...chat, targetRequestId: uuidSchema }), operation('run.activity', { ...chat, targetRequestId: uuidSchema, beforeSequence: before }),
   operation('permission.answer', { ...owned, decision: permissionDecisionInputSchema }), operation('changes.diff', { ...chat, setId: uuidSchema }), operation('changes.revert', r3RevertInputSchema.shape), operation('command.output', { ...chat, callId: uuidSchema, afterSequence: before }),
   operation('settings.get', {}), operation('settings.saveKey', { key: z.string().trim().min(1).max(4096).refine(value => !value.includes('\0')) }), operation('settings.removeKey', {}), operation('settings.testKey', {}), operation('settings.select', { mode: r3ModeSchema, maxSteps: z.number().int().min(1).max(32) }), operation('settings.consent', { version: z.string().min(1).max(120) }),
   operation('stream.attach', { ...chat, afterCursor: z.number().int().nonnegative() }), operation('stream.detach', { subscriptionId: uuidSchema })
-]).refine(value => new TextEncoder().encode(JSON.stringify(value)).length <= 128 * 1024);
+]).refine(value => new TextEncoder().encode(JSON.stringify(value)).length <= (value.operation === 'chat.draft.save' ? 256 : 128) * 1024);
 const error = z.object({ ok: z.literal(false), error: z.object({ code: r3ErrorCodeSchema, message: z.string().min(1).max(4096) }).strict() }).strict();
 const response = <T extends z.ZodType>(value: T) => z.union([z.object({ ok: z.literal(true), value }).strict(), error]);
 const pageLimit = (value: object) => new TextEncoder().encode(JSON.stringify(value)).length <= 1024 * 1024;
@@ -56,6 +58,7 @@ export const r3ResponseSchemas = {
   'context.map.init': response(r4RepoMapStatusSchema), 'context.map.cancel': response(r4RepoMapStatusSchema),
   'context.reference.search': response(r4ReferenceSearchPageSchema),
   'context.reference.permit': response(r4ReferenceSchema),
+  'chat.draft.get':response(r3DraftViewSchema),'chat.draft.save':response(r3DraftViewSchema),
   'chat.create': response(r3ChatSchema), 'chat.list': response(z.array(r3ChatSchema)), 'chat.rename': response(r3ChatSchema), 'chat.archive': response(z.object({ archived: z.literal(true) }).strict()), 'chat.snapshot': response(r3SnapshotSchema), 'chat.history': response(z.object({ messages: z.array(r3MessageSchema).max(100), beforeMessageSequence: before }).strict().refine(pageLimit)),
   'run.submit': response(r3AcceptedSchema), 'run.stop': response(z.object({ status: z.enum(['requested', 'already_terminal']) }).strict()), 'run.inspect': response(r3RunDetailSchema), 'run.activity': response(z.object({ items: z.array(r3ActivityViewSchema).max(100), beforeSequence: before }).strict().refine(pageLimit)),
   'permission.answer': response(z.object({ status: z.enum(['accepted', 'duplicate', 'rejected']) }).strict()), 'changes.diff': response(r3ChangeViewSchema), 'changes.revert': response(r3RevertResultSchema), 'command.output': response(r3OutputPageSchema),

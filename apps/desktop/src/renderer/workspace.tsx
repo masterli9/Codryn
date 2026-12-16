@@ -1,10 +1,11 @@
-import { useCallback,useEffect,useRef,useState,useSyncExternalStore } from 'react';
-import type { PermissionView,R3Chat,R3Project,R3ProviderSettings,R3RunDetail,R3SubmitInput,R4Reference,R4ReferencePermitInput } from '@codryn/shared';
+import { useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore } from 'react';
+import type { PermissionView,R3Draft,R3Chat,R3Project,R3ProviderSettings,R3RunDetail,R3SubmitInput,R4Reference,R4ReferencePermitInput } from '@codryn/shared';
 import type { R3Client } from './r3-client.js';
 import { DesktopStore } from './desktop-store.js';
 import { Icon } from './components/icon.js';
 import type { RetryDraft } from './components/composer.js';
 import { Diagnostics } from './components/diagnostics.js';
+import {DraftRepository} from './draft-repository.js';
 import { MessageBody } from './components/message-body.js';
 import { Composer } from './components/composer.js';
 import { Dialog } from './components/dialog.js';
@@ -16,6 +17,7 @@ import { QuestionCard } from './components/question-card.js';
 import type { BuiltinWorkflow } from '@codryn/shared';
 const phases:Record<string,string>={idle:'Připraveno',preparing_context:'Příprava kontextu',waiting_for_model:'Čeká na model',waiting_for_user_input:'Čeká na doplnění',waiting_for_approval:'Čeká na schválení',executing_tool:'Provádí nástroj',verifying:'Ověřuje výsledek',completed:'Dokončeno',cancelled:'Zastaveno',failed:'Selhalo'};
 export function Workspace({client}:{client:R3Client}){
+  const draftRepository=useMemo(()=>new DraftRepository({load:(chatId:string)=>client.call('chat.draft.get',{chatId}),save:(chatId:string,draft:R3Draft|null,expectedRevision:number)=>client.call('chat.draft.save',{chatId,draft,expectedRevision})}),[client]);
   const [showGit,setShowGit]=useState(false),[showHelp,setShowHelp]=useState(false);
   useEffect(()=>{const key=(event:KeyboardEvent)=>{if(document.querySelector('dialog[open]'))return;if(event.ctrlKey&&event.altKey&&event.key.toLowerCase()==='n'){event.preventDefault();document.querySelector<HTMLButtonElement>('.section-heading button:not(:disabled)')?.click();}if(event.ctrlKey&&event.altKey&&event.key.toLowerCase()==='l'){event.preventDefault();document.querySelector<HTMLTextAreaElement>('textarea')?.focus();}};window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);},[]);
   const [store]=useState(()=>new DesktopStore(client)),state=useSyncExternalStore(store.subscribe,store.get),[projects,setProjects]=useState<R3Project[]>([]),[project,setProject]=useState<R3Project|null>(null),[chats,setChats]=useState<R3Chat[]>([]),[archived,setArchived]=useState(false),[settings,setSettings]=useState<R3ProviderSettings|null>(null),[showSettings,setShowSettings]=useState(false),[error,setError]=useState<string|null>(null),[edit,setEdit]=useState<{kind:'create'|'rename'|'archive';title:string}|null>(null),[pending,setPending]=useState(false),[detailOpen,setDetailOpen]=useState(()=>window.innerWidth>=1100),[historyDetail,setHistoryDetail]=useState<R3RunDetail|null>(null),[theme,setTheme]=useState(()=>{try{return localStorage.getItem('codryn-theme')??'system';}catch{return 'system';}});
@@ -71,7 +73,7 @@ export function Workspace({client}:{client:R3Client}){
       if(result.status==='rejected')throw new Error('Otázka už není aktuální. Obnovte chat.');
       if(store.get().selectedChatId===owner)await store.refresh();
     }}/>}
-    {state.selectedChatId&&<Composer chatId={state.selectedChatId} busy={!snapshot||Boolean(active)||!snapshot.project.available||!settings} archived={snapshot?.chat.archived??false} send={send} retryDraft={retryDraft} searchReferences={searchReferences} permitReference={permitReference}/>}</main>
+    {state.selectedChatId&&<Composer draftRepository={draftRepository} chatId={state.selectedChatId} busy={!snapshot||Boolean(active)||!snapshot.project.available||!settings} archived={snapshot?.chat.archived??false} send={send} retryDraft={retryDraft} searchReferences={searchReferences} permitReference={permitReference}/>}</main>
     {snapshot&&<RunDetail client={client} snapshot={snapshot} detail={historyDetail} busy={Boolean(active)} refresh={()=>store.refresh()} close={()=>{setDetailOpen(false);detailTrigger.current?.focus();}}/>}
     {showGit&&project&&<GitPanel key={project.id} client={client} projectId={project.id} busy={Boolean(active)} close={()=>setShowGit(false)} onChange={()=>void store.refresh()}/>}
     {showHelp&&<Dialog title="Kontrola výsledku" close={()=>setShowHelp(false)}><p>Odpověď modelu je popis práce. Potvrzený výsledek najdete v panelu Změny a kontrola.</p><ol><li>Na kartě Změny přečtěte stav ověření a prohlédněte změněné soubory.</li><li>Na kartě Aktivita zkontrolujte příkazy a jejich výsledky. Rozbalením kroku zobrazíte auditní podrobnosti.</li><li>Pokud potřebujete změny vrátit, použijte návrat jedné změny nebo celé sady. Novější cizí úpravy jsou chráněné.</li></ol><p>Neověřeno není potvrzený úspěch. Před novým pokusem nejprve zkontrolujte dosavadní změny.</p><p>Klávesnice: Ctrl + Alt + L zaměří zadání, Ctrl + Alt + N vytvoří nový chat. V kartách detailu použijte šipky, Home a End; Escape zavře detail nebo dialog.</p></Dialog>}{showDiagnostics&&<Diagnostics client={client} close={()=>setShowDiagnostics(false)}/>}

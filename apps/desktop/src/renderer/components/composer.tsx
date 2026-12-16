@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { maxR4References, builtinWorkflowSchema } from '@codryn/shared';
 import type { BuiltinWorkflow } from '@codryn/shared';
 import type { R4Reference, R4ReferencePermitInput, R4ReferenceSearchPage } from '@codryn/shared';
+import type {DraftRepository} from '../draft-repository.js';
 import { Icon } from './icon.js';
 
 export interface RetryDraft {
@@ -16,11 +17,12 @@ interface Draft {
   text: string;
   workflow?: BuiltinWorkflow | undefined;
   references: R4Reference[];
-  retryOfRequestId?: string;
-  permitRequestId?: string;
+  retryOfRequestId?: string | undefined;
+  permitRequestId?: string | undefined;
 }
 interface ReferenceQuery { start: number; end: number; query: string; offset: number }
 interface ComposerProps {
+  draftRepository?:DraftRepository;
   chatId: string;
   busy: boolean;
   archived: boolean;
@@ -38,7 +40,7 @@ function referenceQuery(text: string, caret: number): ReferenceQuery | null {
   return query !== undefined && query.length <= 200 ? { start: caret - query.length - 1, end: caret, query, offset: 0 } : null;
 }
 
-export function Composer({ chatId, busy, archived, send, retryDraft, searchReferences, permitReference }: ComposerProps) {
+export function Composer({ chatId, busy, archived, send, retryDraft, searchReferences, permitReference, draftRepository }: ComposerProps) {
   const drafts = useRef(new Map<string, Draft>()), attempts = useRef(new Map<string, { identity: string; requestId: string }>());
   const selected = useRef(chatId), appliedRetry = useRef<string | null>(null), locked = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null), nextCaret = useRef<number | null>(null);
@@ -46,6 +48,15 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
   const [picker, setPicker] = useState<ReferenceQuery | null>(null), [active, setActive] = useState(0);
   const [searchResult, setSearchResult] = useState<{ picker: ReferenceQuery; page?: R4ReferenceSearchPage; error?: string } | null>(null);
   const [permit, setPermit] = useState<R4ReferencePermitInput | null>(null), [authorizing, setAuthorizing] = useState(false);
+  const repository=draftRepository??null;
+  const [persistenceError,setPersistenceError]=useState<string|null>(null),[loadEpoch,setLoadEpoch]=useState(0),[savingDraft,setSavingDraft]=useState(false);const savingCounts=useRef(new Map<string,number>());
+  function persist(owner:string,value:Draft){
+    if(!repository)return;
+    const saved=value.text||value.references.length||value.workflow?{...value,...(attempts.current.get(owner)?{attempt:attempts.current.get(owner)}:{})}:null;
+    savingCounts.current.set(owner,(savingCounts.current.get(owner)??0)+1);if(selected.current===owner)setSavingDraft(true);
+    void repository.save(owner,saved).then(()=>{if(selected.current===owner)setPersistenceError(null);}).catch(()=>{if(selected.current===owner)setPersistenceError('Koncept se nepodařilo uložit. Před zavřením zkuste uložení znovu.');}).finally(()=>{const remaining=(savingCounts.current.get(owner)??1)-1;savingCounts.current.set(owner,remaining);if(selected.current===owner)setSavingDraft(remaining>0);});
+  }
+  useEffect(()=>{if(!repository)return;let current=true;setPersistenceError(null);void repository.load(chatId).then(view=>{if(!current||drafts.current.has(chatId))return;const value=view.draft;if(value){drafts.current.set(chatId,value);if(value.attempt)attempts.current.set(chatId,value.attempt);setDraft(value);}}).catch(()=>{if(current)setPersistenceError('Uložený koncept nelze načíst. Před přepsáním zkuste načtení znovu.');});return ()=>{current=false;};},[repository,chatId,loadEpoch]);
   const listId = useId();
   const result = searchResult?.picker === picker ? searchResult : null;
   const page = result?.page;
@@ -60,6 +71,7 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
       input.current?.focus();
     }
     setDraft(drafts.current.get(chatId) ?? emptyDraft);
+    if(retryDraft?.chatId===chatId){const value=drafts.current.get(chatId);if(value)persist(chatId,value);}
     setPicker(null);
     setPermit(null);
     setError(null);
@@ -91,6 +103,7 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
   function updateDraft(value: Draft) {
     drafts.current.set(chatId, value);
     setDraft(value);
+    persist(chatId,value);
   }
 
   function chooseReference(reference: R4Reference) {
@@ -147,9 +160,13 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
     setError(null);
     setPicker(null);
     try {
+      if(repository)await repository.save(owner,{...draft,attempt});
       if (draft.workflow) await send(task, attempt.requestId, retryOfRequestId, references, draft.workflow);
       else if (references.length) await send(task, attempt.requestId, retryOfRequestId, references);
       else await send(task, attempt.requestId, retryOfRequestId);
+      if (drafts.current.get(owner) === draft) {
+        if(repository)await repository.save(owner,null);
+      }
       if (attempts.current.get(owner) === attempt) attempts.current.delete(owner);
       if (drafts.current.get(owner) === draft) {
         drafts.current.delete(owner);
@@ -250,13 +267,13 @@ export function Composer({ chatId, busy, archived, send, retryDraft, searchRefer
       <div className="composer-footer">
         <label>Pracovní postup<select aria-label="Pracovní postup" disabled={sending||busy||archived} value={draft.workflow??''} onChange={event=>{
           const next={...draft,workflow:event.target.value?builtinWorkflowSchema.parse(event.target.value):undefined};
-          setDraft(next);drafts.current.set(chatId,next);
+          setDraft(next);drafts.current.set(chatId,next);persist(chatId,next);
         }}><option value="">Běžný úkol</option><option value="planning@1.0.0">Plán · čtení projektu</option><option value="verification@1.0.0">Ověření · čtení a povolené příkazy</option></select></label>
-        <button className="primary" type="submit" disabled={sending || authorizing || busy || archived || !draft.text.trim()} aria-label="Odeslat úkol"><Icon name="send" />{sending ? 'Odesílání…' : 'Odeslat'}</button>
+        <div className="composer-actions">{repository&&(draft.text||draft.references.length>0)&&<button type="button" className="meta" disabled={sending} onClick={()=>{attempts.current.delete(chatId);updateDraft(emptyDraft);}}>Smazat koncept</button>}<button className="primary" type="submit" disabled={sending || authorizing || busy || archived || !draft.text.trim()} aria-label="Odeslat úkol"><Icon name="send" />{sending ? 'Odesílání…' : 'Odeslat'}</button></div>
       </div>
     </form>
-    {error && <p role="alert" className="error">{error}</p>}
-    <div className="composer-help">
+    {persistenceError&&<p role="alert" className="error">{persistenceError}<button type="button" onClick={()=>persistenceError.startsWith('Uložený')?setLoadEpoch(value=>value+1):persist(chatId,draft)}>{persistenceError.startsWith('Uložený')?'Zkusit načíst koncept znovu':'Zkusit uložit koncept znovu'}</button></p>}{error && <p role="alert" className="error">{error}</p>}
+    <span className="sr-only" role="status">{savingDraft?'Ukládání konceptu…':repository&&draft.text&&!persistenceError?'Koncept uložen lokálně':''}</span><div className="composer-help">
       <span>{archived ? 'Archivovaný chat' : busy ? 'Běh nebo načítání chatu' : picker ? 'Šipky vyberou · Enter potvrdí · Esc zavře' : searchReferences ? '@ přidá soubor nebo složku' : ''}</span>
       <span>Enter odešle · Shift+Enter nový řádek</span>
     </div>

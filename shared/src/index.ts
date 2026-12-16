@@ -26,3 +26,5 @@ export * from './r4-workspace.js';
 export * from './r4-git.js';
 export * from './r4-question.js';
 export * from './r4-extension.js';
+
+export * from './r3-draft.js';
