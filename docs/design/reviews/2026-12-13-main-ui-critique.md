@@ -106,3 +106,7 @@ Nová sestava z pracovního stromu byla spuštěna samostatně na localhost:3010
 Automatické ověření oprav v commitu `0841de0`: desktopové testy **19 souborů / 72 testů prošlo**, typecheck všech workspace balíčků prošel, lint prošel a kontrola hranic závislostí prošla (**429 modulů / 1563 vazeb**). Příkazy: `npm exec -- vitest run apps/desktop/test --maxWorkers=2`, `npm run typecheck`, `npm run lint`, `npm run check:deps`; Node 24.19.0. Úplná testovací sada celého repozitáře nebyla v tomto průchodu spuštěna. Typecheck nejprve našel nesprávné typové přetypování nových mocků v testech; po opravě prošel. Nové regresní testy pokrývají opožděnou historii a detail přes změnu chatu/projektu a zotavení nastavení i mapy po chybě načtení.
 
 Bez měření kontrastu, čtečky obrazovky, zoomu 200 %, nového placeného API běhu, kompletní obnovy a balíčkování aplikace. Vizuální ověření výsledkové karty, dlouhé otázky a nového předávání zaměření do detailu zůstává omezením; jednotkové testy nejsou náhradou tohoto pozorování. Opravy z tohoto průchodu nejsou novým úplným critique skóre; nové nezávislé přehodnocení se musí udělat nad novým zdrojovým základem. Neuzavřené nálezy zůstávají otevřené.
+
+## Navazující implementace
+
+Stav po opravách a přesné důkazy z 16. prosince jsou v [navazujícím záznamu](2026-12-16-ui-review-followup.md). Tento dokument zůstává výchozím hodnocením se skóre před opravami.
