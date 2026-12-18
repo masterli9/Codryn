@@ -1,5 +1,11 @@
 # Příprava prosincové konzultace — 17. 12. 2026
 
+**Nahrazeno 18. 12. 2026:** tento balíček obsahoval starší UI z `main`.
+Chyběly hotové změny z `codex/desktop-ui-refinement`, včetně barevných stavů
+a opravených rozestupů. Rozměrové kontroly níže tuto chybu výběru zdrojů
+neodhalily. Aktuální výsledek je v
+[protokolu opravy](2026-12-18-consultation-ui-correction.md).
+
 Podklad je prosincová část školního zadávacího listu. Příprava přidává scénář
 konzultace a skript `scripts/prepare-december-consultation.mjs`; nemění
 produkční rozhraní, jeho styly ani stav přijetí R3/R4.

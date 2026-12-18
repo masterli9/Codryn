@@ -15,6 +15,7 @@ await mkdir(profile);
 await mkdir(screenshots);
 const projects = [];
 const layoutChecks = [];
+const uiChecks = [];
 let app;
 let page;
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'ELECTRON_RUN_AS_NODE'));
@@ -108,18 +109,40 @@ async function capture(name) {
   await page.screenshot({ path: join(screenshots, `${name}.png`), fullPage: true });
   await writeFile(join(screenshots, `${name}.txt`), await page.locator('body').innerText());
 }
+async function expectAgent(kind, label) {
+  const header = page.locator(`.workspace>header .agent-status[data-agent-state="${kind}"]`);
+  const sidebar = page.locator(`.chat-navigation [aria-current="page"] .agent-status[data-agent-state="${kind}"]`);
+  await header.waitFor();
+  await sidebar.waitFor();
+  assert.ok((await header.innerText()).includes(label));
+  assert.equal(await page.getByRole('tab', { name: 'Změny', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('tab', { name: 'Aktivita', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('tab', { name: 'Kontext', exact: true }).count(), 1);
+  const spacing = await page.locator('.project-navigation').evaluate(element => ({
+    gap: globalThis.getComputedStyle(element).gap
+  }));
+  assert.equal(spacing.gap, '8px');
+  uiChecks.push({ kind, label, header: await header.innerText(), sidebar: await sidebar.getAttribute('title'), spacing });
+}
 
 try {
   await launch();
   const completed = await projectAndChat('01 · Dokončená oprava a přehled změn');
   await submit();
   await page.getByRole('button', { name: 'Povolit jednou', exact: true }).waitFor();
+  await expectAgent('waiting', 'Čeká');
   await capture('02-ceka-na-schvaleni');
   await page.getByRole('button', { name: 'Povolit jednou', exact: true }).click();
   await page.locator('[data-verification="verified"]').waitFor();
   await page.locator('.diff').waitFor();
+  await expectAgent('finished', 'Skončil');
   assert.match(await readFile(join(completed, 'sum.mjs'), 'utf8'), /a \+ b/u);
   await capture('03-dokonceno-zmeny');
+  await page.getByRole('tab', { name: 'Aktivita', exact: true }).click();
+  await capture('03b-aktivita');
+  await page.getByRole('tab', { name: 'Kontext', exact: true }).click();
+  await capture('03c-kontext');
+  await page.getByRole('tab', { name: 'Změny', exact: true }).click();
   await page.getByRole('button', { name: 'Nový chat', exact: true }).click();
   await page.getByRole('textbox', { name: 'Název chatu' }).fill('Poznámky k další práci');
   await page.getByRole('button', { name: 'Uložit chat', exact: true }).click();
@@ -132,18 +155,24 @@ try {
   await submit();
   await page.getByRole('button', { name: 'Zamítnout', exact: true }).click();
   await page.getByRole('button', { name: 'Nový pokus', exact: true }).waitFor();
-  assert.match(await page.locator('body').innerText(), /Selhalo/u);
+  await expectAgent('error', 'Chyba');
   await capture('04-selhalo-zamitnuty-prikaz');
   await close();
 
-  await launch('interrupted-model');
-  await projectAndChat('03 · Průběžná odpověď a zastavení');
+  await launch('stream');
+  const streaming = await projectAndChat('03 · Průběh příkazu a zastavení');
+  await writeFile(join(streaming, 'stream-child.mjs'),
+    "process.stdout.write('Probíhá kontrola projektu.\\n');\nsetInterval(() => process.stdout.write('Kontrola pokračuje.\\n'), 1000);\n");
   await submit();
-  await page.getByText('Potvrzený průběžný text.', { exact: false }).waitFor();
+  await page.getByRole('button', { name: 'Povolit jednou', exact: true }).click();
+  await page.getByRole('tab', { name: 'Aktivita', exact: true }).click();
+  await page.getByText('Probíhá kontrola projektu.', { exact: false }).waitFor();
   await page.getByRole('button', { name: 'Zastavit', exact: true }).waitFor();
+  await expectAgent('working', 'Pracuje');
   await capture('05-pracuje');
   await page.getByRole('button', { name: 'Zastavit', exact: true }).click();
   await page.getByRole('button', { name: 'Nový pokus', exact: true }).waitFor();
+  await expectAgent('idle', 'Zastaven');
   await close();
 
   // Verify persistence using the ordinary demo provider, with no synthetic scenario.
@@ -153,6 +182,7 @@ try {
     .getByRole('button', { name: '01 · Dokončená oprava a přehled změn', exact: true }).click();
   await page.locator('[data-verification="verified"]').waitFor();
   await page.locator('.diff').waitFor();
+  await expectAgent('finished', 'Skončil');
   await verifyLayout();
   await capture('06-historie-po-restartu');
   await close();
@@ -161,9 +191,11 @@ try {
     `@echo off\r\nsetlocal\r\ncd /d "${resolve('.')}"\r\nset "ELECTRON_RUN_AS_NODE="\r\nstart "" "${build.executable}" "--r3-test-profile=${profile}"\r\n`);
   const slides = [
     ['01-projekt-a-historie', 'Projekty a historie chatů', 'Samostatné chaty nad lokální složkou projektu.'],
-    ['05-pracuje', 'Agent pracuje', 'Vestavěný testovací scénář: průběžná odpověď a dostupné zastavení.'],
+    ['05-pracuje', 'Agent pracuje', 'Vestavěný offline scénář: skutečný příkaz, průběžný výstup a dostupné zastavení.'],
     ['02-ceka-na-schvaleni', 'Čeká na schválení', 'Příkaz se spustí až po výslovném povolení.'],
     ['03-dokonceno-zmeny', 'Dokončeno, změny a ověření', 'Skutečná oprava souboru a úspěšný Node test.'],
+    ['03b-aktivita', 'Aktivita běhu', 'Samostatná karta pro příkazy a průběh práce.'],
+    ['03c-kontext', 'Kontext běhu', 'Použitý kontext a parametry běhu ve vlastní kartě.'],
     ['04-selhalo-zamitnuty-prikaz', 'Neúspěšný běh', 'Záměrné zamítnutí příkazu; nejde o výpadek modelového API.'],
     ['06-historie-po-restartu', 'Historie po restartu', 'Uložená konverzace i ověřený výsledek zůstaly dostupné.']
   ];
@@ -177,9 +209,10 @@ ${slides.map(([id, title, caption]) => `<section id="${id}"><h2>${title}</h2><p>
 </html>`);
   await writeFile(join(root, 'report.json'), JSON.stringify({
     preparedAt: new Date().toISOString(), build, profile, projects,
-    offline: true, paidApiUsed: false, persistenceVerified: true, layoutChecks,
-    states: ['waiting_for_approval', 'completed', 'failed', 'waiting_for_model'],
-    syntheticScenario: 'Only the working-state screenshot uses interrupted-model; other runs use the standard offline demo.',
+    offline: true, paidApiUsed: false, persistenceVerified: true, layoutChecks, uiChecks,
+    uiSourceCommit: '96cc68e',
+    agentStates: [...new Set(uiChecks.map(check => check.kind))],
+    syntheticScenario: 'Only the working-state screenshot uses the built-in stream provider and a real fixture command; other runs use the standard offline demo.',
     source: 'output/docx/Zadavaci_list_Codryn_Zdvorak_Andrej_4ITB.docx'
   }, null, 2) + '\n');
   await writeFile(join(root, 'ZACNI-TADY.txt'), [
@@ -195,7 +228,7 @@ ${slides.map(([id, title, caption]) => `<section id="${id}"><h2>${title}</h2><p>
     ...projects.map(project => `${project.label}: ${project.path}`),
     '',
     'Demo nevolá placené API. Historie je oddělená od běžného profilu.',
-    'Krátce trvající stav práce je snímek vestavěného testovacího scénáře.',
+    'Stav práce je snímek skutečného příkazu ve vestavěném offline scénáři.',
     'Celou složku sestavené aplikace ponech na místě; samotné exe nestačí.'
   ].join('\r\n') + '\r\n');
   console.log(root);
