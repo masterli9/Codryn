@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { r3SubmitInputSchema, r3IpcRequestSchema, r3ResponseSchemas, r3ProviderSettingsSchema, r3RunViewSchema } from '../src/index.js';
+import { r3SubmitInputSchema, r3IpcRequestSchema, r3ResponseSchemas, r3ProviderSettingsSchema, r3RunViewSchema, r3ChatSchema } from '../src/index.js';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const submit = { requestId: id, chatId: id, task: ' Oprav součet ', maxSteps: 16, mode: 'demo' };
@@ -20,7 +20,7 @@ describe('R3 boundary contracts', () => {
   });
   it('has explicit response schemas for every operation and excludes secrets', () => {
     expect(Object.keys(r3ResponseSchemas).sort()).toEqual([
-      'project.open', 'project.list', 'chat.create', 'chat.list', 'chat.rename', 'chat.archive', 'chat.snapshot', 'chat.history',
+      'project.open', 'project.list', 'chat.create', 'chat.list', 'chat.rename', 'chat.archive', 'chat.snapshot', 'chat.history', 'chat.draft.get', 'chat.draft.save',
       'run.active', 'run.submit', 'run.stop', 'run.inspect', 'run.activity', 'permission.answer', 'changes.diff', 'changes.revert', 'command.output',
       'settings.get', 'settings.saveKey', 'settings.removeKey', 'settings.testKey', 'settings.select', 'settings.consent', 'stream.attach', 'stream.detach',
       'git.status', 'git.diff', 'git.history', 'git.commitFiles', 'git.stage', 'git.unstage', 'git.switchBranch', 'git.suggestMessage', 'git.commit',
@@ -50,4 +50,12 @@ describe('R3 boundary contracts', () => {
     expect(r3RunViewSchema.safeParse({ ...view, signal: new AbortController().signal }).success).toBe(false);
     expect(r3ProviderSettingsSchema.safeParse({ mode: 'demo', modelId: 'different', model, maxSteps: 16, keyState: 'missing', keyVersion: 0, testedAt: null, testResult: 'not_tested', dataPolicyVersion: '1', consentVersion: null, dataPolicy: { version: '1', requiresConfirmation: true, notice: 'Notice', sourceUrls: [] } }).success).toBe(false);
   });
+});
+
+it('bounds chat agent summaries and rejects privileged or unknown fields',()=>{
+ const chat={id,projectId:id,title:'Chat',archived:false,createdAt:'2026-12-16T12:00:00Z'};
+ expect(r3ChatSchema.parse({...chat,agent:{state:'running',phase:'verifying'}}).agent).toEqual({state:'running',phase:'verifying'});
+ for(const agent of [{state:'running',phase:'arbitrary'},{state:'remote',phase:null},{state:'running',phase:null,key:'secret'}]){
+  expect(r3ChatSchema.safeParse({...chat,agent}).success).toBe(false);
+ }
 });

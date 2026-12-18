@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { RunDetail } from '../src/renderer/components/run-detail.js';
 import { R3Client } from '../src/renderer/r3-client.js';
@@ -18,6 +18,7 @@ it('shows context source counts and omission reasons in the normal run detail', 
       { source: 'repo_map', used: 0, omitted: 1, truncated: 0, reasons: ['partial'] }
     ] } }} />);
 
+  fireEvent.click(screen.getByRole('tab', { name: 'Kontext' }));
   const audit = within(screen.getByRole('region', { name: 'Kontext běhu' }));
   expect(audit.getByText('16 B použitého obsahu')).toBeTruthy();
   expect(audit.getByText('Reference @')).toBeTruthy();

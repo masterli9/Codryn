@@ -7,6 +7,7 @@ import type { Clock,DesktopProjectionStore,DesktopRuntimeFactory,IdGenerator,Pro
 import { r3ChangeViewSchema,r3RevertInputSchema,r3RevertResultSchema,permissionDecisionInputSchema,uuidSchema } from '@codryn/shared';
 import type { R3RevertInput,PermissionDecisionInput } from '@codryn/shared';
 import { openDesktopDatabase } from './persistence/open-desktop-database.js';
+import { SqliteChatDraftStore } from './persistence/sqlite-chat-draft-store.js';
 import { SqliteChatStore } from './persistence/sqlite-chat-store.js';
 import { SqliteDesktopProjectStore } from './persistence/sqlite-desktop-project-store.js';
 import { SqliteDesktopRequestStore } from './persistence/sqlite-desktop-request-store.js';
@@ -360,7 +361,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     };
     periodic=setInterval(()=>{for(const project of opened)void refresh(project,AbortSignal.timeout(6000)).catch(()=>undefined);},1000);periodic.unref();
     const shutdown=async(signal:AbortSignal)=>{providerAccess.beginShutdown();if(periodic)clearInterval(periodic);mapLifetime.abort();repoMap.closeAll();const result=await manager.shutdown(signal);await repoMap.drain(signal);while((!providerAccess.idle()||refreshes.size||scans.size||filesystemOperations.size||reverts.size)&&!signal.aborted)await new Promise(resolve=>setTimeout(resolve,25));return {stopped:!signal.aborted&&result.stopped&&providerAccess.idle()&&(await ownedCommands.pending()).length===0&&reverts.size===0&&refreshes.size===0&&scans.size===0&&filesystemOperations.size===0};};
-    return {projects,chats,requests,projections,manager,subscriptions,settings,resources,recover,snapshot,history,stop,inspectRun,diff,revert,answerPermission,answerQuestion,questionCurrent,shutdown,contextMap,referenceSearch,referencePermit,localGit,
+    return {drafts:new SqliteChatDraftStore(database,clock),projects,chats,requests,projections,manager,subscriptions,settings,resources,recover,snapshot,history,stop,inspectRun,diff,revert,answerPermission,answerQuestion,questionCurrent,shutdown,contextMap,referenceSearch,referencePermit,localGit,
       activity:(chatId:string,target:string,before:number|null)=>projections.activity(chatId,target,before),output:(chatId:string,callId:string,after:number|null)=>projections.output(chatId,callId,after),
       close:()=>{if(activeJob()||!providerAccess.idle()||reverts.size)throw new Error('R3_PROJECT_BUSY');closed=true;if(periodic)clearInterval(periodic);mapLifetime.abort();repoMap.closeAll();subscriptions.close();for(const scanner of observers.values())scanner.close();handle.close();}
     };

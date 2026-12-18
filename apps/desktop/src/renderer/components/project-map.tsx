@@ -18,6 +18,7 @@ export function ProjectMap({ client, projectId }: { client: R3Client; projectId:
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const request = useRef(0);
+  const [loadEpoch,setLoadEpoch]=useState(0);
 
   useEffect(() => {
     const id = ++request.current;
@@ -30,7 +31,7 @@ export function ProjectMap({ client, projectId }: { client: R3Client; projectId:
       if (request.current === id) setFailed(true);
     });
     return () => { ++request.current; };
-  }, [client, projectId]);
+  }, [client, projectId, loadEpoch]);
 
   useEffect(() => {
     if (status?.state !== 'indexing' || pending) return;
@@ -63,15 +64,16 @@ export function ProjectMap({ client, projectId }: { client: R3Client; projectId:
     }
   };
 
-  return <div className="project">
+  return <details className="project map-disclosure"><summary>Mapa projektu</summary>
     <div role="status" className="meta">
-      {failed ? 'Stav mapy projektu nelze načíst' : status && <>
+      {failed ? 'Stav mapy projektu nelze načíst' : !status ? 'Načítání mapy projektu…' : <>
         <div>{message(status)}</div>
         {status.state !== 'error' && <div>Položky {status.entries}/{status.scanned}{status.mode === 'deep' && ` · pravidla ${status.instructions}`}</div>}
       </>}
     </div>
+    {failed&&<button type="button" onClick={()=>setLoadEpoch(value=>value+1)}>Zkusit načíst mapu znovu</button>}
     {status?.state === 'indexing' && status.mode === 'deep'
       ? <button type="button" disabled={pending} onClick={() => void act('context.map.cancel')}>Zrušit prohlubování mapy</button>
       : status && <button type="button" disabled={pending} onClick={() => void act('context.map.init')}>Prohloubit mapu projektu</button>}
-  </div>;
+  </details>;
 }

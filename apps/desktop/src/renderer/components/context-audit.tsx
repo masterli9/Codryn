@@ -36,10 +36,10 @@ export function ContextAudit({ audit }: { readonly audit: R4ContextAuditSummary 
   return <section aria-labelledby="context-audit-title">
     <h3 id="context-audit-title">Kontext běhu</h3>
     <p>{audit.totalBytes.toLocaleString('cs-CZ')} B použitého obsahu</p>
-    <ul>
+    <ul className="context-sources">
       {audit.sources.map(item => <li key={item.source}>
         <strong>{sourceLabels[item.source]}</strong>
-        <span>{` · použito ${item.used} · vynecháno ${item.omitted}`}</span>
+        <span>{`použito ${item.used} · vynecháno ${item.omitted}`}</span>
         {item.truncated > 0 && <span>{` · zkráceno ${item.truncated}`}</span>}
         {item.reasons.length > 0 && <p>{item.reasons.map(reason => reasonLabels[reason] ?? reason).join(' ')}</p>}
       </li>)}

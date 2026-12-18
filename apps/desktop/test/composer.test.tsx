@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act,cleanup,fireEvent,render,screen,waitFor } from '@testing-library/react';
 import { afterEach,expect,it,vi } from 'vitest';
+import {DraftRepository} from '../src/renderer/draft-repository.js';
+import type {R3DraftView} from '@codryn/shared';
 import { Composer } from '../src/renderer/components/composer.js';
 afterEach(cleanup);
 it('explains that a new task continues the current chat', () => {
@@ -36,4 +38,14 @@ for(const outcome of ['accepted','rejected'] as const)it(`preserves a newer retr
   await act(async()=>finish());const text=screen.getByRole('textbox',{name:'Zadání úkolu'}) as HTMLTextAreaElement;
   expect(text.value).toBe('Stejné zadání');expect(screen.queryByRole('alert')).toBeNull();expect(send).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button',{name:'Odeslat úkol'}));await waitFor(()=>expect(send).toHaveBeenCalledTimes(2));expect(send.mock.calls[1]).toEqual(['Stejné zadání',expect.any(String),'original']);expect(send.mock.calls[1]?.[1]).not.toBe(send.mock.calls[0]?.[1]);await waitFor(()=>expect(text.value).toBe(''));
+});
+
+it('restores a persisted draft and reuses an uncertain submit identity after remount',async()=>{
+ let saved:R3DraftView={revision:0,draft:null};const storage={load:async()=>saved,save:async(_owner:string,draft:R3DraftView['draft'],revision:number)=>{saved={revision:revision+1,draft};return saved;}};
+ const send=vi.fn().mockRejectedValueOnce(new Error('Ztracená odpověď')).mockResolvedValue(undefined),repository=new DraftRepository(storage);
+ const view=render(<Composer chatId="a" busy={false} archived={false} send={send} draftRepository={repository}/>);
+ fireEvent.change(screen.getByRole('textbox',{name:'Zadání úkolu'}),{target:{value:'Obnovitelný koncept'}});fireEvent.click(screen.getByRole('button',{name:'Odeslat úkol'}));await screen.findByText('Ztracená odpověď');await repository.load('a');view.unmount();
+ render(<Composer chatId="a" busy={false} archived={false} send={send} draftRepository={new DraftRepository(storage)}/>);
+ await waitFor(()=>expect((screen.getByRole('textbox',{name:'Zadání úkolu'}) as HTMLTextAreaElement).value).toBe('Obnovitelný koncept'));
+ fireEvent.click(screen.getByRole('button',{name:'Odeslat úkol'}));await waitFor(()=>expect(saved.draft).toBeNull());expect(send.mock.calls[1]?.[1]).toBe(send.mock.calls[0]?.[1]);
 });
