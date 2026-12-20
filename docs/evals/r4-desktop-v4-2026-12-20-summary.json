@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "scope": "complete-desktop-r3-r4",
+  "passed": true,
+  "totalTimeoutMs": 1500000,
+  "verificationScriptHash": "4137ad1bf3b2f4ecedb5837e4f518fe4828989b2d682824aede7ca2ac5f4226b",
+  "build": {
+    "sourceHash": "6efa4deeece900b49ef57e3726c040499ba6d4e60036260966e4089f0f4108a9",
+    "asarHash": "8ee9ff32bdfbed523574664193a3da9a07df8714ad762f44d4b1c211c90b500f",
+    "exeHash": "5a2b003c7c38257646488ba726a4d0a2f21851cc18cae2e6a408e7734af5d3f7"
+  },
+  "results": [
+    {
+      "id": "r3-adverse",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-adverse.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 72380,
+      "passed": true,
+      "code": null,
+      "reportHash": "b74f5cbcae4f0501216025d52172f4ec6d71aee182dc42d0d025376d1a6754b2",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "total": 4
+      }
+    },
+    {
+      "id": "r3-lifecycle",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-lifecycle.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 72958,
+      "passed": true,
+      "code": null,
+      "reportHash": "371ec8df5a02ba650a3a506d7f8cbd0a0658d27a6db0255845b2adab9391b19e",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "total": 4
+      }
+    },
+    {
+      "id": "r3-secrets",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-secrets.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 29268,
+      "passed": true,
+      "code": null,
+      "reportHash": "e64e207857153c9af8a71949b7d561aacdb4eba4fe6cd566333ba10a6b36d458",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "total": 2
+      }
+    },
+    {
+      "id": "r3-workflow",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-workflow.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 485533,
+      "passed": true,
+      "code": null,
+      "reportHash": "9c9f5d33b5437a7cb758b05f6e801aa6e731c2447575273ec259824a956a077c",
+      "counts": {
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "total": 20
+      }
+    },
+    {
+      "id": "r4-git-history",
+      "release": "r4",
+      "files": [
+        "tests/desktop/r4-git-history.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 15276,
+      "passed": true,
+      "code": null,
+      "reportHash": "eea647118c991130caa3748c7b0ba0617c09c13c95e06f865f5b1bbd2c17c619",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "r4-git-switch",
+      "release": "r4",
+      "files": [
+        "tests/desktop/r4-git-switch.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 20700,
+      "passed": true,
+      "code": null,
+      "reportHash": "c1097e5c3f754cfed635640e40943c3bc79b52315c8e4f7960057b5fb9b62e4a",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "r4-git",
+      "release": "r4",
+      "files": [
+        "tests/desktop/r4-git.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 92212,
+      "passed": true,
+      "code": null,
+      "reportHash": "0b189f61f0b3b6b58c67599d7330ddc6b7bdc019160349722d28745b47a98c76",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "r4-questions",
+      "release": "r4",
+      "files": [
+        "tests/desktop/r4-questions.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 21017,
+      "passed": true,
+      "code": null,
+      "reportHash": "55e852e1338b5eb9a114bfcff904f0e34dd3d8828ce23a973f6507f15e1855c6",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "r4-references",
+      "release": "r4",
+      "files": [
+        "tests/desktop/r4-references.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 9908,
+      "passed": true,
+      "code": null,
+      "reportHash": "3eb68c96492285f69c42f094cb67473a343ffd85f45fc04395c13decd2428bd7",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "r4-repo-map",
+      "release": "r4",
+      "files": [
+        "tests/desktop/r4-repo-map.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 28216,
+      "passed": true,
+      "code": null,
+      "reportHash": "5b466ed3ffa7aef288a8afa423676e8a60cfa1bd87666cf6968074b3987b73e9",
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    }
+  ]
+}

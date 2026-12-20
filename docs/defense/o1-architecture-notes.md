@@ -1,7 +1,7 @@
 # První obhajoba — vysvětlení architektury
 
 Podklad k přípravě autora, nikoli potvrzení jeho porozumění nebo přijetí
-aplikace. Aktuální stav a neúspěchy jsou v [diagnostice R4](../evals/r4-security-diagnostics-2026-12-20.md);
+aplikace. Aktuální stav a neúspěchy jsou v [navazující diagnostice R4](../evals/r4-stabilization-followup-2026-12-20.md);
 [brány R5](../r5-readiness.md) zůstávají povinné. Generální zkouška podle
 tohoto podkladu zatím neproběhla.
 

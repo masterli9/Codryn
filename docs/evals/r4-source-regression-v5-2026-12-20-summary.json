@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "scope": "complete-default-source-suite",
+  "passed": true,
+  "reportHash": "124a8253bdca969e7a2d357aba86e3d95c068c7f18ce969f24e5cb747d53faf4",
+  "productionSourceHash": "6efa4deeece900b49ef57e3726c040499ba6d4e60036260966e4089f0f4108a9",
+  "testEnvironmentHardeningHash": "ca799f3da829d78c40332003a4a8434e6bae82e421fcd4c0bb6247e80044d906",
+  "verificationWrapperHash": "abc76d33e0cfbb08b2522e2b04aaa3f04ce785c6b269086e39299c2f533a00f4",
+  "runtime": {
+    "node": "24.19.0",
+    "windows": "10.0.26300"
+  },
+  "counts": {
+    "passed": 971,
+    "failed": 0,
+    "skipped": 4,
+    "total": 975
+  },
+  "skippedTests": [
+    "packaged R0 smoke writes a valid public report under the supplied userData directory",
+    "packaged R2 smoke keeps native R2 boundaries operational",
+    "runs the fresh packaged Electron TypeScript worker and verifies its report",
+    "ProjectFilesystem allows an in-root file symlink and rejects an external file symlink when Windows grants fixture symlink privilege"
+  ]
+}

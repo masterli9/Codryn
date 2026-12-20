@@ -1,5 +1,24 @@
 # Důkazní matice R4
 
+## Nové ověření — 20. prosince 2026
+
+Aktuální [stabilizační záznam](evals/r4-stabilization-followup-2026-12-20.md)
+dokládá zdrojovou regresi 971/0/4, shodný nový vývojový balíček, packaged
+4/4 a R3 osm fází v jediném příkazu. Úplná nová desktopová brána má 36/36
+bez skipů ve všech deseti samostatně ověřených souborech. R3 Git i non-Git
+opakování jsou 10/10; nejsou automaticky hlavním R5 TypeScript/React demem.
+
+[Nová TypeScript evaluace](evals/r4-ts-queries-stabilization-2026-12-20.json)
+má 19/20 při minimu 18 na stejné produkční identitě, s nezměněným očekáváním
+`refs-alias`. Tři packaged skipy ze zdrojové sady mají samostatný nový důkaz;
+jeden souborový symlink test závislý na Windows oprávnění zůstává neověřený.
+
+Tyto výsledky nemění otevřené statusy bezpečnosti Gitu, osobního přijetí ani
+ostatních M/O1 položek. Autor zvolil plnou záruku A, ale tři experimentální
+politiky izolace celkově neuspěly. Audit navíc odhalil 76 zasažených položek
+závislostí včetně 6 critical. Starší konkrétní důkazy níže zůstávají historií;
+neúspěšné pokusy se novými úspěchy nepřepisují.
+
 ## Průběžné doplnění — 21. listopadu 2026
 
 Nový integrační Git test pokrývá staged, unstaged, nový, smazaný a konfliktní soubor včetně diffů; komponentový test panelu prověřuje zobrazení všech stavů a předání požadavku na příslušný diff. Tyto dílčí důkazy samy nepředstavují kompletní packaged E2E všech stavů. Záznam a konečný stav požadavků zůstávají k posouzení podle úplného PRD.
@@ -92,7 +111,7 @@ Doplnění čerstvosti a koordinace z 19. listopadu má zdroj d2bde68019763b4056
 | FR-VCS-13 | R4 | passed | tests/desktop/r4-git.test.ts ověřuje explicitní potvrzení, odmítnutí starého indexu a commit po nové kontrole. Backend a panel podmiňují běžný commit neprázdným staged obsahem; samostatná aserce prázdného commitu nebyla provedena. |
 | FR-VCS-14 | R4 | passed | Návrh používá staged diff a povolené konvence z indexové verze kořenového AGENTS.md otevřeného projektu (max. 4 KiB); vynechá nepřipravený obsah a ignorované cesty. git-workflow.test.ts ověřuje i stale stav, přepnutí poskytovatele, submoduly a první commit. Stávající limity a hranice TEMP jsou v r4-acceptance.md. |
 | FR-VCS-16 | R4 | passed | LocalGitOperations znovu kontroluje snapshot a čistotu před přepnutím; backend blokuje mutace při aktivním běhu. GitPanel vysvětluje blokaci kvůli necommitnutým změnám, aktivnímu běhu a dalším omezením; test komponenty pokrývá pět důvodů a přístupný popis. Pull se ověří při případném dodání vzdáleného toku. |
-| FR-VCS-20 | R4 | open | Sdílená koordinace, chráněné procesy, audit a obnova zveřejněného commitu z propojené pracovní kopie mají dílčí zdrojové důkazy. Zůstává vlastnictví náhradního indexu commitu, okno výměny metadat, obnova registrace agenta a nepřímý Git ze shellu; aktuální zdroje nemají novou úspěšnou úplnou regresi ani packaged/desktop důkaz. Integrace do main není uzavření požadavku. Viz docs/r4-git-handoff.md a povinné pokračování v roadmapě. |
+| FR-VCS-20 | R4 | open | Sdílená koordinace, chráněné procesy, audit a obnova zveřejněného commitu z propojené pracovní kopie mají dílčí důkazy. Nová regrese 971/0/4, packaged a desktop 36/36 pokrývají vyjmenované případy, ale zůstává vlastnictví náhradního indexu commitu, okno výměny metadat, úplná obnova agenta a vymahatelná izolace nepřímého Gitu. Autor zachoval plnou záruku A; produkční izolace není dodaná. Integrace do main ani cílené úspěchy požadavek neuzavírají. Viz docs/r4-git-handoff.md a stabilizační záznam z 20. prosince. |
 | FR-VCS-21 | R4 | passed | git-panel.test.tsx ověřuje automatické obnovení po změně snapshotu, zrušení starého potvrzení a nový commit s novým snapshotem. tests/desktop/r4-git.test.ts navíc ověřuje backendové odmítnutí starého indexu. Vzdálené operace jsou odložené a jejich ověření naváže při dodání. |
 | FR-TERM-01 | R2/R3 základ | passed | Omezený příkazový runner a verifikační evidence; backend/infrastructure/test/r3-command-stream.test.ts; backend/infrastructure/test/r2-command-runner.test.ts; backend/infrastructure/test/r4-ts-workflow.test.ts. Automatický referenční rozsah, dřívější R3 B5 a čerstvý R3 packaged 8/8; omezení plného UI/live přijetí jsou uvedena samostatně. |
 | FR-TERM-04 | R4 | passed | Project check discovery/classifier a původní permission harness; backend/infrastructure/test/r4-ts-workflow.test.ts Git/non-Git, builtin-workflows.test.ts a nový offline eval. Skutečný typecheck i test bez instalace závislostí. |

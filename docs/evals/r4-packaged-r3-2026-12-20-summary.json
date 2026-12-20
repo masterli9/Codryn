@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "scope": "packaged-r3-eight-phases",
+  "passed": true,
+  "reportHash": "834abc1b7a9d703caf78295ca59e4c79114ad4b8372aefe9f653f5217426056e",
+  "build": {
+    "sourceHash": "6efa4deeece900b49ef57e3726c040499ba6d4e60036260966e4089f0f4108a9",
+    "asarHash": "8ee9ff32bdfbed523574664193a3da9a07df8714ad762f44d4b1c211c90b500f",
+    "exeHash": "5a2b003c7c38257646488ba726a4d0a2f21851cc18cae2e6a408e7734af5d3f7"
+  },
+  "reports": [
+    {
+      "phase": "store",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": null,
+      "cancelTreePassed": null,
+      "secretRestartPassed": null
+    },
+    {
+      "phase": "reopen",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": null,
+      "cancelTreePassed": null,
+      "secretRestartPassed": true
+    },
+    {
+      "phase": "replace",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": null,
+      "cancelTreePassed": null,
+      "secretRestartPassed": true
+    },
+    {
+      "phase": "remove",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": null,
+      "cancelTreePassed": null,
+      "secretRestartPassed": null
+    },
+    {
+      "phase": "removed",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": null,
+      "cancelTreePassed": null,
+      "secretRestartPassed": true
+    },
+    {
+      "phase": "workflow-git",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": true,
+      "cancelTreePassed": null,
+      "secretRestartPassed": null
+    },
+    {
+      "phase": "workflow-non-git",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": true,
+      "cancelTreePassed": null,
+      "secretRestartPassed": null
+    },
+    {
+      "phase": "cancel",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "workflowPassed": null,
+      "cancelTreePassed": true,
+      "secretRestartPassed": null
+    }
+  ]
+}

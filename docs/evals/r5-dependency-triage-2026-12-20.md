@@ -12,6 +12,22 @@ verzi, umístění, npm klasifikaci, odkazy na advisories a návrh opravy.
 Úplný report zůstává v `.r3-artifacts/r5-npm-audit-2026-12-20.json`.
 Lockfile ani manifesty se při tomto třídění neměnily; `npm audit fix` neběžel.
 
+Lokální `npm explain cross-spawn proxy-addr shell-quote tar websocket-driver
+--json` dále potvrdil konkrétní bezprostřední rodiče (úplný lokální výstup
+`.r3-artifacts/r5-npm-explain-critical-2026-12-20.json`):
+
+- cross-spawn 7.0.6: ESLint 9.39.5, webpack-cli 6.0.1,
+  @malept/cross-spawn-promise 2.0.0 a execa 5.1.1; druhá verze 6.0.6 pochází
+  z execa 1.0.0;
+- proxy-addr 2.0.7: Express 4.22.2;
+- shell-quote 1.10.0: launch-editor 2.14.1;
+- tar 6.2.1: cacache 16.1.3, @electron/node-gyp 10.2.0-electron.1
+  a @electron/rebuild 3.7.2;
+- websocket-driver 0.7.5: faye-websocket 0.11.4 a sockjs 0.3.24.
+
+Tyto vazby určují místo pro kompatibilní aktualizaci; nejsou automatickou
+výjimkou ze závažnosti ani důkazem dosažitelnosti vady v distribuovaném GUI.
+
 ## Priorita podle skutečného použití
 
 | Oblast | Zjištění | Další ověření / oprava |

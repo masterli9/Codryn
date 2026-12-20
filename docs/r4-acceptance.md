@@ -1,5 +1,34 @@
 # R4 — ověření návaznosti chatu
 
+## Navazující stabilizace — 20. prosince 2026
+
+[Novější diagnostika](evals/r4-stabilization-followup-2026-12-20.md) doplňuje
+úplný neúspěšný výsledek 959/10/4 a cílené opravy `e2c08d3`. Běh v3 byl
+přerušen bez reportu; v4 skončil 969/2/4 a zasáhl jej úsporný režim Windows.
+Samostatný V5 prošel **971 passed / 0 failed / 4 skipped za 1 238,63 s**,
+včetně Git 47/47. Skipy a otisky zdrojů jsou výslovně v novějším záznamu.
+Nepřijaté bezpečnostní podmínky tento zdrojový úspěch neuzavírá.
+Níže uvedené tvrzení, že
+nová úplná regrese neběžela, patří předchozímu checkpointu. Aktuální
+produkční zdroje mají nový packaged důkaz: R0/R2/R4 TypeScript a validace
+reportů 4/4, všech osm R3 fází v jediném příkazu. První celá desktopová
+invokace selhala na společném 600sekundovém limitu; nový spouštěč ověřuje
+všechny R3/R4 soubory odděleně (600 s na soubor / 25 min celkem),
+nezměněnými limity scénářů a výslovnou kontrolou úplnosti. Výsledek je
+samostatný, původní failed se nepřeznačuje. Další dva pokusy odhalily
+chybné rozdělení testovacího času: nyní všechny kroky workflow sdílejí
+původní 60s limit celého případu, bez přidaného 45s mezilimitu. Produkční
+kód a per-case limit se při těchto opravách neměnily. Konečný desktop v4
+**prošel 36/36 ve všech deseti souborech, bez skipů**; jde o nové oddělené
+souborové invokace pod úplnou bránou se shodou buildu. Starší failed
+výsledky zůstávají. Nová TypeScript evaluace má **19/20 při minimu 18**;
+neshoda `refs-alias` a očekávaná data jsou zachované v novém reportu.
+
+Autor zachoval plnou záruku shellu (varianta A). Tři experimentální politiky
+celkově neuspěly a nebyly zapojené do aplikace. Nový bezpečnostní audit
+závislostí hlásí 76 položek včetně 6 critical; nejde o zelenou kontrolu.
+Ostatní bezpečnostní mezery, M/O1 požadavky i osobní přijetí zůstávají otevřené.
+
 ## Bezpečnostní diagnostika a příprava R5 — 20. prosince 2026
 
 Navázání z mainu `611bc20` nepřijímá R4 ani neuzavírá závislost R5.

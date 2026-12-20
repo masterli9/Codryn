@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "scope": "failed-desktop-v2-first-git-run",
+  "reportHash": "c49c4ffcb12f3a1deaf76a87178016558279716ebbe081f39365bc32b1aa7a86",
+  "counts": {
+    "passed": 20,
+    "failed": 10,
+    "skipped": 0
+  },
+  "gitJobs": 1,
+  "firstJob": {
+    "created_at": "2026-12-20T16:59:32.198Z",
+    "started_at": "2026-12-20T16:59:39.008Z",
+    "ended_at": "2026-12-20T17:01:28.858Z",
+    "state": "finished"
+  },
+  "permissionRequestedAt": "2026-12-20T16:59:59.475Z",
+  "permissionAfterCreatedMs": 27277,
+  "startAfterCreatedMs": 6810,
+  "oldStepTimeoutMs": 25000,
+  "tools": [
+    {
+      "tool_id": "text.search",
+      "state": "succeeded",
+      "error_code": null,
+      "created_at": "2026-12-20T16:59:43.477Z",
+      "updated_at": "2026-12-20T16:59:43.549Z"
+    },
+    {
+      "tool_id": "file.read",
+      "state": "succeeded",
+      "error_code": null,
+      "created_at": "2026-12-20T16:59:46.564Z",
+      "updated_at": "2026-12-20T16:59:46.607Z"
+    },
+    {
+      "tool_id": "file.patch",
+      "state": "succeeded",
+      "error_code": null,
+      "created_at": "2026-12-20T16:59:49.989Z",
+      "updated_at": "2026-12-20T16:59:54.913Z"
+    },
+    {
+      "tool_id": "command.run",
+      "state": "cancelled",
+      "error_code": "R1_CANCELLED",
+      "created_at": "2026-12-20T16:59:59.462Z",
+      "updated_at": "2026-12-20T17:01:27.484Z"
+    }
+  ]
+}

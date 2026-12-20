@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "scope": "host-context-for-source-regression-v4",
+  "source": "Windows System log, Microsoft-Windows-Kernel-Power",
+  "events": [
+    { "id": 506, "time": "2026-12-20T16:25:00.4255881+01:00", "meaningObservedInMessage": "entering-modern-standby" },
+    { "id": 507, "time": "2026-12-20T17:01:15.4575590+01:00", "meaningObservedInMessage": "leaving-modern-standby" }
+  ],
+  "limits": [
+    "A failed regression remains failed.",
+    "These events do not establish the cause of the earlier rename-stage timeout."
+  ]
+}

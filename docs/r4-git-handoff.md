@@ -1,5 +1,24 @@
 # R4 Git operace — předání rozpracovaného stavu
 
+## Navázání 20. prosince 2026
+
+Na samostatné větvi `codex/r5-security-diagnostics` z mainu `611bc20` vznikly
+opravy pozorování Gitu a testovacích hostů (`e2c08d3`). Nová úplná zdrojová
+regrese v5 prošla **971/0/4**, včetně Git 47/47; předchozí neúspěšné pokusy
+zůstávají dohledatelné. [Navazující záznam](evals/r4-stabilization-followup-2026-12-20.md)
+obsahuje skutečné příčiny, hranice důkazů a vynechané případy.
+Nový shodný vývojový balíček má packaged 4/4, R3 osm fází v jediném příkazu
+a konečný desktop 36/36 v deseti samostatných souborových invokacích;
+neuzavírají chybějící bezpečnostní a pádovou matici Gitu.
+
+Autor výslovně zachoval plnou záruku (varianta A). Tři izolované AppContainer
+politiky celkově neuspěly a nebyly zapojené do aplikace. Vlastnictví indexu
+commitu, výměna metadat, úplná obnova agentní registrace a produkční shell
+hranice zůstávají otevřené. Nový npm audit navíc hlásí 76 položek včetně
+6 critical; závislosti se nezměnily. R4 ani R5 tím nejsou přijaté.
+
+## Historické předání 12. prosince 2026
+
 Stav k 12. prosinci 2026. Původní práce je na větvi `codex/r4-git-crash-recovery` (`c32cd2a`), integrační review probíhá na `codex/r4-integration-review`. Autor schválil její začlenění do `main` jako rozpracovaného vývojového základu. Nejde o dokončené ani přijaté R4. Novější R4 obsahuje starší `codex/r4-user-driven-design` (`faf2579`) i celý lokální `main` (`281b6b7`), včetně jeho tří commitů nad `origin/main` (`6136601`); ověřeno po fetchi. Před pozdějším navázáním stáhni aktuální větev, ověř stav pracovního stromu a historii. Čti také `r4-acceptance.md`, povinné pokračování v [roadmapě](product/ROADMAP.md#r4-integration-followup) a plán `superpowers/plans/2026-12-06-r4-git-crash-recovery.md`.
 
 ## Doložený dílčí výsledek

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "scope": "source-regression-after-fixes-with-host-modern-standby",
+  "passed": false,
+  "reportHash": "26774c7a2536be29b05e91a44b61245c4943c71a5b04e266d803ae203611eacd",
+  "counts": {
+    "passed": 969,
+    "failed": 2,
+    "skipped": 4,
+    "total": 975
+  },
+  "failedFiles": [
+    {
+      "file": "backend/infrastructure/test/git-workflow.test.ts",
+      "failedTests": [
+        {
+          "name": "stages an unstaged edit on the rename destination without staging the recreated source",
+          "durationMs": 30039.880199999985
+        },
+        {
+          "name": "journals the temporary index before staging in a new repository",
+          "durationMs": 2151375.3718999997
+        }
+      ]
+    }
+  ]
+}

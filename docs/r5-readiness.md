@@ -11,12 +11,17 @@ Souběžná UI větev není součástí tohoto výchozího bodu ani jeho důkaz�
 | Oblast | Co nyní platí | Co je potřeba doložit |
 | --- | --- | --- |
 | Bezpečnost Gitu | R4 zůstává otevřené | Vlastnictví náhradního indexu commitu, uzavření okna výměny metadat, konec procesů a obnova registrace agenta; vymahatelná hranice nepřímého Gitu ze shellu. [Předání](r4-git-handoff.md). |
-| Zdrojová regrese | Historická úplná sada 879/25/4 a dva nespouštěné pracovní procesy selhala | Čerstvá úplná regrese po opravách; úspěšný výběr testů neuzavírá původní neúspěch. [Diagnostika](evals/r4-security-diagnostics-2026-12-20.md). |
-| Aktuální aplikace | Nový package a úzký desktopový test klíče prošly; celá packaged invokace selhala v Git workflow | Opravit timeout při odpovědi na oprávnění, ověřit celou relevantní packaged/desktop sadu včetně pádů. [Výsledky](evals/r4-security-diagnostics-2026-12-20.md). |
+| Izolace shellu | Autor zvolil A, plný kontrakt zůstává | Tři [kandidátní politiky](evals/r5-appcontainer-protocol.md) celkově neuspěly; nutné technické posouzení kompatibility, úplná matice a ověřená produkční integrace. |
+| Zdrojová regrese | Samostatný v5 prošel 971/0/4; starší v2/v4 zůstávají failed a v3 bez reportu | Skipy: tři packaged přepínače a jeden symlink test závislý na Windows oprávnění. Další změna zdrojů nebo lockfile potřebuje nové odpovídající ověření. [Navazující diagnostika](evals/r4-stabilization-followup-2026-12-20.md). |
+| Bezpečnost závislostí | Audit doběhl s 76 položkami včetně 6 critical a 39 high | [Opravy a konkrétní posouzení](evals/r5-dependency-triage-2026-12-20.md), poté nový audit a ověření aktualizovaného runtime/toolchainu. |
+| Aktuální aplikace | Shodný build: packaged 4/4, R3 všech 8 fází a konečný desktop 36/36 v 10 souborech bez skipů prošly; v1–v3 zůstávají failed. | Nová brána má 600 s na soubor / 25 min celkem, původní 60s workflow limit a kontrolu úplnosti i identity. Obecná pádová matice Gitu a nové ověření po bezpečnostních/dependency opravách zůstávají samostatné. [Výsledky](evals/r4-stabilization-followup-2026-12-20.md). |
 | Povinné požadavky O1 | Matice obsahuje otevřené položky a historické důkazy | Aktualizovat [matici](r4-requirement-matrix.md) po jednotlivých důkazech, zejména FR-CTX-17, FR-LLM-12 a AC-O1-25; uzavřít i vypsané mezery R3. |
 | Osobní přijetí | Dosud nepotvrzené | [Průchod autora](r3-author-checklist.md) na přesně identifikovaném buildu; agent jej nezaškrtává. |
 
 ## Co lze připravovat nezávisle
+
+Připravený [podklad vysvětlení architektury](defense/o1-architecture-notes.md)
+lze používat už nyní. Jeho existence nepotvrzuje znalost autora ani zkoušku.
 
 Následující pořadí je pracovní protokol, nikoli výsledek generální zkoušky.
 Všechny zdejší akceptační kroky zůstávají **neprovedené**, dokud nemají vlastní
@@ -56,6 +61,14 @@ datovaný důkaz. Release větev ani obhajovací tag zatím nevznikají.
 Použít Node 24.19.0 a npm 11.x podle repozitáře. Kontroly s procesy pouštět
 postupně, aby se navzájem nezatěžovaly; časové limity neprodlužovat jen kvůli
 zelenému výsledku. Každý nový pokus uchovat odděleně včetně selhání.
+
+Desktopový spouštěč nyní vyžaduje všechny aktuální R3/R4 soubory a odmítá
+neznámou skupinu, chybějící report i jakýkoli skip. Má nejvýše 600 s na
+soubor / 25 min celkem; workflow případy si ponechávají původní 60s limit.
+Jednotlivé čekací kroky sdílejí jeho zbývající čas. Pro dlouhé ověřování
+na vývojovém Windows lze použít `scripts/with-system-awake.ps1`; nepředstavuje
+změnu produktu ani záruku proti ručnímu uspání. Přesné skutečné invokace
+a dřívější chyby rozpočtů jsou v navazujícím záznamu.
 
 | Účel | Existující vstup | Hranice důkazu |
 | --- | --- | --- |

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "scope": "development-app-verification",
+  "passed": false,
+  "build": {
+    "sourceHash": "6efa4deeece900b49ef57e3726c040499ba6d4e60036260966e4089f0f4108a9",
+    "asarHash": "8ee9ff32bdfbed523574664193a3da9a07df8714ad762f44d4b1c211c90b500f",
+    "exeHash": "5a2b003c7c38257646488ba726a4d0a2f21851cc18cae2e6a408e7734af5d3f7"
+  },
+  "results": [
+    {
+      "id": "base-packaged",
+      "passed": true,
+      "timeoutMs": 600000,
+      "durationMs": 26384,
+      "reportHash": "44f879280c523945641f11ee5b3f96746f9f6b047b8aee39c7b0d78ae1bdad85",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "total": 4
+      },
+      "failedTests": []
+    },
+    {
+      "id": "r3-packaged",
+      "passed": true,
+      "timeoutMs": 600000,
+      "durationMs": 73060
+    },
+    {
+      "id": "desktop",
+      "passed": false,
+      "timeoutMs": 600000,
+      "code": "R3_GATE_TIMEOUT",
+      "durationMs": 600056
+    }
+  ]
+}

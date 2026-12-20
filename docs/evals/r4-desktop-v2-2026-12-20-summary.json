@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "scope": "complete-desktop-r3-r4",
+  "passed": false,
+  "verificationScriptHash": "5e95eaecdfef779602462b1167a94bfb7806462c4b2882dffd6b0ea644513ce6",
+  "build": {
+    "sourceHash": "6efa4deeece900b49ef57e3726c040499ba6d4e60036260966e4089f0f4108a9",
+    "asarHash": "8ee9ff32bdfbed523574664193a3da9a07df8714ad762f44d4b1c211c90b500f",
+    "exeHash": "5a2b003c7c38257646488ba726a4d0a2f21851cc18cae2e6a408e7734af5d3f7"
+  },
+  "results": [
+    {
+      "id": "r3",
+      "files": [
+        "tests/desktop/r3-adverse.test.ts",
+        "tests/desktop/r3-lifecycle.test.ts",
+        "tests/desktop/r3-secrets.test.ts",
+        "tests/desktop/r3-workflow.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 459633,
+      "passed": false,
+      "code": "R3_GATE_EXIT_1",
+      "reportHash": "c49c4ffcb12f3a1deaf76a87178016558279716ebbe081f39365bc32b1aa7a86",
+      "counts": {
+        "passed": 20,
+        "failed": 10,
+        "skipped": 0,
+        "total": 30
+      }
+    }
+  ]
+}

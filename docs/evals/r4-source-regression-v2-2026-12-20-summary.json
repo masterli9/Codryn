@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "scope": "source-regression-before-targeted-followup-fixes",
+  "passed": false,
+  "reportHash": "18e8e0cea1a586f1d66bdd5461441856b71804141af8ea26fe2582fe96d2ac94",
+  "counts": {
+    "passed": 959,
+    "failed": 10,
+    "skipped": 4,
+    "total": 973
+  },
+  "failedFiles": [
+    {
+      "file": "backend/infrastructure/test/git-workflow.test.ts",
+      "failedTests": [
+        {
+          "name": "stages and unstages the exact file, commits only the reviewed tree and safely switches a clean branch",
+          "durationMs": 57536.5882
+        },
+        {
+          "name": "keeps both sides read-only when only the unstaged side is a rename",
+          "durationMs": 30020.897000000026
+        },
+        {
+          "name": "refuses to unstage a rename whose original path is ignored by Codryn",
+          "durationMs": 1401.4769000000088
+        },
+        {
+          "name": "preserves a separately staged descendant of the original path when refusing rename unstage",
+          "durationMs": 1651.4353999999585
+        },
+        {
+          "name": "rejects stage and unstage when the reviewed Git snapshot is stale",
+          "durationMs": 1407.485400000005
+        },
+        {
+          "name": "sends Git suggestion conventions only from the allowed project index",
+          "durationMs": 6192.554000000004
+        }
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/r4-worker-create-before-prepared.test.ts",
+      "failedTests": [
+        {
+          "name": "kills and observes the exact suspended child when its worker dies before prepared, and keeps coordinator fail-closed without identity",
+          "durationMs": 606.9622999999999
+        }
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/windows-git-mutation-executor.test.ts",
+      "failedTests": [
+        {
+          "name": "WindowsGitMutationExecutor stops the suspended Git process after a hard host exit before-record",
+          "durationMs": 10182.7618
+        },
+        {
+          "name": "WindowsGitMutationExecutor stops the suspended Git process after a hard host exit after-record",
+          "durationMs": 10112.71
+        }
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/workspace-observer.test.ts",
+      "failedTests": [
+        {
+          "name": "FileWorkspaceObserver ignores coordination database writes while still observing Git metadata changes",
+          "durationMs": 269.4017
+        }
+      ]
+    }
+  ]
+}
