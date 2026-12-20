@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { createR2Project } from '@codryn/test-support';
+import { createR2Project, gitFixtureEnvironment } from '@codryn/test-support';
 import { ProjectGitState } from '../src/git/project-git-state.js';
 import { promisify } from 'node:util';
 import * as commands from '../src/git/local-git-command.js';
@@ -18,7 +18,7 @@ describe('ProjectGitState', () => {
       const output = await run(...args);
       if (args[2][0] === 'status') {
         await writeFile(join(fixture.root, 'README.md'), `External ${++changes}\n`);
-        await execFileAsync('git', ['add', 'README.md'], { cwd: fixture.root, timeout: 5000, windowsHide: true });
+        await execFileAsync('git', ['add', 'README.md'], { cwd: fixture.root, env: gitFixtureEnvironment(), timeout: 5000, windowsHide: true });
       }
       return output;
     });
@@ -26,7 +26,7 @@ describe('ProjectGitState', () => {
       await expect(new ProjectGitState(fixture.root).inspect(AbortSignal.timeout(20000)))
         .rejects.toThrow('R2_GIT_SNAPSHOT_UNSTABLE');
       expect(changes).toBe(2);
-      expect((await execFileAsync('git', ['show', ':README.md'], { cwd: fixture.root, timeout: 5000, windowsHide: true })).stdout)
+      expect((await execFileAsync('git', ['show', ':README.md'], { cwd: fixture.root, env: gitFixtureEnvironment(), timeout: 5000, windowsHide: true })).stdout)
         .toBe('External 2\n');
     } finally { spy.mockRestore(); await fixture.close(); }
   }, 30000);
@@ -35,7 +35,7 @@ describe('ProjectGitState', () => {
     try {
       const indexPath = join(fixture.root, '.git', 'index');
       await writeFile(join(fixture.root, 'README.md'), '# staged change\n', 'utf8');
-      await execFileAsync('git', ['add', 'README.md'], { cwd: fixture.root, shell: false });
+      await execFileAsync('git', ['add', 'README.md'], { cwd: fixture.root, env: gitFixtureEnvironment(), shell: false, timeout: 5000, windowsHide: true });
       const stagedIndex = await readFile(indexPath);
       await writeFile(join(fixture.root, 'README.md'), '# unstaged change\n', 'utf8');
 
