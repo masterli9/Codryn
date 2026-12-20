@@ -20,6 +20,7 @@ for (const mode of ['git', 'non-git'] as const) it(`approves, retries, invalidat
   const signal = AbortSignal.timeout(85_000);
   const git = (args: string[]) => execFileSync('git', args, { cwd: root, windowsHide: true, timeout: 6000, env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } });
   let host: Awaited<ReturnType<typeof createR3Infrastructure>> | undefined;
+  let phase = 'fixture';
   try {
     await mkdir(root); await cp(source, root, { recursive: true });
     if (mode === 'git') {
@@ -54,15 +55,19 @@ for (const mode of ['git', 'non-git'] as const) it(`approves, retries, invalidat
       else yield { type: 'text_delta', text: 'Cena používá opravenou slevu.' };
       yield { type: 'completed' };
     } };
+    phase = 'infrastructure';
     host = await createR3Infrastructure({
       userDataPath, runtimeFactory: resources => createDesktopRuntimeFactory({
         ...resources, userDataPath, nodeExecutable: process.execPath, providerFactory: async () => ({ model, dispose() {} })
       })
     });
     const desktop = host;
+    phase = 'open-project';
     const project = await desktop.projects.open(root, signal), chat = await desktop.chats.create(project.id, 'Ověření slevy');
+    phase = 'submit';
     const accepted = await desktop.manager.submit({ requestId: randomUUID(), chatId: chat.id, task: 'Oprav slevu na deset korun.', mode: 'demo', maxSteps: 16 });
     for (let attempt = 0; attempt < commands.length; attempt++) {
+      phase = `wait-permission-${attempt}`;
       let snapshot = await desktop.snapshot(chat.id, signal);
       while (!snapshot.permissions.length && snapshot.run?.phase !== 'failed' && snapshot.run?.state !== 'interrupted') {
         signal.throwIfAborted();
@@ -78,10 +83,13 @@ for (const mode of ['git', 'non-git'] as const) it(`approves, retries, invalidat
         await writeFile(join(root, 'src', 'Price.tsx'), '\n', { flag: 'a' });
       }
       if (attempt === 4) expect(snapshot.verification?.status).toBe('stale');
+      phase = `answer-permission-${attempt}`;
       expect(await desktop.answerPermission(chat.id, project.id, { id: permission.id, digest: permission.digest, decision: 'allow_once' })).toBe('accepted');
     }
+    phase = 'finish';
     const finished = await desktop.manager.wait(accepted.jobId);
     expect(finished.result).toMatchObject({ status: 'completed', verification: { status: 'verified' } });
+    phase = 'verification';
     let detail = await desktop.inspectRun(chat.id, accepted.requestId, signal);
     expect(detail.verification?.status).toBe('verified');
     expect(detail.verification?.checks.map(check => check.record.kind)).toEqual(['typecheck', 'test', 'typecheck', 'test', 'typecheck']);
@@ -93,10 +101,15 @@ for (const mode of ['git', 'non-git'] as const) it(`approves, retries, invalidat
     expect((await desktop.inspectRun(chat.id, accepted.requestId, signal)).verification?.status).toBe('stale');
     const setId = detail.changes?.setId;
     if (!setId) throw new Error('Missing change set.');
+    phase = 'return';
     const diff = await desktop.diff(chat.id, setId, signal);
     expect(await desktop.revert({ chatId: chat.id, requestId: randomUUID(), setId, expectedSetSequence: diff.observedSetSequence,
       expectedWorkspaceRevision: diff.workspaceRevision }, signal)).toMatchObject({ status: 'reverted' });
     expect(hash(await readFile(filepath))).toBe(hash(original));
+  } catch (error) {
+    // Keep the original failure and identify the boundary; never dump runtime
+    // snapshots, project contents or environment just to diagnose a timeout.
+    throw new Error(`R4_TS_WORKFLOW_PHASE:${phase}`, { cause: error });
   } finally {
     if (host) { await host.shutdown(AbortSignal.timeout(10000)); host.close(); }
     await rm(handle, { recursive: true, force: true });

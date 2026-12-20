@@ -1,5 +1,13 @@
 # Kontext projektu – maturitní práce
 
+## Bezpečnostní diagnostika R4 a příprava R5 — 20. prosince 2026
+
+- Navázání z ověřeného mainu `611bc20` probíhá odděleně od UI větve. R4 ani R5 nejsou přijaté; sloučení R4 do mainu zůstává integrací rozpracovaného základu.
+- Nová reprodukce úložiště klíčů prokázala pět timeoutů ACL ověření. Přímé čtení vlastníka a pravidel jako SID přes .NET odstranilo zbytečné načítání cmdletu a převody jmen; limit 5 s i odmítnutí nebezpečných oprávnění zůstávají. Diagnostické kategorie neobsahují výstupy procesů ani citlivá data. Skutečné cizí allow ACE odmítne zápis bez nahrazení uloženého klíče.
+- Cílená sada Gitu prošla 27/27. TypeScript non-Git průchod prošel; Git průchod dvakrát selhal, izolovaně ve fázi `wait-permission-0`. Konkrétní původ vnitřního timeoutu není potvrzený. Tyto výsledky nenahrazují neúspěšnou úplnou regresi, desktopovou bránu ani otevřené Git bezpečnostní podmínky.
+- Nový balíček prošel sestavením, pěti packaged fázemi klíče a cíleným desktopovým testem ukládání/restartu/nahrazení/odstranění (1 passed / 1 skipped filtrem). Celá packaged invokace selhala v Git workflow na `permission_answer` s timeoutem; non-Git a cancel se v ní neprovedly. Přesná identita a omezení jsou v diagnostickém záznamu. Typy, lint a hranice závislostí prošly; síťový audit npm nemá platný výsledek kvůli `ECONNRESET`.
+- Výsledky, neúspěšné pokusy a hranice důkazů jsou v [diagnostickém záznamu](docs/evals/r4-security-diagnostics-2026-12-20.md). [Příprava R5](docs/r5-readiness.md) odděluje dosavadní technické fixture od nutného shodného živého/fake dema, čisté instalace, videa a generální zkoušky. Nové placené požadavky nebyly autorizované ani spuštěné.
+
 ## Integrační review R4 — 12. prosince 2026
 
 - Autor výslovně schválil začlenění rozpracovaného R4 do `main` jako použitelného vývojového základu, pokud krátké review neodhalí zásadní překážku. Nejde o přijetí R4, splnění celé O1 ani povolení přeskočit bezpečnostní dokončovací brány.

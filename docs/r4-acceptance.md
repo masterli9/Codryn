@@ -1,5 +1,23 @@
 # R4 — ověření návaznosti chatu
 
+## Bezpečnostní diagnostika a příprava R5 — 20. prosince 2026
+
+Navázání z mainu `611bc20` nepřijímá R4 ani neuzavírá závislost R5.
+[Nový diagnostický záznam](evals/r4-security-diagnostics-2026-12-20.md)
+zachovává neúspěšné reprodukce ACL, potvrzené timeouty, cílenou opravu a
+testy odmítnutí cizích oprávnění. Obsahuje i současné selhání Git TypeScript
+průchodu při čekání na první oprávnění; non-Git varianta prošla. Samostatná
+Git bezpečnostní sada prošla 27/27. Cílené výsledky nenahrazují úplnou
+zdrojovou ani desktopovou regresi. Neuzavřené bezpečnostní položky a
+osobní přijetí zůstávají otevřené. [Příprava R5](r5-readiness.md) je pracovní
+protokol pro další důkazy, nikoli zpráva o již provedené generální zkoušce.
+
+Finální sada úložiště a diagnostiky prošla 35/35; nový balíček prošel pěti
+fázemi klíče a cíleným desktopovým testem klíče (1 passed / 1 skipped filtrem).
+Celá packaged invokace selhala na Git `permission_answer` s timeoutem,
+non-Git a cancel se v ní neprovedly. Přesná identita buildu, selhání i rozsah
+ověření jsou v odkazovaném záznamu. Úplná zdrojová regrese znovu neběžela.
+
 ## Integrační review vývojového základu — 12. prosince 2026
 
 **R4 zůstává rozpracované a nepřijaté.** Autor výslovně schválil začlenění dosavadní práce do `main` jako použitelného vývojového základu. Krátké review historie a kritických Git/agentních cest neodhalilo novou zásadní překážku takové integrace; nejde o úplný bezpečnostní audit ani uzavření dokončovací brány.
