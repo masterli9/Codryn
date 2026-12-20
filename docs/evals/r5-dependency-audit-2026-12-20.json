@@ -1,0 +1,2506 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-20",
+  "passed": false,
+  "auditExitCode": 1,
+  "auditHash": "1134b20880fef4095257d4158bc3acae8c1f411d7db15dcf2effe8a7e94b8e06",
+  "lockHash": "c11c8f6f336c13d9b83e79d5bd2d62e69b688e7b31b668e3b8fdae73ed57debe",
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 3,
+      "moderate": 28,
+      "high": 39,
+      "critical": 6,
+      "total": 76
+    },
+    "dependencies": {
+      "prod": 21,
+      "dev": 939,
+      "optional": 79,
+      "peer": 12,
+      "peerOptional": 0,
+      "total": 959
+    }
+  },
+  "packages": [
+    {
+      "name": "@electron-forge/cli",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/cli",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/core",
+        "@electron-forge/core-utils",
+        "@electron-forge/shared-types",
+        "@inquirer/prompts"
+      ]
+    },
+    {
+      "name": "@electron-forge/core",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/core",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/core-utils",
+        "@electron-forge/maker-base",
+        "@electron-forge/plugin-base",
+        "@electron-forge/publisher-base",
+        "@electron-forge/shared-types",
+        "@electron-forge/template-base",
+        "@electron-forge/template-vite",
+        "@electron-forge/template-vite-typescript",
+        "@electron-forge/template-webpack",
+        "@electron-forge/template-webpack-typescript",
+        "@electron/packager",
+        "@electron/rebuild"
+      ]
+    },
+    {
+      "name": "@electron-forge/core-utils",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/core-utils",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types",
+        "@electron/rebuild"
+      ]
+    },
+    {
+      "name": "@electron-forge/maker-base",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/maker-base",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types"
+      ]
+    },
+    {
+      "name": "@electron-forge/maker-squirrel",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "@electron-forge/maker-squirrel",
+        "version": "7.3.0",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/maker-squirrel",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/maker-base",
+        "@electron-forge/shared-types",
+        "electron-winstaller"
+      ]
+    },
+    {
+      "name": "@electron-forge/maker-zip",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "@electron-forge/maker-zip",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/maker-zip",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/maker-base",
+        "@electron-forge/shared-types"
+      ]
+    },
+    {
+      "name": "@electron-forge/plugin-base",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/plugin-base",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types"
+      ]
+    },
+    {
+      "name": "@electron-forge/plugin-webpack",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/plugin-webpack",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/core-utils",
+        "@electron-forge/plugin-base",
+        "@electron-forge/shared-types",
+        "html-webpack-plugin",
+        "webpack-dev-server"
+      ]
+    },
+    {
+      "name": "@electron-forge/publisher-base",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/publisher-base",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types"
+      ]
+    },
+    {
+      "name": "@electron-forge/shared-types",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/shared-types",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron/packager",
+        "@electron/rebuild"
+      ]
+    },
+    {
+      "name": "@electron-forge/template-base",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/template-base",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/core-utils",
+        "@electron-forge/shared-types"
+      ]
+    },
+    {
+      "name": "@electron-forge/template-vite",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/template-vite",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types",
+        "@electron-forge/template-base"
+      ]
+    },
+    {
+      "name": "@electron-forge/template-vite-typescript",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/template-vite-typescript",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types",
+        "@electron-forge/template-base"
+      ]
+    },
+    {
+      "name": "@electron-forge/template-webpack",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/template-webpack",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types",
+        "@electron-forge/template-base"
+      ]
+    },
+    {
+      "name": "@electron-forge/template-webpack-typescript",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron-forge/template-webpack-typescript",
+          "version": "7.11.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron-forge/shared-types",
+        "@electron-forge/template-base"
+      ]
+    },
+    {
+      "name": "@electron/asar",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/asar",
+          "version": "3.4.1",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "glob"
+      ]
+    },
+    {
+      "name": "@electron/node-gyp",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/node-gyp",
+          "version": "10.2.0-electron.1",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "glob",
+        "make-fetch-happen",
+        "tar"
+      ]
+    },
+    {
+      "name": "@electron/packager",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/packager",
+          "version": "18.4.4",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron/asar",
+        "@electron/universal",
+        "extract-zip"
+      ]
+    },
+    {
+      "name": "@electron/rebuild",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/rebuild",
+          "version": "3.7.2",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron/node-gyp",
+        "tar"
+      ]
+    },
+    {
+      "name": "@electron/universal",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/universal",
+          "version": "2.0.3",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron/asar",
+        "minimatch"
+      ]
+    },
+    {
+      "name": "@inquirer/editor",
+      "severity": "low",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@inquirer/editor",
+          "version": "3.0.1",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "external-editor"
+      ]
+    },
+    {
+      "name": "@inquirer/prompts",
+      "severity": "low",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@inquirer/prompts",
+          "version": "6.0.1",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@inquirer/editor"
+      ]
+    },
+    {
+      "name": "@npmcli/move-file",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@npmcli/move-file",
+          "version": "2.0.1",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "rimraf"
+      ]
+    },
+    {
+      "name": "@typescript-eslint/eslint-plugin",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@typescript-eslint/eslint-plugin",
+          "version": "8.65.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@typescript-eslint/type-utils",
+        "@typescript-eslint/utils"
+      ]
+    },
+    {
+      "name": "@typescript-eslint/parser",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "typescript-eslint",
+        "version": "8.76.0",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/@typescript-eslint/parser",
+          "version": "8.65.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@typescript-eslint/typescript-estree"
+      ]
+    },
+    {
+      "name": "@typescript-eslint/type-utils",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@typescript-eslint/type-utils",
+          "version": "8.65.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@typescript-eslint/typescript-estree",
+        "@typescript-eslint/utils"
+      ]
+    },
+    {
+      "name": "@typescript-eslint/typescript-estree",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "typescript-eslint",
+        "version": "8.76.0",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/@typescript-eslint/typescript-estree",
+          "version": "8.65.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "minimatch"
+      ]
+    },
+    {
+      "name": "@typescript-eslint/utils",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "typescript-eslint",
+        "version": "8.76.0",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/@typescript-eslint/utils",
+          "version": "8.65.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@typescript-eslint/typescript-estree"
+      ]
+    },
+    {
+      "name": "@vitest/mocker",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "vitest",
+        "version": "4.1.12",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/@vitest/mocker",
+          "version": "4.1.7",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1193684,
+          "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242767,
+          "url": "https://github.com/advisories/GHSA-qxg6-89mg-rqv8",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "@xmldom/xmldom",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@xmldom/xmldom",
+          "version": "0.9.11",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1158517,
+          "url": "https://github.com/advisories/GHSA-6gmq-8vp8-gcm6",
+          "severity": "moderate"
+        },
+        {
+          "id": 1193671,
+          "url": "https://github.com/advisories/GHSA-6mj3-qw4j-hgrw",
+          "severity": "high"
+        },
+        {
+          "id": 1193695,
+          "url": "https://github.com/advisories/GHSA-c7q8-3ch8-vqpv",
+          "severity": "high"
+        },
+        {
+          "id": 1193697,
+          "url": "https://github.com/advisories/GHSA-jxjr-3g7g-3944",
+          "severity": "high"
+        },
+        {
+          "id": 1193699,
+          "url": "https://github.com/advisories/GHSA-27p8-2357-5qqv",
+          "severity": "high"
+        },
+        {
+          "id": 1193701,
+          "url": "https://github.com/advisories/GHSA-3px3-54cx-rmw9",
+          "severity": "high"
+        },
+        {
+          "id": 1193702,
+          "url": "https://github.com/advisories/GHSA-vr34-hp96-76pp",
+          "severity": "high"
+        },
+        {
+          "id": 1193704,
+          "url": "https://github.com/advisories/GHSA-6h8r-xr42-gp59",
+          "severity": "moderate"
+        },
+        {
+          "id": 1193707,
+          "url": "https://github.com/advisories/GHSA-8344-3jmq-59r6",
+          "severity": "high"
+        },
+        {
+          "id": 1193711,
+          "url": "https://github.com/advisories/GHSA-965w-775f-mr7g",
+          "severity": "high"
+        },
+        {
+          "id": 1193714,
+          "url": "https://github.com/advisories/GHSA-93r5-fhx6-vmg9",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "body-parser",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/body-parser",
+          "version": "1.20.6",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1243073,
+          "url": "https://github.com/advisories/GHSA-27r3-jxmh-p828",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "brace-expansion",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/@electron/node-gyp/node_modules/brace-expansion",
+          "version": "2.1.4",
+          "development": true
+        },
+        {
+          "path": "node_modules/@electron/universal/node_modules/brace-expansion",
+          "version": "2.1.4",
+          "development": true
+        },
+        {
+          "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion",
+          "version": "5.0.9",
+          "development": true
+        },
+        {
+          "path": "node_modules/brace-expansion",
+          "version": "1.1.18",
+          "development": true
+        },
+        {
+          "path": "node_modules/cacache/node_modules/brace-expansion",
+          "version": "2.1.4",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1240100,
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240101,
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240103,
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240104,
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "severity": "high"
+        },
+        {
+          "id": 1240105,
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "severity": "high"
+        },
+        {
+          "id": 1240107,
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "severity": "high"
+        },
+        {
+          "id": 1240108,
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "severity": "high"
+        },
+        {
+          "id": 1240109,
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "severity": "high"
+        },
+        {
+          "id": 1240111,
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "cacache",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/cacache",
+          "version": "16.1.3",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@npmcli/move-file",
+        "glob",
+        "rimraf",
+        "tar"
+      ]
+    },
+    {
+      "name": "compression",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/compression",
+          "version": "1.8.1",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1241221,
+          "url": "https://github.com/advisories/GHSA-vc2v-76pw-4v95",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "cross-spawn",
+      "severity": "critical",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/cross-spawn",
+          "version": "7.0.6",
+          "development": true
+        },
+        {
+          "path": "node_modules/execa/node_modules/cross-spawn",
+          "version": "6.0.6",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1250822,
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+          "severity": "critical"
+        },
+        {
+          "id": 1250823,
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+          "severity": "critical"
+        },
+        {
+          "id": 1251545,
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+          "severity": "high"
+        },
+        {
+          "id": 1251546,
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+          "severity": "high"
+        },
+        {
+          "id": 1251580,
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+          "severity": "high"
+        },
+        {
+          "id": 1251581,
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "css-select",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/css-select",
+          "version": "4.3.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "css-what"
+      ]
+    },
+    {
+      "name": "css-what",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/css-what",
+          "version": "6.2.2",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1252497,
+          "url": "https://github.com/advisories/GHSA-4x64-245j-54h4",
+          "severity": "moderate"
+        },
+        {
+          "id": 1252498,
+          "url": "https://github.com/advisories/GHSA-2xp8-p559-r942",
+          "severity": "moderate"
+        },
+        {
+          "id": 1252499,
+          "url": "https://github.com/advisories/GHSA-9j36-46c5-8qff",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "dependency-cruiser",
+      "severity": "moderate",
+      "direct": true,
+      "fix": {
+        "name": "dependency-cruiser",
+        "version": "18.9.1",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/dependency-cruiser",
+          "version": "18.1.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "semver"
+      ]
+    },
+    {
+      "name": "electron",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "electron",
+        "version": "43.10.1",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/electron",
+          "version": "43.4.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1239975,
+          "url": "https://github.com/advisories/GHSA-gr2m-v5gq-v685",
+          "severity": "high"
+        },
+        {
+          "id": 1239979,
+          "url": "https://github.com/advisories/GHSA-j84w-jfhq-vhvj",
+          "severity": "high"
+        },
+        {
+          "id": 1239987,
+          "url": "https://github.com/advisories/GHSA-qmv3-fv6v-rmhq",
+          "severity": "high"
+        },
+        {
+          "id": 1241655,
+          "url": "https://github.com/advisories/GHSA-9qh4-3jw8-366w",
+          "severity": "high"
+        },
+        {
+          "id": 1242757,
+          "url": "https://github.com/advisories/GHSA-fw47-9c62-h3vw",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242836,
+          "url": "https://github.com/advisories/GHSA-2p8c-gr87-2676",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242840,
+          "url": "https://github.com/advisories/GHSA-x562-297c-g43g",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242844,
+          "url": "https://github.com/advisories/GHSA-98mx-cjp9-gchm",
+          "severity": "low"
+        },
+        {
+          "id": 1242849,
+          "url": "https://github.com/advisories/GHSA-3qxv-5xgr-q7w9",
+          "severity": "low"
+        },
+        {
+          "id": 1242853,
+          "url": "https://github.com/advisories/GHSA-h3v5-h239-pg29",
+          "severity": "low"
+        },
+        {
+          "id": 1242857,
+          "url": "https://github.com/advisories/GHSA-997q-gvvc-jwmx",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243070,
+          "url": "https://github.com/advisories/GHSA-jr5w-w6x2-84p9",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "electron-winstaller",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/maker-squirrel",
+        "version": "7.3.0",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/electron-winstaller",
+          "version": "5.4.4",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@electron/asar",
+        "temp"
+      ]
+    },
+    {
+      "name": "external-editor",
+      "severity": "low",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/external-editor",
+          "version": "3.1.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "tmp"
+      ]
+    },
+    {
+      "name": "extract-zip",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/extract-zip",
+          "version": "2.0.1",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1139346,
+          "url": "https://github.com/advisories/GHSA-jmr9-qjv8-65gv",
+          "severity": "high"
+        },
+        {
+          "id": 1193685,
+          "url": "https://github.com/advisories/GHSA-7pqw-9j4j-h8q3",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "fast-uri",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/fast-uri",
+          "version": "3.1.5",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1158521,
+          "url": "https://github.com/advisories/GHSA-5jgf-p345-68v8",
+          "severity": "high"
+        },
+        {
+          "id": 1158524,
+          "url": "https://github.com/advisories/GHSA-f65p-4m7j-42xc",
+          "severity": "high"
+        },
+        {
+          "id": 1158527,
+          "url": "https://github.com/advisories/GHSA-fph4-wmhf-6fwf",
+          "severity": "high"
+        },
+        {
+          "id": 1158530,
+          "url": "https://github.com/advisories/GHSA-jqff-g426-hqxp",
+          "severity": "high"
+        },
+        {
+          "id": 1239943,
+          "url": "https://github.com/advisories/GHSA-qw65-cvwx-89v3",
+          "severity": "high"
+        },
+        {
+          "id": 1240091,
+          "url": "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243098,
+          "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243101,
+          "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h",
+          "severity": "low"
+        },
+        {
+          "id": 1243104,
+          "url": "https://github.com/advisories/GHSA-wjr9-j795-jxcr",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243107,
+          "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp",
+          "severity": "low"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "follow-redirects",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/follow-redirects",
+          "version": "1.16.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1242604,
+          "url": "https://github.com/advisories/GHSA-q3jh-wrc6-jgq8",
+          "severity": "high"
+        },
+        {
+          "id": 1242605,
+          "url": "https://github.com/advisories/GHSA-8r9p-f939-6h3c",
+          "severity": "high"
+        },
+        {
+          "id": 1244003,
+          "url": "https://github.com/advisories/GHSA-mrwp-f3q8-3g9p",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "glob",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/node-gyp/node_modules/glob",
+          "version": "8.1.0",
+          "development": true
+        },
+        {
+          "path": "node_modules/cacache/node_modules/glob",
+          "version": "8.1.0",
+          "development": true
+        },
+        {
+          "path": "node_modules/glob",
+          "version": "7.2.3",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1251594,
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "html-webpack-plugin",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/html-webpack-plugin",
+          "version": "5.6.8",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "pretty-error"
+      ]
+    },
+    {
+      "name": "http-proxy-middleware",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/http-proxy-middleware",
+          "version": "2.0.10",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1251027,
+          "url": "https://github.com/advisories/GHSA-vp89-2qrg-8fwc",
+          "severity": "moderate"
+        },
+        {
+          "id": 1251039,
+          "url": "https://github.com/advisories/GHSA-hvp5-3mrg-q5hg",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "ip-address",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/ip-address",
+          "version": "10.5.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1239948,
+          "url": "https://github.com/advisories/GHSA-rpw4-54j3-4h4q",
+          "severity": "moderate"
+        },
+        {
+          "id": 1239949,
+          "url": "https://github.com/advisories/GHSA-2vr4-cq9g-pvrc",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240097,
+          "url": "https://github.com/advisories/GHSA-j6r3-76f7-8jcv",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240098,
+          "url": "https://github.com/advisories/GHSA-h3mg-xc3c-68pw",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242883,
+          "url": "https://github.com/advisories/GHSA-rxp7-6hxx-x8q5",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "js-yaml",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/js-yaml",
+          "version": "4.3.1",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1193727,
+          "url": "https://github.com/advisories/GHSA-2883-xcg3-v3hh",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "launch-editor",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/launch-editor",
+          "version": "2.14.1",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1242627,
+          "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242656,
+          "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242663,
+          "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "make-fetch-happen",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/make-fetch-happen",
+          "version": "10.2.1",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "cacache"
+      ]
+    },
+    {
+      "name": "minimatch",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/universal/node_modules/minimatch",
+          "version": "9.0.9",
+          "development": true
+        },
+        {
+          "path": "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch",
+          "version": "10.2.6",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1244623,
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "severity": "moderate"
+        },
+        {
+          "id": 1251034,
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "node-forge",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/node-forge",
+          "version": "1.4.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1244014,
+          "url": "https://github.com/advisories/GHSA-4642-5mcj-2rqw",
+          "severity": "low"
+        },
+        {
+          "id": 1244015,
+          "url": "https://github.com/advisories/GHSA-6wvx-3r32-xmcg",
+          "severity": "moderate"
+        },
+        {
+          "id": 1244016,
+          "url": "https://github.com/advisories/GHSA-525v-9gp9-w22h",
+          "severity": "moderate"
+        },
+        {
+          "id": 1244017,
+          "url": "https://github.com/advisories/GHSA-7wch-p9px-956x",
+          "severity": "high"
+        },
+        {
+          "id": 1244018,
+          "url": "https://github.com/advisories/GHSA-h6cr-wjv9-3cpp",
+          "severity": "low"
+        },
+        {
+          "id": 1244019,
+          "url": "https://github.com/advisories/GHSA-4487-j8r4-4g2f",
+          "severity": "low"
+        },
+        {
+          "id": 1244020,
+          "url": "https://github.com/advisories/GHSA-5cwg-6vw7-rj6p",
+          "severity": "moderate"
+        },
+        {
+          "id": 1244021,
+          "url": "https://github.com/advisories/GHSA-jc66-7q78-782g",
+          "severity": "high"
+        },
+        {
+          "id": 1244022,
+          "url": "https://github.com/advisories/GHSA-8hrf-8g6f-7xwp",
+          "severity": "high"
+        },
+        {
+          "id": 1244023,
+          "url": "https://github.com/advisories/GHSA-hqq3-7jhf-c5jx",
+          "severity": "high"
+        },
+        {
+          "id": 1244024,
+          "url": "https://github.com/advisories/GHSA-5x38-2vff-x55p",
+          "severity": "high"
+        },
+        {
+          "id": 1245925,
+          "url": "https://github.com/advisories/GHSA-9wg5-mj3p-v49q",
+          "severity": "low"
+        },
+        {
+          "id": 1245926,
+          "url": "https://github.com/advisories/GHSA-2vgq-wchc-25w7",
+          "severity": "low"
+        },
+        {
+          "id": 1245927,
+          "url": "https://github.com/advisories/GHSA-h46v-rmh6-fq4f",
+          "severity": "moderate"
+        },
+        {
+          "id": 1245929,
+          "url": "https://github.com/advisories/GHSA-6qrw-m8cv-hcxf",
+          "severity": "high"
+        },
+        {
+          "id": 1246031,
+          "url": "https://github.com/advisories/GHSA-6889-vf6x-f3g5",
+          "severity": "low"
+        },
+        {
+          "id": 1246032,
+          "url": "https://github.com/advisories/GHSA-w4xr-hqv8-ch44",
+          "severity": "moderate"
+        },
+        {
+          "id": 1246034,
+          "url": "https://github.com/advisories/GHSA-j8rw-jp99-435v",
+          "severity": "moderate"
+        },
+        {
+          "id": 1250778,
+          "url": "https://github.com/advisories/GHSA-6cv4-p8m7-4r25",
+          "severity": "moderate"
+        },
+        {
+          "id": 1251019,
+          "url": "https://github.com/advisories/GHSA-2g46-22mc-6gwp",
+          "severity": "high"
+        },
+        {
+          "id": 1251036,
+          "url": "https://github.com/advisories/GHSA-w73w-hhm4-q25p",
+          "severity": "low"
+        },
+        {
+          "id": 1251662,
+          "url": "https://github.com/advisories/GHSA-rhr8-3pm8-cq29",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "pretty-error",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/pretty-error",
+          "version": "4.0.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "renderkid"
+      ]
+    },
+    {
+      "name": "proxy-addr",
+      "severity": "critical",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/proxy-addr",
+          "version": "2.0.7",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1241210,
+          "url": "https://github.com/advisories/GHSA-jqcg-44mw-7w3h",
+          "severity": "critical"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "qs",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/qs",
+          "version": "6.15.3",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1158506,
+          "url": "https://github.com/advisories/GHSA-x5fp-wj9c-mxmx",
+          "severity": "moderate"
+        },
+        {
+          "id": 1158507,
+          "url": "https://github.com/advisories/GHSA-4mjr-xmp4-gh2g",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243687,
+          "url": "https://github.com/advisories/GHSA-6pq8-jhm2-2vcw",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "renderkid",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/renderkid",
+          "version": "3.0.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "css-select"
+      ]
+    },
+    {
+      "name": "rimraf",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/rimraf",
+          "version": "3.0.2",
+          "development": true
+        },
+        {
+          "path": "node_modules/temp/node_modules/rimraf",
+          "version": "2.6.3",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "glob"
+      ]
+    },
+    {
+      "name": "semver",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "dependency-cruiser",
+        "version": "18.9.1",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/@electron/get/node_modules/semver",
+          "version": "6.3.1",
+          "development": true
+        },
+        {
+          "path": "node_modules/execa/node_modules/semver",
+          "version": "5.7.2",
+          "development": true
+        },
+        {
+          "path": "node_modules/normalize-package-data/node_modules/semver",
+          "version": "5.7.2",
+          "development": true
+        },
+        {
+          "path": "node_modules/semver",
+          "version": "7.8.5",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1253088,
+          "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+          "severity": "moderate"
+        },
+        {
+          "id": 1253089,
+          "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+          "severity": "moderate"
+        },
+        {
+          "id": 1253090,
+          "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "shell-quote",
+      "severity": "critical",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/shell-quote",
+          "version": "1.10.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1241332,
+          "url": "https://github.com/advisories/GHSA-pqg4-j6r4-53mv",
+          "severity": "critical"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "sockjs",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/sockjs",
+          "version": "0.3.24",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "uuid",
+        "websocket-driver"
+      ]
+    },
+    {
+      "name": "source-map-js",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/source-map-js",
+          "version": "1.2.1",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1241209,
+          "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "tar",
+      "severity": "critical",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/shared-types",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/tar",
+          "version": "6.2.1",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1112659,
+          "url": "https://github.com/advisories/GHSA-34x7-hfp2-rc4v",
+          "severity": "high"
+        },
+        {
+          "id": 1113300,
+          "url": "https://github.com/advisories/GHSA-8qq5-rm4j-mr97",
+          "severity": "high"
+        },
+        {
+          "id": 1113375,
+          "url": "https://github.com/advisories/GHSA-83g3-92jg-28cx",
+          "severity": "high"
+        },
+        {
+          "id": 1114200,
+          "url": "https://github.com/advisories/GHSA-qffp-2rhf-9h96",
+          "severity": "high"
+        },
+        {
+          "id": 1114302,
+          "url": "https://github.com/advisories/GHSA-9ppj-qmqm-q256",
+          "severity": "high"
+        },
+        {
+          "id": 1114680,
+          "url": "https://github.com/advisories/GHSA-r6q2-hw4h-h46w",
+          "severity": "high"
+        },
+        {
+          "id": 1120782,
+          "url": "https://github.com/advisories/GHSA-vmf3-w455-68vh",
+          "severity": "moderate"
+        },
+        {
+          "id": 1123939,
+          "url": "https://github.com/advisories/GHSA-w8wr-v893-vjvp",
+          "severity": "moderate"
+        },
+        {
+          "id": 1123940,
+          "url": "https://github.com/advisories/GHSA-23hp-3jrh-7fpw",
+          "severity": "critical"
+        },
+        {
+          "id": 1123941,
+          "url": "https://github.com/advisories/GHSA-8x88-c5mf-7j5w",
+          "severity": "high"
+        },
+        {
+          "id": 1123942,
+          "url": "https://github.com/advisories/GHSA-gvwx-54wh-qm9j",
+          "severity": "moderate"
+        },
+        {
+          "id": 1145647,
+          "url": "https://github.com/advisories/GHSA-r292-9mhp-454m",
+          "severity": "high"
+        },
+        {
+          "id": 1251100,
+          "url": "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+          "severity": "high"
+        },
+        {
+          "id": 1251102,
+          "url": "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+          "severity": "high"
+        },
+        {
+          "id": 1251103,
+          "url": "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+          "severity": "high"
+        },
+        {
+          "id": 1251110,
+          "url": "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+          "severity": "high"
+        },
+        {
+          "id": 1251112,
+          "url": "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+          "severity": "high"
+        },
+        {
+          "id": 1251114,
+          "url": "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+          "severity": "high"
+        },
+        {
+          "id": 1251115,
+          "url": "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+          "severity": "high"
+        },
+        {
+          "id": 1251116,
+          "url": "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+          "severity": "high"
+        },
+        {
+          "id": 1251319,
+          "url": "https://github.com/advisories/GHSA-xm6h-2993-3ch9",
+          "severity": "high"
+        },
+        {
+          "id": 1251320,
+          "url": "https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+          "severity": "high"
+        },
+        {
+          "id": 1251643,
+          "url": "https://github.com/advisories/GHSA-9239-v992-p74f",
+          "severity": "high"
+        },
+        {
+          "id": 1251785,
+          "url": "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
+          "severity": "high"
+        },
+        {
+          "id": 1251786,
+          "url": "https://github.com/advisories/GHSA-343g-5v7x-x325",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "temp",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/maker-squirrel",
+        "version": "7.3.0",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/temp",
+          "version": "0.9.4",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "rimraf"
+      ]
+    },
+    {
+      "name": "terser",
+      "severity": "moderate",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/terser",
+          "version": "5.50.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1251040,
+          "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "tmp",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/cli",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/tmp",
+          "version": "0.0.33",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1109537,
+          "url": "https://github.com/advisories/GHSA-52f5-9888-hmc6",
+          "severity": "low"
+        },
+        {
+          "id": 1120654,
+          "url": "https://github.com/advisories/GHSA-ph9p-34f9-6g65",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "typescript-eslint",
+      "severity": "moderate",
+      "direct": true,
+      "fix": {
+        "name": "typescript-eslint",
+        "version": "8.76.0",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/typescript-eslint",
+          "version": "8.65.0",
+          "development": true
+        }
+      ],
+      "advisories": [],
+      "viaPackages": [
+        "@typescript-eslint/eslint-plugin",
+        "@typescript-eslint/parser",
+        "@typescript-eslint/typescript-estree",
+        "@typescript-eslint/utils"
+      ]
+    },
+    {
+      "name": "undici",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/jsdom/node_modules/undici",
+          "version": "8.11.2",
+          "development": true
+        },
+        {
+          "path": "node_modules/undici",
+          "version": "7.29.0",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1239933,
+          "url": "https://github.com/advisories/GHSA-3wwx-pv8p-q78v",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240036,
+          "url": "https://github.com/advisories/GHSA-pmjh-fq2x-6v4x",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240038,
+          "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+          "severity": "low"
+        },
+        {
+          "id": 1240041,
+          "url": "https://github.com/advisories/GHSA-rfgv-xxqx-mfg5",
+          "severity": "high"
+        },
+        {
+          "id": 1240044,
+          "url": "https://github.com/advisories/GHSA-3xpg-4rpp-hhhm",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240046,
+          "url": "https://github.com/advisories/GHSA-2jfj-6hjv-fm6j",
+          "severity": "moderate"
+        },
+        {
+          "id": 1240048,
+          "url": "https://github.com/advisories/GHSA-2gqq-gqf2-x968",
+          "severity": "low"
+        },
+        {
+          "id": 1240050,
+          "url": "https://github.com/advisories/GHSA-w293-vg96-wgc3",
+          "severity": "high"
+        },
+        {
+          "id": 1240052,
+          "url": "https://github.com/advisories/GHSA-8436-99hf-9mmv",
+          "severity": "low"
+        },
+        {
+          "id": 1240055,
+          "url": "https://github.com/advisories/GHSA-rx4f-c7p8-82vq",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243077,
+          "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243078,
+          "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243080,
+          "url": "https://github.com/advisories/GHSA-f72v-6w45-q472",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243081,
+          "url": "https://github.com/advisories/GHSA-f72v-6w45-q472",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243112,
+          "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+          "severity": "high"
+        },
+        {
+          "id": 1243113,
+          "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+          "severity": "high"
+        },
+        {
+          "id": 1243472,
+          "url": "https://github.com/advisories/GHSA-4w7w-5xrc-9h26",
+          "severity": "high"
+        },
+        {
+          "id": 1243473,
+          "url": "https://github.com/advisories/GHSA-4w7w-5xrc-9h26",
+          "severity": "high"
+        },
+        {
+          "id": 1243474,
+          "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+          "severity": "high"
+        },
+        {
+          "id": 1243475,
+          "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+          "severity": "high"
+        },
+        {
+          "id": 1243477,
+          "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+          "severity": "high"
+        },
+        {
+          "id": 1243478,
+          "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+          "severity": "high"
+        },
+        {
+          "id": 1243480,
+          "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243481,
+          "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243483,
+          "url": "https://github.com/advisories/GHSA-55wc-3pg8-jfw6",
+          "severity": "moderate"
+        },
+        {
+          "id": 1243484,
+          "url": "https://github.com/advisories/GHSA-55wc-3pg8-jfw6",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "uuid",
+      "severity": "moderate",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/uuid",
+          "version": "8.3.2",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1119441,
+          "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "vite",
+      "severity": "critical",
+      "direct": true,
+      "fix": {
+        "name": "vite",
+        "version": "7.3.8",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/vite",
+          "version": "7.3.6",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1242623,
+          "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242652,
+          "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+          "severity": "moderate"
+        },
+        {
+          "id": 1242659,
+          "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+          "severity": "high"
+        },
+        {
+          "id": 1242725,
+          "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+          "severity": "low"
+        },
+        {
+          "id": 1242731,
+          "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+          "severity": "moderate"
+        },
+        {
+          "id": 1253287,
+          "url": "https://github.com/advisories/GHSA-p4f5-76q4-ffq7",
+          "severity": "critical"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "vitest",
+      "severity": "moderate",
+      "direct": true,
+      "fix": {
+        "name": "vitest",
+        "version": "4.1.12",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/vitest",
+          "version": "4.1.7",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1193683,
+          "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": [
+        "@vitest/mocker"
+      ]
+    },
+    {
+      "name": "webpack-dev-middleware",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/webpack-dev-middleware",
+          "version": "5.3.4",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1250741,
+          "url": "https://github.com/advisories/GHSA-g84c-rxfj-3j2c",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "webpack-dev-server",
+      "severity": "high",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/webpack-dev-server",
+          "version": "4.15.2",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1108429,
+          "url": "https://github.com/advisories/GHSA-9jgg-88mc-972h",
+          "severity": "moderate"
+        },
+        {
+          "id": 1108430,
+          "url": "https://github.com/advisories/GHSA-4v9v-hfq4-rm2v",
+          "severity": "moderate"
+        },
+        {
+          "id": 1119074,
+          "url": "https://github.com/advisories/GHSA-79cf-xcqc-c78w",
+          "severity": "moderate"
+        },
+        {
+          "id": 1121087,
+          "url": "https://github.com/advisories/GHSA-mx8g-39q3-5c79",
+          "severity": "moderate"
+        },
+        {
+          "id": 1123965,
+          "url": "https://github.com/advisories/GHSA-f5vj-f2hx-8m93",
+          "severity": "moderate"
+        },
+        {
+          "id": 1123966,
+          "url": "https://github.com/advisories/GHSA-m28w-2pqf-7qgj",
+          "severity": "moderate"
+        }
+      ],
+      "viaPackages": [
+        "rimraf",
+        "sockjs",
+        "webpack-dev-middleware"
+      ]
+    },
+    {
+      "name": "websocket-driver",
+      "severity": "critical",
+      "direct": false,
+      "fix": {
+        "name": "@electron-forge/plugin-webpack",
+        "version": "8.1.2",
+        "isSemVerMajor": true
+      },
+      "installed": [
+        {
+          "path": "node_modules/websocket-driver",
+          "version": "0.7.5",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1251024,
+          "url": "https://github.com/advisories/GHSA-c4gv-fww2-jp3r",
+          "severity": "high"
+        },
+        {
+          "id": 1251025,
+          "url": "https://github.com/advisories/GHSA-v36f-rjg3-3v46",
+          "severity": "critical"
+        },
+        {
+          "id": 1251026,
+          "url": "https://github.com/advisories/GHSA-9g4r-f5gq-qjrr",
+          "severity": "high"
+        },
+        {
+          "id": 1251046,
+          "url": "https://github.com/advisories/GHSA-7487-9gcw-9w8w",
+          "severity": "high"
+        },
+        {
+          "id": 1251047,
+          "url": "https://github.com/advisories/GHSA-v674-7268-hvqh",
+          "severity": "high"
+        },
+        {
+          "id": 1251349,
+          "url": "https://github.com/advisories/GHSA-j7r2-xppq-m353",
+          "severity": "high"
+        },
+        {
+          "id": 1251590,
+          "url": "https://github.com/advisories/GHSA-mxfr-rg9v-vp3c",
+          "severity": "high"
+        },
+        {
+          "id": 1251591,
+          "url": "https://github.com/advisories/GHSA-pgmr-8h6h-x8vv",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "ws",
+      "severity": "high",
+      "direct": false,
+      "fix": true,
+      "installed": [
+        {
+          "path": "node_modules/webpack-dev-server/node_modules/ws",
+          "version": "8.21.3",
+          "development": true
+        },
+        {
+          "path": "node_modules/ws",
+          "version": "7.5.13",
+          "development": true
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1251030,
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "severity": "high"
+        },
+        {
+          "id": 1251031,
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    },
+    {
+      "name": "zod",
+      "severity": "high",
+      "direct": true,
+      "fix": {
+        "name": "zod",
+        "version": "4.6.7",
+        "isSemVerMajor": false
+      },
+      "installed": [
+        {
+          "path": "node_modules/zod",
+          "version": "4.4.3",
+          "development": false
+        }
+      ],
+      "advisories": [
+        {
+          "id": 1243066,
+          "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+          "severity": "high"
+        }
+      ],
+      "viaPackages": []
+    }
+  ]
+}

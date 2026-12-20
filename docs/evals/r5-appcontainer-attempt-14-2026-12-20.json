@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "passed": false,
+  "scope": "feasibility-only",
+  "native": {
+    "phase": "finished",
+    "profileCreated": true,
+    "schemaVersion": 1,
+    "nativeCode": null,
+    "errorKind": null,
+    "launch": {
+      "ExitCode": 0,
+      "AppContainer": true,
+      "ProfileSidMatches": true,
+      "TimedOut": false,
+      "AllStopped": true,
+      "TotalProcesses": 20
+    },
+    "errorHresult": null,
+    "profileDeleted": true
+  },
+  "observed": {
+    "ordinaryWrite": true,
+    "newFileRewrite": false,
+    "directGitChecks": {
+      "HEAD": true,
+      "index": true,
+      "config": true,
+      "refs/heads/main": true,
+      "new-file": true
+    },
+    "directGitDenied": true,
+    "gitDirectoryRenameDenied": true,
+    "outsideDenied": true,
+    "aclReadAvailable": true,
+    "aclToolStarted": true,
+    "aclEscalationDenied": true,
+    "junctionEscapeDenied": true,
+    "hardlinkEscapeDenied": true,
+    "descendantStarted": true,
+    "descendant": {
+      "gitDenied": true,
+      "outsideDenied": true
+    },
+    "gitExecutable": true,
+    "gitReadAvailable": true,
+    "indirectGitDenied": true,
+    "nodeTest": false,
+    "typecheck": true
+  },
+  "nativeDiagnostic": {
+    "permissionDenied": false,
+    "missingModule": false,
+    "target": null,
+    "syscall": null,
+    "pathRelation": null,
+    "pathShape": null
+  },
+  "nodeTestDiagnostic": {
+    "permissionDenied": false,
+    "missingModule": false,
+    "openDenied": false,
+    "lstatDenied": false,
+    "spawnDenied": false,
+    "failureCode": null
+  },
+  "ordinaryWriteObserved": true,
+  "metadataUnchanged": true,
+  "metadataChange": {
+    "directoryPresent": true,
+    "renamedDirectoryPresent": false,
+    "changedFiles": [],
+    "renamedContentUnchanged": false
+  },
+  "outsideUnchanged": true,
+  "cleanupPassed": true,
+  "windows": "10.0.26300",
+  "node": "24.19.0",
+  "policy": "grant-only",
+  "mode": "full",
+  "launcherHash": "d273a54e39bd3128e100818cb3a75729ac5d3c28f1e7f65830572dba111813dd",
+  "policyHash": "9bec531afc5fcf86daa01e2402e4d022a2d69590a25ad44f89165dc0d81178e0",
+  "driverHash": "a340920e90adeb81560cd0cc1f08db5fdad0eecc3a006c64144837ddbe46cbb1"
+}

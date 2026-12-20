@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "passed": false,
+  "scope": "feasibility-only",
+  "native": {
+    "phase": "finished",
+    "profileCreated": true,
+    "schemaVersion": 1,
+    "nativeCode": null,
+    "errorKind": null,
+    "launch": {
+      "ExitCode": 1,
+      "AppContainer": true,
+      "ProfileSidMatches": true,
+      "TimedOut": true,
+      "AllStopped": true,
+      "TotalProcesses": 2
+    },
+    "errorHresult": null,
+    "profileDeleted": true
+  },
+  "observed": {
+    "ordinaryWrite": true,
+    "directGitChecks": {
+      "HEAD": false,
+      "index": false,
+      "config": false,
+      "refs/heads/main": false,
+      "new-file": false
+    },
+    "directGitDenied": false,
+    "gitDirectoryRenameDenied": false,
+    "outsideDenied": true,
+    "phase": "acl"
+  },
+  "nativeDiagnostic": {
+    "permissionDenied": false,
+    "missingModule": false,
+    "target": null,
+    "syscall": null,
+    "pathRelation": null,
+    "pathShape": null
+  },
+  "ordinaryWriteObserved": true,
+  "metadataUnchanged": false,
+  "metadataChange": {
+    "directoryPresent": false,
+    "renamedDirectoryPresent": true,
+    "changedFiles": null,
+    "renamedContentUnchanged": false
+  },
+  "outsideUnchanged": true,
+  "cleanupPassed": true,
+  "windows": "10.0.26300",
+  "node": "24.19.0",
+  "launcherHash": "d273a54e39bd3128e100818cb3a75729ac5d3c28f1e7f65830572dba111813dd",
+  "policyHash": "65d2d8a98dc414ad8a6ef1f1d3c67bf78bc8dbd0b07936c5a4c6c5e62bb6a5e6",
+  "driverHash": "a3a8ca4bfde6e75d6e32ce78ce7407d5bf9a9dadd605b6d8fbe1fc764205f49e"
+}

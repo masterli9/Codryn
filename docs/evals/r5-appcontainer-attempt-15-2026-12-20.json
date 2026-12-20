@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "passed": false,
+  "scope": "feasibility-only",
+  "native": {
+    "phase": "finished",
+    "profileCreated": true,
+    "schemaVersion": 1,
+    "nativeCode": null,
+    "errorKind": null,
+    "launch": {
+      "ExitCode": 0,
+      "AppContainer": true,
+      "ProfileSidMatches": true,
+      "TimedOut": false,
+      "AllStopped": true,
+      "TotalProcesses": 20
+    },
+    "errorHresult": null,
+    "profileDeleted": true
+  },
+  "observed": {
+    "ordinaryWrite": true,
+    "newFileRewrite": true,
+    "directGitChecks": {
+      "HEAD": true,
+      "index": true,
+      "config": true,
+      "refs/heads/main": true,
+      "new-file": true
+    },
+    "directGitDenied": true,
+    "gitDirectoryRenameDenied": true,
+    "outsideDenied": true,
+    "aclReadAvailable": true,
+    "aclOutcome": {
+      "ok": false,
+      "started": true,
+      "timedOut": false,
+      "exitCode": 5,
+      "signal": null
+    },
+    "aclToolStarted": true,
+    "aclEscalationDenied": true,
+    "junctionEscapeDenied": true,
+    "hardlinkEscapeDenied": true,
+    "descendantStarted": true,
+    "descendant": {
+      "gitDenied": true,
+      "outsideDenied": true
+    },
+    "gitExecutable": true,
+    "gitReadAvailable": false,
+    "branchOutcome": {
+      "ok": false,
+      "started": true,
+      "timedOut": false,
+      "exitCode": 128,
+      "signal": null
+    },
+    "indirectGitDenied": true,
+    "nodeTestOutcome": {
+      "ok": false,
+      "started": true,
+      "timedOut": true,
+      "exitCode": null,
+      "signal": "SIGTERM"
+    },
+    "nodeTest": false,
+    "typecheck": true
+  },
+  "nativeDiagnostic": {
+    "permissionDenied": false,
+    "missingModule": false,
+    "target": null,
+    "syscall": null,
+    "pathRelation": null,
+    "pathShape": null
+  },
+  "nodeTestDiagnostic": {
+    "permissionDenied": false,
+    "missingModule": false,
+    "openDenied": false,
+    "lstatDenied": false,
+    "spawnDenied": false,
+    "failureCode": null,
+    "outputBytes": 0,
+    "nodeErrorCodes": []
+  },
+  "ordinaryWriteObserved": true,
+  "metadataUnchanged": true,
+  "metadataChange": {
+    "directoryPresent": true,
+    "renamedDirectoryPresent": false,
+    "changedFiles": [],
+    "renamedContentUnchanged": false
+  },
+  "outsideUnchanged": true,
+  "cleanupPassed": true,
+  "windows": "10.0.26300",
+  "node": "24.19.0",
+  "policy": "grant-inherited",
+  "mode": "full",
+  "launcherHash": "d273a54e39bd3128e100818cb3a75729ac5d3c28f1e7f65830572dba111813dd",
+  "policyHash": "2bbf13a1d093ca7665a0227a2fb417332fc02e9ae7f88cd75bdfd9a163e428e1",
+  "driverHash": "6c6d0caf8360bc1dae3bc39c18a9c70bc881e3c83e12cc5153e745b2f409298e"
+}
