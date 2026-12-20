@@ -29,6 +29,7 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
   private generation = 0;
   private readonly watcherId = randomUUID();
   private watcherHealthy = true;
+  private readonly watchChecks = new Set<Promise<void>>();
 
   constructor(rootDirectory: string, private readonly options: WorkspaceObserverOptions = {}) {
     if (!isAbsolute(rootDirectory)) throw new Error('R2_WORKSPACE_ROOT_NOT_ABSOLUTE');
@@ -37,6 +38,7 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
 
   async inspect(signal: AbortSignal): Promise<WorkspaceObservation> {
     cancelled(signal);
+    const watchDeadline = Date.now() + maxDurationMs;
     const root = await this.rootReady;
     this.policyReady ??= this.options.contextPolicy === undefined ? ContextPathPolicy.fromProjectRoot(root).catch((error: unknown) => {
       this.policyReady = undefined;
@@ -46,13 +48,14 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
     const revision = await policy.refresh();
     this.ensureWatcher(root, policy);
     await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    const initialWatchSettled = await this.settleWatchChecks(signal, watchDeadline);
     const startGeneration = this.generation;
     const startedAt = Date.now();
     const entries: string[] = [];
     const observedPaths: string[] = [];
     const inputHashes: Record<string, string> = Object.create(null) as Record<string, string>;
     let totalBytes = 0;
-    let complete = this.watcherHealthy;
+    let complete = this.watcherHealthy && initialWatchSettled;
     let policyChanged = false;
     let verificationScopeComplete = true;
     const visit = async (current: string): Promise<void> => {
@@ -96,6 +99,7 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
       if (signal.aborted) throw new Error('R2_WORKSPACE_CANCELLED');
       complete = false;
     }
+    if (!await this.settleWatchChecks(signal, watchDeadline)) complete = false;
     if (this.generation !== startGeneration || !this.watcherHealthy || Date.now() - startedAt > maxDurationMs) complete = false;
     entries.sort();
     let gitIdentity: string | null = null;
@@ -111,6 +115,7 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
         complete = false;
       }
     }
+    if (!await this.settleWatchChecks(signal, watchDeadline)) complete = false;
     if (this.generation !== startGeneration || !this.watcherHealthy) complete = false;
     policyChanged ||= await policy.refresh() !== revision;
     cancelled(signal);
@@ -128,12 +133,26 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
 
   private ensureWatcher(root: string, policy: ObserverPolicy): void {
     if (this.watcher !== undefined) return;
+    const gitDirectory = resolve(root, '.git');
+    const initialGitDirectory = this.directoryIdentity(gitDirectory);
     try {
       this.watcher = watch(root, { recursive: true }, (_event, filename) => {
         const relativeName = filename?.toString().replaceAll('\\', '/') ?? '';
         const topLevel = relativeName.split('/')[0]?.toLowerCase();
         // Internal coordination writes do not change Git state or project inputs.
         if (/^\.git\/codryn(?:\/git-coordination\.sqlite(?:-wal|-shm|-journal)?)?$/iu.test(relativeName)) return;
+        // Windows also reports a change on the .git directory itself when a
+        // coordination file changes. Ignore only attributes of the same regular
+        // directory. Pointer files, reparse points, renames and replacements
+        // remain invalidating; actual Git files are handled below as before.
+        if (_event === 'change' && relativeName.toLowerCase() === '.git') {
+          if (this.watchChecks.size >= 128) { this.watcherHealthy = false; this.generation += 1; return; }
+          const check = Promise.all([initialGitDirectory, this.directoryIdentity(gitDirectory)])
+            .then(([initial, current]) => { if (initial === null || initial !== current) this.generation += 1; })
+            .finally(() => this.watchChecks.delete(check));
+          this.watchChecks.add(check);
+          return;
+        }
         // Git metadata and rule changes may invalidate observations even if content returns to baseline.
         if (relativeName.length === 0 || topLevel === '.git' || topLevel === '.codrynignore'
           || policy.decide(relativeName, 'crawl').allowed) this.generation += 1;
@@ -142,6 +161,42 @@ export class FileWorkspaceObserver implements WorkspaceObserver {
     } catch {
       this.watcherHealthy = false;
     }
+  }
+
+  private async directoryIdentity(path: string): Promise<string | null> {
+    try {
+      const details = await lstat(path, { bigint: true });
+      return details.isDirectory() && !details.isSymbolicLink()
+        ? `${details.dev}:${details.ino}:${details.birthtimeNs}` : null;
+    } catch { return null; }
+  }
+
+  private async settleWatchChecks(signal: AbortSignal, deadline: number): Promise<boolean> {
+    while (this.watchChecks.size) {
+      cancelled(signal);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let abort: (() => void) | undefined;
+      try {
+        const settled = await Promise.race([
+          Promise.all([...this.watchChecks]).then(() => true),
+          new Promise<boolean>(resolve => {
+            timer = setTimeout(() => resolve(false), remaining);
+            abort = () => resolve(false);
+            signal.addEventListener('abort', abort, { once: true });
+            if (signal.aborted) abort();
+          })
+        ]);
+        cancelled(signal);
+        if (!settled) return false;
+      } finally {
+        clearTimeout(timer);
+        if (abort) signal.removeEventListener('abort', abort);
+      }
+    }
+    cancelled(signal);
+    return true;
   }
 
 }

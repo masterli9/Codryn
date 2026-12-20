@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { getCurrentProcessIdentity, getProcessIdentity, inspectProcess, verifyGitInstallation, WindowsGitMutationExecutor } from '../src/git/windows-git-mutation-executor.js';
 import type { VerifiedGitInstallation } from '../src/git/windows-git-mutation-executor.js';
 import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
+import { bundleGitProbe } from './bundle-git-probe.js';
 
 const candidates = [
   'C:\\Program Files\\Git\\mingw64\\bin\\git.exe',
@@ -289,13 +289,13 @@ describe('WindowsGitMutationExecutor', () => {
     await rm(childAttemptMarker, { force: true });
   }, 60_000);
 
-  it.each(['before-record', 'after-record'] as const)('stops the suspended Git process after a hard host exit %s', async (phase) => {
+  it.each(['before-record', 'after-record'] as const)('stops the suspended Git process after a hard worker exit %s', async (phase) => {
     const current = await fixture();
     const identityPath = join(current.directory, 'host-crash-identity.json');
     const recordPath = join(current.directory, 'host-crash-recorded');
     const releasePath = join(current.directory, 'host-crash-release');
-    const moduleUrl = pathToFileURL(join(process.cwd(), 'backend', 'infrastructure', 'src', 'git', 'windows-git-mutation-executor.ts')).href;
-    const coordinatorUrl = pathToFileURL(join(process.cwd(), 'backend', 'infrastructure', 'src', 'git', 'git-resource-coordinator.ts')).href;
+    const moduleUrl = await bundleGitProbe(current.directory);
+    const coordinatorUrl = moduleUrl;
     const profileId = `crash-${phase}-${Date.now()}`;
     const request = Buffer.from(JSON.stringify({
       moduleUrl,
@@ -337,13 +337,14 @@ describe('WindowsGitMutationExecutor', () => {
         await executor.run(request.spec, wrappedLease, new AbortController().signal);
       });
     `;
-    const child = spawn(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', script, request], { cwd: process.cwd(), windowsHide: true, shell: false, stdio: 'ignore' });
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script, request], { cwd: process.cwd(), windowsHide: true, shell: false, stdio: 'ignore' });
     const stopped = new Promise<void>((resolve) => child.once('close', () => resolve()));
     let identity: { pid: number; creationFileTime: string } | undefined;
     const deadline = Date.now() + 10_000;
     while (!identity && Date.now() < deadline) {
       try { identity = JSON.parse(await readFile(identityPath, 'utf8')) as typeof identity; }
       catch { await new Promise((resolve) => setTimeout(resolve, 50)); }
+      if (child.exitCode !== null || child.signalCode !== null) throw new Error('R4_PROBE_HOST_EXITED_BEFORE_PREPARED');
     }
     expect(identity).toBeDefined();
     if (!identity) { child.kill(); await stopped; await rm(current.directory, { recursive: true, force: true }); return; }

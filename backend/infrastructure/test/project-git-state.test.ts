@@ -1,14 +1,35 @@
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createR2Project } from '@codryn/test-support';
 import { ProjectGitState } from '../src/git/project-git-state.js';
 import { promisify } from 'node:util';
+import * as commands from '../src/git/local-git-command.js';
 
 const execFileAsync = promisify(execFile);
 
 describe('ProjectGitState', () => {
+  it('rejects repeated index changes across status reads without overwriting the external index', async () => {
+    const fixture = await createR2Project('git');
+    const run = commands.runLocalGit;
+    let changes = 0;
+    const spy = vi.spyOn(commands, 'runLocalGit').mockImplementation(async (...args) => {
+      const output = await run(...args);
+      if (args[2][0] === 'status') {
+        await writeFile(join(fixture.root, 'README.md'), `External ${++changes}\n`);
+        await execFileAsync('git', ['add', 'README.md'], { cwd: fixture.root, timeout: 5000, windowsHide: true });
+      }
+      return output;
+    });
+    try {
+      await expect(new ProjectGitState(fixture.root).inspect(AbortSignal.timeout(20000)))
+        .rejects.toThrow('R2_GIT_SNAPSHOT_UNSTABLE');
+      expect(changes).toBe(2);
+      expect((await execFileAsync('git', ['show', ':README.md'], { cwd: fixture.root, timeout: 5000, windowsHide: true })).stdout)
+        .toBe('External 2\n');
+    } finally { spy.mockRestore(); await fixture.close(); }
+  }, 30000);
   it('observes a dirty repository without changing its index', async () => {
     const fixture = await createR2Project('git');
     try {

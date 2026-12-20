@@ -151,25 +151,33 @@ it('shows every required Git status and opens diffs from the current index and w
 
 it('stages and unstages the exact file, commits only the reviewed tree and safely switches a clean branch', async () => {
   const f = await fixture(), local = new LocalGitOperations(f.root);
+  const timings: { step: string; durationMs: number }[] = [];
+  const request = async <T>(step: string, action: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+    const started = Date.now();
+    try { return await action(AbortSignal.timeout(45_000)); }
+    finally { timings.push({ step, durationMs: Date.now() - started }); }
+  };
+  try {
   f.git('branch', 'other');
   await writeFile(f.path, 'export const value = 4;\n');
-  let view = await local.read(f.signal);
+  let view = await request('read', signal => local.read(signal));
   const id = () => { if (!view.snapshotId) throw new Error('Missing snapshot.'); return view.snapshotId; };
-  await expect(local.switchBranch(id(), 'other', f.signal)).rejects.toThrow();
-  view = await local.stage(id(), 'project/file.ts', 'stage', f.signal);
+  await expect(request('blocked-switch', signal => local.switchBranch(id(), 'other', signal))).rejects.toThrow();
+  view = await request('stage', signal => local.stage(id(), 'project/file.ts', 'stage', signal));
   expect(view.reason).toBeNull();
   expect(view.items).toMatchObject([{ path: 'project/file.ts', side: 'staged' }]);
-  view = await local.stage(id(), 'project/file.ts', 'unstage', f.signal);
+  view = await request('unstage', signal => local.stage(id(), 'project/file.ts', 'unstage', signal));
   expect(view.items).toMatchObject([{ path: 'project/file.ts', side: 'unstaged' }]);
-  view = await local.stage(id(), 'project/file.ts', 'stage', f.signal);
-  expect((await local.stagedSuggestionContext(id(), f.signal)).diff).toContain('+export const value = 4;');
-  view = await local.commit(id(), 'Explicit message', f.signal);
+  view = await request('stage-again', signal => local.stage(id(), 'project/file.ts', 'stage', signal));
+  expect((await request('suggestion-context', signal => local.stagedSuggestionContext(id(), signal))).diff).toContain('+export const value = 4;');
+  view = await request('commit', signal => local.commit(id(), 'Explicit message', signal));
   expect(f.git('log', '-1', '--format=%s').trim()).toBe('Explicit message');
-  expect((await local.history(id(), 0, f.signal)).commits.map(item => item.title)).toEqual(['Explicit message', 'initial']);
-  view = await local.switchBranch(id(), 'other', f.signal);
+  expect((await request('history', signal => local.history(id(), 0, signal))).commits.map(item => item.title)).toEqual(['Explicit message', 'initial']);
+  view = await request('switch', signal => local.switchBranch(id(), 'other', signal));
   expect(view.branch).toBe('other');
   expect(await readFile(f.path, 'utf8')).toContain('value = 1');
-});
+  } finally { console.info(JSON.stringify({ profile: 'R4 separate local Git requests', requestTimeoutMs: 45000, timings })); }
+}, 210_000);
 
 it('keeps a clean nested-project merge in history while excluding sibling changes', async () => {
   const f = await fixture(), local = new LocalGitOperations(join(f.root, 'project'));
@@ -364,6 +372,7 @@ it('keeps both sides read-only when only the unstaged side is a rename', async (
   const runLocalGit = localGitCommand.runLocalGit;
   const command = vi.spyOn(localGitCommand, 'runLocalGit').mockImplementation((exe, cwd, args, signal, options) =>
     args[0] === 'status' ? Promise.resolve(`AR ${target}\0${source}\0`) : runLocalGit(exe, cwd, args, signal, options));
+  const nativePreparation = vi.spyOn(WindowsGitLocks.prototype, 'prepare').mockRejectedValue(new Error('unexpected_native_preparation'));
   try {
     const view = await local.read(f.signal);
     if (!view.snapshotId) throw new Error('Missing snapshot.');
@@ -375,8 +384,10 @@ it('keeps both sides read-only when only the unstaged side is a rename', async (
     const index = await readFile(indexPath);
     await expect(local.stage(view.snapshotId, target, 'unstage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
     await expect(local.stage(view.snapshotId, target, 'stage', f.signal)).rejects.toThrow('R4_GIT_UNSAFE');
+    expect(nativePreparation).not.toHaveBeenCalled();
     expect(await readFile(indexPath)).toEqual(index);
   } finally {
+    nativePreparation.mockRestore();
     command.mockRestore();
   }
 }, 30_000);

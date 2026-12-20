@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -34,6 +34,31 @@ describe('FileWorkspaceObserver', () => {
       await new Promise(resolve => setTimeout(resolve, 100));
       const afterHead = await observer.inspect(new AbortController().signal);
       expect(afterHead.watcherGeneration).not.toBe(afterCoordination.watcherGeneration);
+    } finally { observer.close(); await rm(root, { recursive: true, force: true }); }
+  });
+
+  it('still invalidates changes to a worktree .git pointer file', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'codryn-r4-pointer-'));
+    await writeFile(join(root, '.git'), 'gitdir: initial');
+    const observer = new FileWorkspaceObserver(root);
+    try {
+      const before = await observer.inspect(new AbortController().signal);
+      await writeFile(join(root, '.git'), 'gitdir: changed');
+      const after = await observer.inspect(new AbortController().signal);
+      expect(after.watcherGeneration).not.toBe(before.watcherGeneration);
+    } finally { observer.close(); await rm(root, { recursive: true, force: true }); }
+  });
+
+  it('still invalidates a replaced Git directory', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'codryn-r4-git-directory-'));
+    await mkdir(join(root, '.git'));
+    const observer = new FileWorkspaceObserver(root);
+    try {
+      const before = await observer.inspect(new AbortController().signal);
+      await rename(join(root, '.git'), join(root, 'previous-git'));
+      await mkdir(join(root, '.git'));
+      const after = await observer.inspect(new AbortController().signal);
+      expect(after.watcherGeneration).not.toBe(before.watcherGeneration);
     } finally { observer.close(); await rm(root, { recursive: true, force: true }); }
   });
 

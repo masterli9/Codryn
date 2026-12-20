@@ -557,6 +557,12 @@ export class LocalGitOperations {
     const executable = await verifiedGitExecutable(await gitExecutable(this.override));
     const local = new LocalGitOperations(this.projectRoot, executable);
     const original = await local.require(snapshotId, signal);
+    const allowedSides: GitSide[] = operation === 'stage' ? ['unstaged', 'untracked'] : ['staged'];
+    // A read-only item must be rejected before creating any writable locks or
+    // temporary index. Recheck again under the protected index before a write.
+    if (!original.view.items.some(item => item.path === path && item.actionable && allowedSides.includes(item.side))) {
+      throw safeError('R4_GIT_UNSAFE');
+    }
     const resource = await resolveGitResource(original.commonDir);
     const details = await stat(original.gitDir, { bigint: true });
     const worktreeId = { gitDir: original.gitDir, identity: details.dev.toString(16) + ':' + details.ino.toString(16) };
@@ -566,7 +572,6 @@ export class LocalGitOperations {
       await audit?.start();
       try {
         await local.withIndex(snapshotId, signal, resource, lease, async (state, index, publish) => {
-      const allowedSides: GitSide[] = operation === 'stage' ? ['unstaged', 'untracked'] : ['staged'];
       const item = state.view.items.find(item => item.path === path && item.actionable && allowedSides.includes(item.side));
       if (!item) throw safeError('R4_GIT_UNSAFE');
       const rootPath = (value: string) => state.view.projectPrefix ? `${state.view.projectPrefix}/${value}` : value;

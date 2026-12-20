@@ -32,6 +32,11 @@ function digest(bytes: Uint8Array | string): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+function settledValue<T>(result: PromiseSettledResult<T>): T {
+  if (result.status === 'rejected') throw result.reason;
+  return result.value;
+}
+
 function abortError(): Error {
   return new Error('R2_GIT_CANCELLED');
 }
@@ -108,14 +113,16 @@ export class ProjectGitState implements ProjectGitStatePort {
     const prefix = relative(gitRoot, root).replaceAll('\\', '/');
     if (isAbsolute(prefix) || prefix === '..' || prefix.startsWith('../')) throw new Error('R2_GIT_ROOT_MISMATCH');
 
-    const firstIndexHash = await this.indexHash(root, signal);
-    const head = await this.optionalRevision(root, ['rev-parse', '--verify', 'HEAD'], signal, true);
-    const branch = await this.optionalRevision(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], signal, false);
-    await requirePassiveGitFilters(await this.executable, root, signal);
+    // Independent read-only probes share one observation phase. Drain every
+    // child before returning an error and releasing the workspace reservation.
+    const initial = await Promise.allSettled([
+      this.readIdentity(root, signal),
+      this.executable.then(executable => requirePassiveGitFilters(executable, root, signal))
+    ] as const);
+    const { indexHash: firstIndexHash, head, branch } = settledValue(initial[0]);
+    settledValue(initial[1]);
     const statusResult = await this.requiredCommand(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], signal);
-    const secondIndexHash = await this.indexHash(root, signal);
-    const secondHead = await this.optionalRevision(root, ['rev-parse', '--verify', 'HEAD'], signal, true);
-    const secondBranch = await this.optionalRevision(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], signal, false);
+    const { indexHash: secondIndexHash, head: secondHead, branch: secondBranch } = await this.readIdentity(root, signal);
     if (firstIndexHash !== secondIndexHash || head !== secondHead || branch !== secondBranch) {
       throw new Error('R2_GIT_SNAPSHOT_UNSTABLE');
     }
@@ -129,6 +136,15 @@ export class ProjectGitState implements ProjectGitStatePort {
       conflicts: parsed.conflicts.filter(item => !prefix || item.startsWith(`${prefix}/`)).map(item => prefix ? item.slice(prefix.length + 1) : item),
       worktreeIdentity: gitRoot
     };
+  }
+
+  private async readIdentity(root: string, signal: AbortSignal) {
+    const results = await Promise.allSettled([
+      this.indexHash(root, signal),
+      this.optionalRevision(root, ['rev-parse', '--verify', 'HEAD'], signal, true),
+      this.optionalRevision(root, ['symbolic-ref', '--quiet', '--short', 'HEAD'], signal, false)
+    ] as const);
+    return { indexHash: settledValue(results[0]), head: settledValue(results[1]), branch: settledValue(results[2]) };
   }
 
   private async indexHash(root: string, signal: AbortSignal): Promise<string> {

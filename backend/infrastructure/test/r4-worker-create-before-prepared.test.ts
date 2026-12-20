@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { getCurrentProcessIdentity, getProcessIdentity, inspectProcess, verifyGitInstallation } from '../src/git/windows-git-mutation-executor.js';
 import type { VerifiedGitInstallation } from '../src/git/windows-git-mutation-executor.js';
+import { bundleGitProbe } from './bundle-git-probe.js';
 import { GitResourceCoordinator, resolveGitResource } from '../src/git/git-resource-coordinator.js';
 
 const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
@@ -192,8 +193,8 @@ try {
 `;
     await writeFile(observerPath, observerSource, 'utf8');
 
-    const moduleUrl = new URL('../src/git/windows-git-mutation-executor.ts', import.meta.url).href;
-    const coordinatorUrl = new URL('../src/git/git-resource-coordinator.ts', import.meta.url).href;
+    const moduleUrl = await bundleGitProbe(temporaryRoot);
+    const coordinatorUrl = moduleUrl;
     const hostScript = `
       import { writeFile } from 'node:fs/promises';
       const request = JSON.parse(Buffer.from(process.argv[1], 'base64').toString('utf8'));
@@ -225,7 +226,7 @@ try {
       profileId: `create-before-prepared-${Date.now()}`
     }), 'utf8').toString('base64');
     phase('launch_host');
-    host = spawn(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', hostScript, encodedRequest], { cwd: process.cwd(), windowsHide: true, shell: false, stdio: ['ignore', 'ignore', 'pipe'] });
+    host = spawn(process.execPath, ['--input-type=module', '-e', hostScript, encodedRequest], { cwd: process.cwd(), windowsHide: true, shell: false, stdio: ['ignore', 'ignore', 'pipe'] });
     host.stderr?.on('data', (chunk: Buffer) => hostErrorChunks.push(chunk));
     hostClosed = new Promise<void>((resolve, reject) => { host?.once('error', reject); host?.once('close', () => resolve()); });
 
