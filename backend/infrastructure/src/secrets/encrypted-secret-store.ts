@@ -4,8 +4,8 @@ import { lstat,mkdir,open,readFile,realpath,rename,rm } from 'node:fs/promises';
 import { join,relative,resolve } from 'node:path';
 import { promisify } from 'node:util';
 import type { SecretProtector,SecretStore } from '@codryn/core';
+import { SecretFileFailure } from './secret-file-failure.js';
 const exec=promisify(execFile);
-class SecretFileFailure extends Error { constructor(phase:string){super(`R3_SECRET_UNAVAILABLE:${phase}`);} }
 interface Envelope {version:1;provider:'openai';keyVersion:number;ciphertext:string}
 function missing(error:unknown):boolean{return error instanceof Error&&Reflect.get(error,'code')==='ENOENT';}
 function envelope(raw:unknown):Envelope {
@@ -17,12 +17,14 @@ async function privateDirectory(path:string):Promise<void>{
   if(process.platform!=='win32')return;
   const system=join(process.env.SystemRoot??'C:\\Windows','System32');
   const identity=await exec(join(system,'whoami.exe'),['/user','/fo','csv','/nh'],{cwd:system,timeout:5000,windowsHide:true});const sid=identity.stdout.match(/S-1-\d+(?:-\d+)+/)?.[0];if(!sid)throw new Error('R3_SECRET_UNAVAILABLE');
-  try { await exec(join(system,'icacls.exe'),[path,'/inheritance:r','/grant:r',`*${sid}:(OI)(CI)F`],{cwd:system,timeout:5000,windowsHide:true}); } catch { throw new SecretFileFailure('ACL_APPLY'); }
+  try { await exec(join(system,'icacls.exe'),[path,'/inheritance:r','/grant:r',`*${sid}:(OI)(CI)F`],{cwd:system,timeout:5000,windowsHide:true}); } catch(error) { throw new SecretFileFailure('ACL_APPLY',error); }
   // Verify effective directory ACL (access control list) against the current account, not just icacls exit 0.
-  const script="$ErrorActionPreference='Stop'; $a=Get-Acl -LiteralPath $env:CODRYN_SECRET_ACL_PATH; $s=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value; if($a.Owner -ne [System.Security.Principal.WindowsIdentity]::GetCurrent().Name -and $a.Owner -ne $s){exit 2}; foreach($r in $a.Access){if($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value -ne $s){exit 3}}; if(-not $a.AreAccessRulesProtected){exit 4}";
+  // Read owner/rules as SIDs directly. Get-Acl loads a PowerShell module and
+  // resolves account names; neither is needed for this identity comparison.
+  const script="$ErrorActionPreference='Stop'; $a=[System.IO.Directory]::GetAccessControl($env:CODRYN_SECRET_ACL_PATH); $s=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; if($a.GetOwner([System.Security.Principal.SecurityIdentifier]).Value -ne $s.Value){exit 2}; foreach($r in $a.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier])){if($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Value -ne $s.Value){exit 3}}; if(-not $a.AreAccessRulesProtected){exit 4}";
   const environment=Object.fromEntries(Object.entries(process.env).filter(([key])=>key.toLowerCase()!=='psmodulepath'));
   environment.PSModulePath=join(system,'WindowsPowerShell','v1.0','Modules');environment.CODRYN_SECRET_ACL_PATH=path;
-  try { await exec(join(system,'WindowsPowerShell','v1.0','powershell.exe'),['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{cwd:system,timeout:5000,windowsHide:true,env:environment}); } catch { throw new SecretFileFailure('ACL_VERIFY'); }
+  try { await exec(join(system,'WindowsPowerShell','v1.0','powershell.exe'),['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{cwd:system,timeout:5000,windowsHide:true,env:environment}); } catch(error) { throw new SecretFileFailure('ACL_VERIFY',error); }
 }
 export class EncryptedSecretStore implements SecretStore {
   private tail:Promise<void>=Promise.resolve();

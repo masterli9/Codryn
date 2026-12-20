@@ -26,6 +26,8 @@ const hostIntegrationTests = [
   'backend/infrastructure/test/r4-ts-workflow.test.ts',
   'backend/infrastructure/test/r3-command-stream.test.ts',
   'apps/desktop/test/r3-secret-probe.test.ts',
+  // Real ACL subprocesses belong with the serialized Windows integration tests.
+  'backend/infrastructure/test/r3-secret-store.test.ts',
   'backend/infrastructure/test/r3-run-manager.test.ts',
   'apps/cli/test/index.test.ts',
   'backend/infrastructure/test/composition.test.ts',

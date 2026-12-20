@@ -1,4 +1,6 @@
 import { chmod,mkdtemp,open,readFile,readdir,rm,writeFile,mkdir,symlink } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect,it,vi } from 'vitest';
@@ -10,6 +12,20 @@ import { runMigrations } from '../src/persistence/run-migrations.js';
 import { SqliteProviderSettingsStore } from '../src/persistence/sqlite-provider-settings-store.js';
 // Port double proves file lifecycle only. Windows DPAPI is tested separately by the Electron probe.
 const protector:SecretProtector={available:async()=>true,encrypt:async value=>Uint8Array.from(Buffer.from(value),byte=>byte^129),decrypt:async bytes=>({value:Buffer.from(bytes.map(byte=>byte^129)).toString(),shouldReEncrypt:false})};
+it.runIf(process.platform === 'win32').each(['S-1-1-0', 'S-1-5-32-545'])('refuses a preexisting foreign allow ACE (%s) without replacing the stored key', async sid => {
+  const root = await mkdtemp(join(tmpdir(), 'codryn-r4-foreign-acl-'));
+  const directory = join(root, 'secrets'), file = join(directory, 'openai.json');
+  try {
+    const store = new EncryptedSecretStore(root, protector);
+    await store.save('openai', 'previous-acl-marker');
+    const before = await readFile(file);
+    await promisify(execFile)(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'icacls.exe'),
+      [directory, '/grant', `*${sid}:(OI)(CI)R`], { timeout: 5000, windowsHide: true });
+    await expect(store.save('openai', 'replacement-acl-marker')).rejects.toThrow('R3_SECRET_UNAVAILABLE:ACL_VERIFY:FOREIGN_ALLOW');
+    expect(await readFile(file)).toEqual(before);
+    expect(await readdir(directory)).toEqual(['openai.json']);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 it('persists only ciphertext, increments logical version, preserves a key on encryption failure and removes it across reopen',async()=>{
   const root=await mkdtemp(join(tmpdir(),'codryn-r3-secret-'));
   try{
