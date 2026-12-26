@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-26",
+  "scope": "r3-gate-timeout-cleanup-only",
+  "node": "24.19.0",
+  "moduleBeforeSha256": "660167c57209691f329377afd87f9ad9634c60618447715cb82e8549541b71fb",
+  "moduleAfterSha256": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "testSha256": "f9cbc5a31bd50681f27e099e06fa563fb0119018fbda7817bf4a875a6451c7ae",
+  "red": {
+    "passed": 3,
+    "prematureSettlementReproduced": true,
+    "failed": 7,
+    "exitCode": 1
+  },
+  "green": {
+    "passed": 13,
+    "skipped": 0,
+    "exitCode": 0,
+    "failed": 0,
+    "command": "node --test scripts/r3-run-gate.test.mjs"
+  },
+  "lint": {
+    "command": "node node_modules/eslint/bin/eslint.js scripts/r3-run-gate.mjs scripts/r3-run-gate.test.mjs --max-warnings=0",
+    "exitCode": 0
+  },
+  "syntax": {
+    "files": [
+      "scripts/r3-run-gate.mjs",
+      "scripts/r3-run-gate.test.mjs"
+    ],
+    "exitCode": 0
+  },
+  "dependencyCheck": "no manifest/import dependency changes; project check:deps excludes scripts",
+  "executionDeadlineChanged": false,
+  "terminationDrainMs": 5000,
+  "nativeProbe": {
+    "status": "PASS",
+    "node": "24.19.0",
+    "platform": "win32",
+    "startedAt": "2026-12-26T18:26:33.427Z",
+    "rejectedAt": "2026-12-26T18:26:36.879Z",
+    "elapsedMs": 3452,
+    "timeoutMs": 3000,
+    "drainMs": 5000,
+    "code": "R3_GATE_TIMEOUT",
+    "relativeDirectory": ".r3-artifacts\\r5-gate-owned-probe-xblfq4",
+    "pids": {
+      "parent": 25292,
+      "child": 33668
+    },
+    "ready": {
+      "parent": 25292,
+      "child": 33668,
+      "readyAt": 1798309593545
+    },
+    "immediateAlive": {
+      "parent": false,
+      "child": false
+    },
+    "finalAlive": {
+      "parent": false,
+      "child": false
+    },
+    "lateMarker": false,
+    "retained": true
+  },
+  "r4r5Accepted": false,
+  "priorFailedEightPhaseRunsSuperseded": false,
+  "nativeProbeModuleSha256": "018813ea19c000449a3a844f268f9177dc440cd627857d32160513c027b27ee9"
+}

@@ -1,0 +1,17 @@
+# R5: potvrzení ukončení timeout brány — 26. prosince 2026
+
+Úzká oprava ověřovací infrastruktury `scripts/r3-run-gate.mjs`; žádná změna produktu, pracovních limitů nebo začátku měření. Předchozí neúspěšné osmifázové R3 běhy a stav nepřijatých R4/R5 zůstávají platné.
+
+Původní timeout spustil `taskkill /PID <vlastní dítě> /T /F` a ihned odmítl Promise. Volající tedy mohl pokračovat ještě před dokončením ukončování. Nová implementace spouští tentýž příkaz při původní deadline, ale pro `R3_GATE_TIMEOUT` vyžaduje současně pozorovaný exit dítěte a úspěšný close taskkill. Samostatný pevný rozpočet 5 000 ms pouze čeká na ukončení; neposkytuje příkazu další čas na práci. Chybějící PID, chyba/spawn failure/nonzero taskkill nebo nedostatek obou potvrzení vrací bezpečný `R3_GATE_TERMINATION_UNCONFIRMED`, bez výstupů taskkill. Tento výsledek nelze pokládat za bezpečný pokyn ke smazání pracovní složky. Stávající úspěch a `R3_GATE_EXIT_x` zůstávají. Po dosažení timeoutu ani pozdější exit 0 nemění výsledek na úspěch.
+
+Koordinátor navíc povolil malé `options.cwd` pro opětovné použití brány nad vlastní offline fixture; výchozí `resolve('.')` zůstává. Nepřibyly závislosti ani jiné veřejné volby. Skripty nejsou v rozsahu projektového check:deps (`apps backend shared tests/support/src`); kontrola importů ukazuje pouze stejné vestavěné moduly Node. TypeScript zdroje se nemění.
+
+Test-first: nová deterministická lifecycle sada nad původním modulem měla 3 PASS / 7 FAIL. Obě pořadí dokončení taskkill/dítě selhala přímo na předčasném `R3_GATE_TIMEOUT`. Po opravě finální sada má 13 PASS / 0 FAIL, bez skipů. Pokrývá obě pořadí potvrzení, exit 0 po deadline, kill error/nonzero/synchronní spawn throw, chybějící PID, nedokončený taskkill, chybějící exit, opožděné události po vypršení drainu, obyčejný exit 0/7, spawn error a předání cwd. Každý scénář kontroluje odstranění časovačů. Mocky built-in spawn jsou obnovované přes syncBuiltinESMExports; žádný skutečný proces fixture se v této sadě nespouští.
+
+Skutečné kontroly přes připnutý Node 24.19.0:
+
+- `node --test scripts/r3-run-gate.test.mjs`: 13/13, exit 0.
+- `node node_modules/eslint/bin/eslint.js scripts/r3-run-gate.mjs scripts/r3-run-gate.test.mjs --max-warnings=0`: exit 0.
+- `node --check` každého ze dvou souborů: exit 0.
+
+Po RUN_GATE_PROBE proběhla jediná vlastní nativní Windows parent+child sonda: PASS, wrapper exit 0. Pinned Node 24.19.0 / win32, začátek 18:26:33.427Z, reject 18:26:36.879Z (3 452 ms), limit práce 3 000 ms, pozorovací drain 5 000 ms. Ready marker vznikl 118 ms po startu a potvrdil obě vlastní identity (parent 25292, child 33668). Bezprostředně po R3_GATE_TIMEOUT nebyl živý ani jeden PID. Po 9,5 s od startu oba stále nebyly živé a marker plánovaný na 8 s od startu potomka nevznikl. Vlastní adresář .r3-artifacts/r5-gate-owned-probe-xblfq4 zůstává zachovaný; úklid nebyl potřeba. Sonda běžela přes with-system-awake.ps1 s obnovením původního napájecího požadavku. Bezpečné přesné hodnoty a hashe jsou v sousedním JSON. Probe host .r3-artifacts/r5-gate-timeout-probe-2026-12-26.mjs je lokální pomocný artefakt, nikoli nová součást produktu. Úspěšný taskkill spolu s exit vlastního dítěte není formální izolace libovolných nepřátelských potomků; provedená sonda ověřuje jen vlastní dva PID a markery. Pětisekundový drain omezuje čekání brány; nezaručuje životnost případně zaseknuté utility taskkill. Při neúspěšném nebo chybějícím potvrzení zůstává výsledek výslovně neprokázaný a žádný caller nesmí z tohoto kódu odvodit oprávnění k nebezpečnému cleanupu.
