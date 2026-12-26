@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "scope": "single-desktop-persistence-case-not-full-file-or-acceptance",
+  "startedAt": "2026-12-26T22:06:34.252Z",
+  "node": "v24.19.0",
+  "passed": true,
+  "limits": {
+    "caseMs": 60000,
+    "outerMs": 600000,
+    "terminationDrainMs": 5000
+  },
+  "filteredOtherCases": 3,
+  "sourceSuite": {
+    "passed": 965,
+    "failed": 6,
+    "skipped": 4,
+    "success": false
+  },
+  "r3All8V1Passed": false,
+  "r3All8V2Passed": false,
+  "fullDesktopPassed": false,
+  "buildBefore": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\.codex\\worktrees\\r5-security-diagnostics\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d"
+  },
+  "testHashBefore": "85dfa555d923984b9cbd83ff56b363022e387fc1b310f68557ced5a4ca9f7f25",
+  "gateHashBefore": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "invocationPassed": true,
+  "reportHash": "3fc579b67732e5d4594add85d73b9dcb9e1f51f2839e6e1660b50602fa0db3f1",
+  "counts": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 3,
+    "total": 4
+  },
+  "durationMs": 20668.212646484375,
+  "reportPassed": true,
+  "profile": "C:\\Users\\andre\\.codex\\worktrees\\r5-security-diagnostics\\Codryn\\.r3-artifacts\\actual-boundary-secret-P9zGFX",
+  "scans": {
+    "secret-boundaries.json": {
+      "path": ".r3-artifacts/r5-desktop-persistence-scan-2026-12-26-v1.secret-boundaries.json",
+      "sha256": "d895a2bb247f400f40dffac143f13fe407239ce52d33f6d044d9aab8bcd43b83",
+      "files": null,
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "lockedFilesSkipped": null,
+      "streamingDatabaseFiles": [
+        "codryn.sqlite",
+        "codryn.sqlite-wal"
+      ]
+    },
+    "secret-before-restart-scan.json": {
+      "path": ".r3-artifacts/r5-desktop-persistence-scan-2026-12-26-v1.secret-before-restart-scan.json",
+      "sha256": "8416cc8de8edd298291660d7b66679cf493c3a54151409c0abe1e3223196cacf",
+      "files": 52,
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "lockedFilesSkipped": 0,
+      "streamingDatabaseFiles": null
+    },
+    "secret-final-close-scan.json": {
+      "path": ".r3-artifacts/r5-desktop-persistence-scan-2026-12-26-v1.secret-final-close-scan.json",
+      "sha256": "c5b5955fa22d9cf79bb66d497da9a421f90e9ebbccffc599004a94b61ba3e4fe",
+      "files": 54,
+      "encodings": [
+        "utf8",
+        "utf16le"
+      ],
+      "lockedFilesSkipped": 0,
+      "streamingDatabaseFiles": null
+    }
+  },
+  "ownedProcesses": [
+    {
+      "worker_pid": 47664,
+      "target_pid": 12948,
+      "stopped": 1,
+      "workerAlive": false,
+      "targetAlive": false
+    }
+  ],
+  "packagedProcessSurvivors": [],
+  "cleanupPassed": true,
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\.codex\\worktrees\\r5-security-diagnostics\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d"
+  },
+  "testHashAfter": "85dfa555d923984b9cbd83ff56b363022e387fc1b310f68557ced5a4ca9f7f25",
+  "gateHashAfter": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "identityPassed": true,
+  "endedAt": "2026-12-26T22:07:04.471Z"
+}
