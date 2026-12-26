@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "scope": "fresh-whole-r3-packaged-v2-followup",
+  "passed": false,
+  "sourceSuitePassed": false,
+  "priorAppV1Passed": false,
+  "build": {
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0"
+  },
+  "reportHash": "2b0d787d3492219b22fe0cb02cd675367af8834465b7d5c974fdcc462aeb1123",
+  "logHash": "57c377c31c275f7285dc334ee4934f541e7db8d551a1ae7f70aebd24b18e6e2d",
+  "orchestrationHash": "144e482d6354577dea40d2c91e73d7a6707750c10563b82999957cf0680d8961",
+  "verificationScriptHashes": {
+    "scripts/verify-packaged-r3.mjs": "472b0c6129067601967d48925d819b4380004c382b56a37deaad51f237c2da09",
+    "scripts/r3-run-gate.mjs": "660167c57209691f329377afd87f9ad9634c60618447715cb82e8549541b71fb",
+    "scripts/with-system-awake.ps1": "abc76d33e0cfbb08b2522e2b04aaa3f04ce785c6b269086e39299c2f533a00f4",
+    "scripts/verify-r3-desktop.mjs": "4137ad1bf3b2f4ecedb5837e4f518fe4828989b2d682824aede7ca2ac5f4226b"
+  },
+  "startedAt": "2026-12-26T18:15:30.524Z",
+  "endedAt": "2026-12-26T18:17:36.152Z",
+  "durationMs": 125617,
+  "outerError": "R3_GATE_EXIT_1",
+  "innerError": "R3_GATE_TIMEOUT",
+  "innerPhaseTimeoutMs": 30000,
+  "reports": [
+    {
+      "phase": "store",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "a845d4b2cfb1e943eebe7c81ea12c571b9d1231b2339c043a704af93071ac27f"
+    },
+    {
+      "phase": "reopen",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "6b7fbfff0cb64c909f6d8fd274c70d855ed7dd27295de7ceae8dc9308145ca01"
+    },
+    {
+      "phase": "replace",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "a66e4e4204b7ee1765892a1d32f93832f9b99428b651c437ba39407c8515efbb"
+    },
+    {
+      "phase": "remove",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "2e2ef418d689a181682a1856cee3f34bf2e1a02e67d5e6b627f17875fd118bee"
+    },
+    {
+      "phase": "removed",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "15103e198459f57957bb4a98419dc8d032e7ea727b5e4f0bc92461460d187478"
+    },
+    {
+      "phase": "workflow-git",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "59173cbcd3efb5787918e81fd064c5959912113255d34d8f7dec9189bb553345"
+    },
+    {
+      "phase": "workflow-non-git",
+      "passed": true,
+      "noPlaintextPassed": true,
+      "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+      "runtime": {
+        "electron": "43.10.1",
+        "node": "24.24.0",
+        "platform": "win32"
+      },
+      "reportHash": "5e74c299e9fd9fc689c8270302053dc4e5dac4b9d74c7b9a0b204856e60cf0db"
+    }
+  ],
+  "diagnostic": {
+    "schemaVersion": 1,
+    "phase": "cancel",
+    "step": "cancel",
+    "errorName": "TimeoutError",
+    "code": "R3_SMOKE_INTERNAL",
+    "elapsedMs": 23387,
+    "steps": [
+      {
+        "step": "fixture",
+        "elapsedMs": 0
+      },
+      {
+        "step": "project_open",
+        "elapsedMs": 31
+      },
+      {
+        "step": "map_wait",
+        "elapsedMs": 527
+      },
+      {
+        "step": "run_submit",
+        "elapsedMs": 762
+      },
+      {
+        "step": "permission_wait",
+        "elapsedMs": 5545
+      },
+      {
+        "step": "permission_answer",
+        "elapsedMs": 21809
+      },
+      {
+        "step": "cancel",
+        "elapsedMs": 22630
+      }
+    ]
+  },
+  "diagnosticHash": "b7fb944868f39160a74e20a3d0d614e2c80f38a1c88376d1d96e1aa8a2333cc1",
+  "failureReportPresent": false,
+  "finalR3ReportPresent": false,
+  "desktop": {
+    "status": "pending",
+    "started": false,
+    "reason": "R3 packaged v2 failed; automatic continuation stopped"
+  },
+  "postFailureBuildVerified": true,
+  "scopedProcessQuery": "Only own PowerShell query matched worktree command line; no matching validation app/node process",
+  "cause": "Unproven; cancel timeout differs from v1 permission_wait timeout; no fixes or budget changes",
+  "ownedFixtureCleanup": {
+    "profile": ".r3-artifacts/packaged-L2WY7r/cancel",
+    "pidMarkerExists": false,
+    "lateMarkerExists": false,
+    "fixtureCommandProcessMatches": 0,
+    "queryNames": [
+      "node.exe",
+      "Codryn.exe",
+      "electron.exe",
+      "cmd.exe"
+    ],
+    "queryCommandPatterns": [
+      "stream-child.mjs",
+      "delayed-child.mjs",
+      "packaged-L2WY7r"
+    ],
+    "killedProcesses": 0,
+    "limitation": "PID marker not created, so no PID/start-time attribution possible; no matching fixture command or profile process exists in read-only CIM query",
+    "exactDatabasePids": [
+      {
+        "alive": false,
+        "creationIdentityFromDiagnosticDb": "639339058512009842",
+        "pid": 63292
+      },
+      {
+        "alive": false,
+        "creationIdentityFromDiagnosticDb": "639339058535865536",
+        "pid": 46300
+      }
+    ]
+  }
+}

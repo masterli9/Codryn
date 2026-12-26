@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "scope": "independent-current-desktop-qa-not-acceptance",
+  "passed": false,
+  "complete": false,
+  "sourceSuitePassed": false,
+  "sourceCounts": {
+    "failed": 6,
+    "passed": 965,
+    "skipped": 4
+  },
+  "packagedV1Passed": false,
+  "packagedV2Passed": false,
+  "startedAt": "2026-12-26T18:33:22.592Z",
+  "endedAt": "2026-12-26T18:34:39.547Z",
+  "build": {
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0"
+  },
+  "buildBeforeAfterSame": true,
+  "gateHashBefore": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "gateHashAfter": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "canonicalHashBefore": "4137ad1bf3b2f4ecedb5837e4f518fe4828989b2d682824aede7ca2ac5f4226b",
+  "canonicalHashAfter": "4137ad1bf3b2f4ecedb5837e4f518fe4828989b2d682824aede7ca2ac5f4226b",
+  "reportHash": "8891d3d4e86f2d72db84f7376a900395086c58c3c607c26c2a28e30deb216984",
+  "logHash": "8597cfe0cdc4ddbc32e944be1c4fb03d0128e8fbb42250dfe9eb30c53faa42a5",
+  "canonicalReportHash": "7f3e540e0b6e199045d4816bc1a9aed269b64f6e3b57d0776d0af447f37357b6",
+  "canonicalReport": ".r3-artifacts/desktop-gate-kcd4am/report.json",
+  "canonicalResults": [
+    {
+      "id": "r3-adverse",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-adverse.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 74067,
+      "passed": false,
+      "code": "R3_GATE_EXIT_1",
+      "reportHash": "e71b70b0a9b634635ac4f4bdae0966586da0e130dc0faa8dcbaa9edec5c47c3a",
+      "counts": {
+        "passed": 3,
+        "failed": 1,
+        "skipped": 0,
+        "total": 4
+      }
+    }
+  ],
+  "expectedFiles": [
+    "tests/desktop/r3-adverse.test.ts",
+    "tests/desktop/r3-lifecycle.test.ts",
+    "tests/desktop/r3-secrets.test.ts",
+    "tests/desktop/r3-workflow.test.ts",
+    "tests/desktop/r4-git-history.test.ts",
+    "tests/desktop/r4-git-switch.test.ts",
+    "tests/desktop/r4-git.test.ts",
+    "tests/desktop/r4-questions.test.ts",
+    "tests/desktop/r4-references.test.ts",
+    "tests/desktop/r4-repo-map.test.ts"
+  ],
+  "expectedFileCount": 10,
+  "expectedTestCount": 36,
+  "executedFiles": [
+    "tests/desktop/r3-adverse.test.ts"
+  ],
+  "notRunFiles": [
+    "tests/desktop/r3-lifecycle.test.ts",
+    "tests/desktop/r3-secrets.test.ts",
+    "tests/desktop/r3-workflow.test.ts",
+    "tests/desktop/r4-git-history.test.ts",
+    "tests/desktop/r4-git-switch.test.ts",
+    "tests/desktop/r4-git.test.ts",
+    "tests/desktop/r4-questions.test.ts",
+    "tests/desktop/r4-references.test.ts",
+    "tests/desktop/r4-repo-map.test.ts"
+  ],
+  "counts": {
+    "failed": 1,
+    "passed": 3,
+    "skipped": 0,
+    "executed": 4
+  },
+  "vitestDurationSeconds": 73.28,
+  "invocationDurationMs": 74067,
+  "outerError": "R3_GATE_EXIT_1",
+  "canonicalError": "R3_DESKTOP_PHASE_FAILED",
+  "timeout": false,
+  "failure": {
+    "file": "actual-boundary-secret-6UtMTr/Network/Cookies",
+    "error": "EBUSY",
+    "cause": "Unproven; failed persistence scan is not evidence that a secret was persisted",
+    "name": "streams redacted data across real IPC/preload, persists no secret and exposes truncation after restart",
+    "stackLocations": [
+      "tests/support/src/r3-adverse.ts:51:21",
+      "tests/support/src/r3-adverse.ts:50:137",
+      "tests/desktop/r3-adverse.test.ts:51:363"
+    ],
+    "operation": "open"
+  },
+  "cleanup": {
+    "worker": {
+      "pid": 44256,
+      "creationIdentity": "639339068735068556",
+      "alive": false
+    },
+    "target": {
+      "pid": 45496,
+      "creationIdentity": "639339068753429271",
+      "alive": false
+    },
+    "databaseOwnerStopped": 1,
+    "profile": ".r3-artifacts/actual-boundary-secret-6UtMTr",
+    "killedProcesses": 0,
+    "scopeProcessMatches": 0
+  }
+}

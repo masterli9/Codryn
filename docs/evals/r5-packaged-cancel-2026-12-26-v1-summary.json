@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "scope": "single-packaged-cancel-unchanged-limits",
+  "node": "24.19.0",
+  "build": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d"
+  },
+  "profile": ".r3-artifacts/r5-cancel-diag-v1-HnxXrv",
+  "startedAt": "2026-12-26T15:23:48.308Z",
+  "outerTimeoutMs": 30000,
+  "innerTimeoutMs": 25000,
+  "passed": true,
+  "codeHashes": {
+    "apps/desktop/src/smoke/run-r3-smoke.ts": "6d96e50712ca80ae55ba4c396c302d16c6886d67d7193f6b7627996467ad5c0f",
+    "scripts/verify-packaged-r3.mjs": "472b0c6129067601967d48925d819b4380004c382b56a37deaad51f237c2da09",
+    "scripts/r3-run-gate.mjs": "660167c57209691f329377afd87f9ad9634c60618447715cb82e8549541b71fb",
+    "apps/desktop/src/testing/desktop-test-provider.ts": "dcf50c6e9cdd1a3c701570562c022f75436a2987b055364d49544f297299cd58"
+  },
+  "endedAt": "2026-12-26T15:24:04.018Z",
+  "r3-cancel.json": {
+    "schemaVersion": 1,
+    "phase": "cancel",
+    "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "runtime": {
+      "electron": "43.10.1",
+      "node": "24.24.0",
+      "platform": "win32"
+    },
+    "secretRestartPassed": null,
+    "noPlaintextPassed": true,
+    "workflowPassed": null,
+    "cancelTreePassed": true,
+    "passed": true
+  },
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d"
+  },
+  "sameBuild": true
+}

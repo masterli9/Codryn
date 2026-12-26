@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "scope": "independent-new-runtime-development-app-validation",
+  "passed": false,
+  "sourceSuitePassed": false,
+  "sourceCounts": {
+    "passed": 965,
+    "failed": 6,
+    "skipped": 4
+  },
+  "build": {
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0"
+  },
+  "reportHash": "f8d487ba595c079a2f73ac445bf88eccd4ca539a634b2177905d81bee0949e42",
+  "logHash": "fb33de10eb44fcd2109d729c9e3aeae29a25c161b4ebe0c6b6071eb00ff872ef",
+  "prebuildLockfileHash": "15604d139e6bb3fb11dfc8c7593eb9e274bc6b336d0e7b5476541ac6efe98b47",
+  "externalNode": "24.19.0",
+  "installedElectron": "43.10.1",
+  "packagedPeVersion": {
+    "fileVersion": "0.0.0",
+    "meaning": "application marketing version; not Electron runtime version",
+    "productVersion": "0.0.0"
+  },
+  "packagedRuntimeEvidence": "Seven actual packaged smoke reports have Electron 43.10.1 and embedded Node 24.24.0 with same new ASAR",
+  "phases": [
+    {
+      "id": "diagnostic-lint-syntax",
+      "passed": true,
+      "durationMs": 23584,
+      "error": null
+    },
+    {
+      "id": "prebuild-identity",
+      "passed": true,
+      "durationMs": 551,
+      "error": null
+    },
+    {
+      "id": "package",
+      "passed": true,
+      "durationMs": 192384,
+      "error": null
+    },
+    {
+      "id": "base-packaged",
+      "passed": true,
+      "durationMs": 36186,
+      "error": null
+    },
+    {
+      "id": "r3-packaged",
+      "passed": false,
+      "durationMs": 134716,
+      "error": "R3_GATE_EXIT_1"
+    }
+  ],
+  "r3Packaged": {
+    "passed": false,
+    "reports": [
+      {
+        "phase": "store",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "a845d4b2cfb1e943eebe7c81ea12c571b9d1231b2339c043a704af93071ac27f"
+      },
+      {
+        "phase": "reopen",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "6b7fbfff0cb64c909f6d8fd274c70d855ed7dd27295de7ceae8dc9308145ca01"
+      },
+      {
+        "phase": "replace",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "a66e4e4204b7ee1765892a1d32f93832f9b99428b651c437ba39407c8515efbb"
+      },
+      {
+        "phase": "remove",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "2e2ef418d689a181682a1856cee3f34bf2e1a02e67d5e6b627f17875fd118bee"
+      },
+      {
+        "phase": "removed",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "15103e198459f57957bb4a98419dc8d032e7ea727b5e4f0bc92461460d187478"
+      },
+      {
+        "phase": "workflow-git",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "59173cbcd3efb5787918e81fd064c5959912113255d34d8f7dec9189bb553345"
+      },
+      {
+        "phase": "workflow-non-git",
+        "passed": true,
+        "noPlaintextPassed": true,
+        "buildHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+        "runtime": {
+          "electron": "43.10.1",
+          "node": "24.24.0",
+          "platform": "win32"
+        },
+        "reportHash": "5e74c299e9fd9fc689c8270302053dc4e5dac4b9d74c7b9a0b204856e60cf0db"
+      }
+    ],
+    "diagnosticHash": "a45eebcc2d52f8c5edd7ba99a806451eeaa96044f16f5fd5119616b8302bda29",
+    "expectedPhaseCount": 8,
+    "diagnostic": {
+      "schemaVersion": 1,
+      "phase": "cancel",
+      "step": "permission_wait",
+      "errorName": "TimeoutError",
+      "code": "R3_SMOKE_INTERNAL",
+      "elapsedMs": 20566,
+      "steps": [
+        {
+          "step": "fixture",
+          "elapsedMs": 0
+        },
+        {
+          "step": "project_open",
+          "elapsedMs": 31
+        },
+        {
+          "step": "map_wait",
+          "elapsedMs": 771
+        },
+        {
+          "step": "run_submit",
+          "elapsedMs": 1068
+        },
+        {
+          "step": "permission_wait",
+          "elapsedMs": 7244
+        }
+      ]
+    },
+    "failure": {
+      "schemaVersion": 1,
+      "phase": "cancel",
+      "code": "R3_SMOKE_INTERNAL",
+      "passed": false
+    },
+    "failureHash": "c063df8927cff5016248384924117b411863be9ba8dfec8da0572c7cfd012d5d",
+    "completedPassingPhaseCount": 7
+  },
+  "basePackaged": {
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "skipped": 0
+  },
+  "desktop": {
+    "reason": "Earlier R3 packaged phase failed; no automatic continuation",
+    "status": "not-started"
+  },
+  "postFailureBuildVerified": true,
+  "scopedProcessQuery": "Only own query process matched worktree command line; no matching validation app/node process",
+  "endedAt": "2026-12-26T15:19:32.875Z"
+}

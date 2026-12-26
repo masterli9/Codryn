@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "scope": "failed-whole-r3-v2-read-only-cancel-evidence",
+  "profile": ".r3-artifacts/packaged-L2WY7r",
+  "passed": false,
+  "diagnostic": {
+    "schemaVersion": 1,
+    "phase": "cancel",
+    "step": "cancel",
+    "errorName": "TimeoutError",
+    "code": "R3_SMOKE_INTERNAL",
+    "elapsedMs": 23387,
+    "steps": [
+      {
+        "step": "fixture",
+        "elapsedMs": 0
+      },
+      {
+        "step": "project_open",
+        "elapsedMs": 31
+      },
+      {
+        "step": "map_wait",
+        "elapsedMs": 527
+      },
+      {
+        "step": "run_submit",
+        "elapsedMs": 762
+      },
+      {
+        "step": "permission_wait",
+        "elapsedMs": 5545
+      },
+      {
+        "step": "permission_answer",
+        "elapsedMs": 21809
+      },
+      {
+        "step": "cancel",
+        "elapsedMs": 22630
+      }
+    ]
+  },
+  "intervalsMs": {
+    "permissionWait": 16264,
+    "permissionAnswer": 821,
+    "cancelUntilDiagnostic": 757
+  },
+  "job": {
+    "state": "stopping",
+    "created_at": "2026-12-26T18:17:13.637Z",
+    "started_at": "2026-12-26T18:17:25.994Z",
+    "ended_at": null
+  },
+  "events": [
+    {
+      "sequence": 133,
+      "event_type": "agent_run.created",
+      "occurred_at": "2026-12-26T18:17:25.987Z"
+    },
+    {
+      "sequence": 134,
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-26T18:17:27.417Z"
+    },
+    {
+      "sequence": 135,
+      "event_type": "conversation.context_selected",
+      "occurred_at": "2026-12-26T18:17:27.446Z"
+    },
+    {
+      "sequence": 136,
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-26T18:17:27.449Z"
+    },
+    {
+      "sequence": 137,
+      "event_type": "context.assembled",
+      "occurred_at": "2026-12-26T18:17:29.749Z"
+    },
+    {
+      "sequence": 138,
+      "event_type": "model.requested",
+      "occurred_at": "2026-12-26T18:17:29.752Z"
+    },
+    {
+      "sequence": 139,
+      "event_type": "model.response_received",
+      "occurred_at": "2026-12-26T18:17:29.790Z"
+    },
+    {
+      "sequence": 140,
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-26T18:17:29.793Z"
+    },
+    {
+      "sequence": 141,
+      "event_type": "tool_call.received",
+      "occurred_at": "2026-12-26T18:17:29.803Z"
+    },
+    {
+      "sequence": 142,
+      "event_type": "tool_call.schema_validated",
+      "occurred_at": "2026-12-26T18:17:29.811Z"
+    },
+    {
+      "sequence": 143,
+      "event_type": "permission.requested",
+      "occurred_at": "2026-12-26T18:17:29.845Z"
+    },
+    {
+      "sequence": 144,
+      "event_type": "tool_call.waiting_for_approval",
+      "occurred_at": "2026-12-26T18:17:29.849Z"
+    },
+    {
+      "sequence": 145,
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-26T18:17:29.851Z"
+    },
+    {
+      "sequence": 146,
+      "event_type": "permission.decided",
+      "occurred_at": "2026-12-26T18:17:30.734Z"
+    },
+    {
+      "sequence": 147,
+      "event_type": "permission.claimed",
+      "occurred_at": "2026-12-26T18:17:30.735Z"
+    },
+    {
+      "sequence": 148,
+      "event_type": "tool_call.permission_decided",
+      "occurred_at": "2026-12-26T18:17:30.736Z"
+    },
+    {
+      "sequence": 149,
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-26T18:17:30.737Z"
+    },
+    {
+      "sequence": 150,
+      "event_type": "tool_call.queued",
+      "occurred_at": "2026-12-26T18:17:30.738Z"
+    },
+    {
+      "sequence": 151,
+      "event_type": "tool_call.started",
+      "occurred_at": "2026-12-26T18:17:30.738Z"
+    },
+    {
+      "sequence": 152,
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-26T18:17:30.739Z"
+    }
+  ],
+  "calls": [
+    {
+      "tool_id": "command.run",
+      "state": "running",
+      "error_code": null,
+      "created_at": "2026-12-26T18:17:29.803Z",
+      "updated_at": "2026-12-26T18:17:30.738Z"
+    }
+  ],
+  "owners": [
+    {
+      "stopped": 0,
+      "worker_pid": 63292,
+      "worker_creation_time": "639339058512009842",
+      "target_pid": 46300,
+      "target_creation_time": "639339058535865536"
+    }
+  ],
+  "outputs": [],
+  "files": {
+    "pids": false,
+    "lateMarker": false,
+    "cancelReport": false,
+    "failureReport": false,
+    "finalReport": false
+  }
+}

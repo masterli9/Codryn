@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-26T18:31:28.501Z",
+  "head": "a43143ec5464686ed65c7610f497dec3f91c93d5",
+  "node": "v24.19.0",
+  "npm": "11.17.0",
+  "phaseTimeoutMs": 240000,
+  "totalBudgetMs": 720000,
+  "filesBefore": {
+    "package.json": "96cfce7fe000f26b3f88258d8a44f73664760fc942a745fd745f81c4eb0bedc1",
+    "package-lock.json": "15604d139e6bb3fb11dfc8c7593eb9e274bc6b336d0e7b5476541ac6efe98b47",
+    "scripts/r3-run-gate.mjs": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+    "scripts/r3-run-gate.test.mjs": "f9cbc5a31bd50681f27e099e06fa563fb0119018fbda7817bf4a875a6451c7ae",
+    "scripts/verify-r5-demo-fixture.mjs": "2d4406775b58a43a541a04c994529f11aa7aa3245fbee28c0d32a38ffdc8a6bf"
+  },
+  "phases": [
+    {
+      "command": "npm run typecheck",
+      "elapsedMs": 40023,
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false
+    },
+    {
+      "command": "npm run lint",
+      "elapsedMs": 6927,
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false
+    },
+    {
+      "command": "npm run check:deps",
+      "elapsedMs": 13075,
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "dependencySummary": "\n\r\n✔ no dependency violations found (427 modules, 1568 dependencies cruised)"
+    }
+  ],
+  "endedAt": "2026-12-26T18:32:28.960Z",
+  "filesAfter": {
+    "package.json": "96cfce7fe000f26b3f88258d8a44f73664760fc942a745fd745f81c4eb0bedc1",
+    "package-lock.json": "15604d139e6bb3fb11dfc8c7593eb9e274bc6b336d0e7b5476541ac6efe98b47",
+    "scripts/r3-run-gate.mjs": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+    "scripts/r3-run-gate.test.mjs": "f9cbc5a31bd50681f27e099e06fa563fb0119018fbda7817bf4a875a6451c7ae",
+    "scripts/verify-r5-demo-fixture.mjs": "2d4406775b58a43a541a04c994529f11aa7aa3245fbee28c0d32a38ffdc8a6bf"
+  },
+  "identitiesUnchanged": true,
+  "passed": true,
+  "evidence": ".r3-artifacts/r5-final-static-checks-2026-12-26-fresh1.json",
+  "scope": "Fresh global static validation only; does not replace failed full regression or establish desktop/R5 acceptance."
+}
