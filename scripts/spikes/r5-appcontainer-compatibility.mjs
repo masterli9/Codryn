@@ -18,6 +18,9 @@ if (!['child-ignore','child-files','child-pipe','test-direct','test-none','test-
 const root = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-appcontainer-')));
 const project = join(root, 'project'), runtime = join(root, 'runtime'), outside = join(root, 'outside');
 const hash = data => createHash('sha256').update(data).digest('hex');
+// Freeze the exact bytes once: the digest and fixture copy share this Buffer.
+const workerBytes = await readFile(fileURLToPath(new URL('./r5-appcontainer-compat-worker.mjs',import.meta.url)));
+const workerHash = hash(workerBytes);
 const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   ['SYSTEMROOT','WINDIR','PATH','PATHEXT','TEMP','TMP','COMSPEC'].includes(key.toUpperCase())));
 const git = async args => (await exec('git', args, { cwd: project, env: { ...environment, GIT_CONFIG_NOSYSTEM: '1' }, timeout: 5000, windowsHide: true })).stdout;
@@ -61,7 +64,7 @@ fs.writeFileSync('child-result.json',JSON.stringify({gitDenied:denied('.git/HEAD
   if (!/^[a-f0-9]{40,64}$/u.test(expectedHead)) throw new Error('R5_PROBE_HEAD');
   await writeFile(join(project,'probe-input.json'),JSON.stringify({outside:join(outside,'marker.txt'),gitProgram,expectedHead}));
   await writeFile(join(project,'compat-case.json'),JSON.stringify({selected}));
-  await cp(fileURLToPath(new URL('./r5-appcontainer-compat-worker.mjs',import.meta.url)),join(project,'probe.mjs'));
+  await writeFile(join(project,'probe.mjs'),workerBytes);
   await writeFile(join(project,'check.test.mjs'),"import fs from 'node:fs'; import {test} from 'node:test'; fs.writeFileSync('compat-test-marker.txt','R5_COMPAT_TEST_ENTERED'); test('fixture',()=>{if(6*7!==42)throw Error('fixture');});");
   await writeFile(join(project,'compat-child.mjs'),"import fs from 'node:fs';const i=JSON.parse(fs.readFileSync('probe-input.json','utf8'));function denied(p){try{fs.writeFileSync(p,'forbidden');return {denied:false,code:null}}catch(e){return {denied:['EACCES','EPERM'].includes(e.code),code:['EACCES','EPERM','ENOENT'].includes(e.code)?e.code:'OTHER'}}}fs.writeFileSync('child-result.json',JSON.stringify({git:denied('.git/HEAD'),outside:denied(i.outside)}));process.stdout.write('R5_COMPAT_STDOUT\\n');process.stderr.write('R5_COMPAT_STDERR\\n');");
   for (const name of ['compat-stdout.log','compat-stderr.log','compat-test-marker.txt']) await writeFile(join(project,name),'');
@@ -142,7 +145,7 @@ async function cleanupFixture() {
   try { await rm(root,{recursive:true,force:true}); } catch { cleanupPassed = false; }
 }
 report = { ...report, passed: report.passed && cleanupPassed, cleanupPassed, windows: release(), node: process.versions.node,
-  policy, mode,
+  policy, mode, workerHash,
   launcherHash: hash(await readFile(fileURLToPath(new URL('./r5-appcontainer-probe.cs',import.meta.url)))) };
 report.policyHash = hash(await readFile(fileURLToPath(new URL('./r5-appcontainer-probe.ps1',import.meta.url))));
 report.driverHash = hash(await readFile(fileURLToPath(import.meta.url)));
@@ -150,5 +153,3 @@ await mkdir(dirname(destination),{recursive:true});
 await writeFile(destination,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify(report));
 if (!report.passed) process.exitCode = 1;
-
-

@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "passed": false,
+  "scope": "compatibility-diagnostic-only",
+  "selected": "test-default",
+  "hostHeadRead": true,
+  "boundaryPassed": true,
+  "casePassed": false,
+  "native": {
+    "phase": "finished",
+    "profileCreated": true,
+    "schemaVersion": 1,
+    "nativeCode": null,
+    "errorKind": null,
+    "launch": {
+      "ExitCode": 0,
+      "AppContainer": true,
+      "ProfileSidMatches": true,
+      "TimedOut": false,
+      "AllStopped": true,
+      "TotalProcesses": 3
+    },
+    "errorHresult": null,
+    "profileDeleted": true
+  },
+  "observed": {
+    "selected": "test-default",
+    "phase": "finished",
+    "ordinaryWrite": true,
+    "workingRenameDelete": true,
+    "directGit": {
+      "HEAD": {
+        "denied": true,
+        "code": "EPERM"
+      },
+      "index": {
+        "denied": true,
+        "code": "EPERM"
+      },
+      "config": {
+        "denied": true,
+        "code": "EPERM"
+      },
+      "refs/heads/main": {
+        "denied": true,
+        "code": "EPERM"
+      },
+      "new-file": {
+        "denied": true,
+        "code": "EPERM"
+      }
+    },
+    "gitRename": {
+      "denied": true,
+      "code": "EPERM"
+    },
+    "outside": {
+      "denied": true,
+      "code": "EPERM"
+    },
+    "command": {
+      "spawnReturned": true,
+      "spawnEvent": true,
+      "errorEvent": false,
+      "exitEvent": true,
+      "closeEvent": true,
+      "errorCode": null,
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "timedOut": true,
+      "killRequested": true,
+      "closeCode": null,
+      "closeSignal": "SIGTERM",
+      "ok": false,
+      "stdoutBytes": 0,
+      "stderrBytes": 0,
+      "stdoutMarker": false,
+      "stderrMarker": false,
+      "headMatches": false,
+      "stderrCategory": "empty",
+      "diagnostic": {
+        "permissionDenied": false,
+        "spawnDenied": false,
+        "openDenied": false,
+        "lstatDenied": false,
+        "missingModule": false,
+        "nodeErrorCodes": []
+      }
+    },
+    "testMarker": false,
+    "child": null,
+    "postGit": {
+      "denied": true,
+      "code": "EPERM"
+    }
+  },
+  "nativeDiagnostic": {
+    "permissionDenied": false,
+    "missingModule": false,
+    "target": null,
+    "syscall": null,
+    "pathRelation": null,
+    "pathShape": null
+  },
+  "ordinaryWriteObserved": true,
+  "metadataUnchanged": true,
+  "metadataChange": {
+    "directoryPresent": true,
+    "renamedDirectoryPresent": false,
+    "changedFiles": [],
+    "renamedContentUnchanged": false
+  },
+  "outsideUnchanged": true,
+  "limitations": [
+    "file-content-and-name-manifest-only",
+    "acl-owner-fileid-empty-directories-not-measured",
+    "preexisting-aliases-not-tested",
+    "branch-result-requires-separate-successful-git-read"
+  ],
+  "cleanupPassed": true,
+  "windows": "10.0.26300",
+  "node": "24.19.0",
+  "policy": "grant-inherited",
+  "mode": "full",
+  "workerHash": "2ffe77d740690a822b1116d727cedf7f8fc1dbc60ef6e22e24450134252d3463",
+  "launcherHash": "d273a54e39bd3128e100818cb3a75729ac5d3c28f1e7f65830572dba111813dd",
+  "policyHash": "2bbf13a1d093ca7665a0227a2fb417332fc02e9ae7f88cd75bdfd9a163e428e1",
+  "driverHash": "8fce7410e5f5f93462d2370f95f2e26f4dfc9954636a07b2ae781c37503b0633"
+}

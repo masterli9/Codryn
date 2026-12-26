@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "scope": "one-shot-named-pipe-diagnostic-only",
+  "evaluated": true,
+  "nativeBinaryHash": "43363e48f77ab07ace6ca91ad75e03e1009bee176bdbbe8fac60930185328c79",
+  "host": {
+    "tokenMatches": true,
+    "uv": {
+      "success": true,
+      "code": 0,
+      "closed": true
+    },
+    "local": {
+      "success": true,
+      "code": 0,
+      "closed": true
+    }
+  },
+  "hostControlsPassed": true,
+  "launch": {
+    "finished": true,
+    "appContainer": true,
+    "profileSidMatches": true,
+    "allStopped": true,
+    "profileDeleted": true,
+    "timedOut": false,
+    "exitCode": 0
+  },
+  "metadataUnchanged": true,
+  "outsideUnchanged": true,
+  "child": {
+    "exitCode": 0,
+    "timedOut": false,
+    "error": null
+  },
+  "sandbox": {
+    "tokenMatches": true,
+    "uv": {
+      "success": false,
+      "code": 5,
+      "closed": true
+    },
+    "local": {
+      "success": true,
+      "code": 0,
+      "closed": true
+    }
+  },
+  "cleanup": {
+    "profileRemoved": true,
+    "fixtureRemoved": true
+  },
+  "cleanupPassed": true,
+  "nativeHash": "a3aca06adb15156b653d149ed14339733008823f7860e40c218c435a6322b38f",
+  "workerHash": "a769b55a2d318657dc8315f2ca1e7c686044482a466681b5da550080cb97537c",
+  "launcherHash": "d273a54e39bd3128e100818cb3a75729ac5d3c28f1e7f65830572dba111813dd",
+  "policyHash": "2bbf13a1d093ca7665a0227a2fb417332fc02e9ae7f88cd75bdfd9a163e428e1",
+  "driverHash": "07355146421cf633409818bad7e8d41e02c415866deee77ee7cae15c9e80edaf",
+  "node": "24.19.0",
+  "windows": "10.0.26300",
+  "policy": "grant-inherited",
+  "hypothesisSupported": true
+}

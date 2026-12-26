@@ -1,5 +1,8 @@
 # R5 — rozlišovací diagnostika kompatibility AppContainer
 
+Datové vymezení: dokument a názvy reportů zachovávají označení navázané série `2026-12-20`. Aktuální navazující ověření stavu probíhá **26. prosince 2026** (datum ověřené hodinovým nástrojem); označení série ani datum v nadpisu nejsou tvrzením, že dnešní pokračování proběhlo 20. prosince. Historické JSON a jejich časové údaje se nepřepisují. [Souhrn pokračování](r5-security-followup-2026-12-26.md).
+
+
 Stav: po RUN_PROBE proběhlo všech 11 oddělených případů; celá kompatibilita neprošla.
 Varianta A platí, B není schválená; R4/R5 nejsou přijaté. Produkce se nemění.
 
@@ -92,3 +95,52 @@ bezpečnostní matici nebo produkční sandbox. Stávající aliasy, owner/ACL/f
 obnova oprávnění skutečného projektu, propojené worktrees a další platformy
 zůstávají neověřené. Žádné workaroundy, safe.directory, nové granty ani změna
 produktového kontraktu nevznikly. R4/R5 a FR-VCS-20 zůstávají otevřené.
+
+## Identita workeru a navazující série v2
+
+V1 reporty neobsahují samostatný otisk workeru. Commit `384572c` uchovává
+společně tehdejší driver, worker a všech 11 původních reportů; tím dovoluje
+zpětné čtení kódu, ale nenahrazuje chybějící přímou vazbu workerových bajtů
+na konkrétní report. Původní reporty se neopravují ani nepřepisují.
+
+V2 načte worker jednou jako Buffer (pevnou sekvenci bajtů), vypočítá z něho
+SHA-256 `workerHash` a tytéž bajty zapíše jako `project/probe.mjs`. Pozdější
+změna zdrojového workeru tedy nemění již zmrazené bajty této invokace.
+Report dál obsahuje launcherHash, policyHash a driverHash. Nejde o nový
+bezpečnostní model ani změnu grantů, prostředí nebo Jobu.
+
+Připravené nové cíle jsou `r5-appcontainer-compat-<případ>-2026-12-20-v2.json`
+pro stejných 11 případů z tabulky; zápis zůstává výhradně `wx`. Nativní série
+v2 byla po samostatném RUN_V2 dokončená; příprava před během prošla `node --check`.
+
+## Naměřené výsledky v2
+
+Všech 11 nových v2 reportů je zachováno vedle nezměněných v1. V2 zopakovala
+**6 passed / 5 failed** na Windows 10.0.26300 a Node 24.19.0:
+
+| Případ | Skutečný výsledek v2 |
+| --- | --- |
+| child-ignore | Passed, exit 0; potomkovské Git/outside zápisy EPERM. |
+| child-files | Passed, exit 0; stdout/stderr markery ověřené, oba 17 B; potomkovské Git/outside zápisy EPERM. |
+| child-pipe | Failed, spawnReturned=false; ukončil 45s Job, nikoli neprovedený JS časovač. |
+| test-direct | Passed, exit 0, vstupní marker přítomný. |
+| test-none | Passed, exit 0, vstupní marker přítomný. |
+| test-default | Failed, 8s timeout/SIGTERM, marker nepřítomný, žádný stdout/stderr. |
+| typecheck | Passed, exit 0. |
+| git-version | Passed, exit 0. |
+| git-read | Failed, exit 128, explicitní access/permission kategorie stderr, 110 B. |
+| git-branch | Failed, exit 128, stejná kategorie/110 B; vlastní čtecí kontrola selhala, takže negativní Git operace nedokládá použitelnou hranici. |
+| acl | Failed/inconclusive, exit 5, žádný timeout, stderr 34 B kategorie unknown. |
+
+Po dokončení série read-only kontrola potvrdila ve všech 11 reportech shodu
+`workerHash` s uloženým workerem a `driverHash` s driverem. Ve všech případech
+jsou `AllStopped`, `profileDeleted`, `cleanupPassed`, `metadataUnchanged`
+a `outsideUnchanged` true. Sériový hostní proces skončil. To potvrzuje konec
+vlastních Jobů a úklid jejich fixture/profilů podle měřených kontrol;
+nejde o globální inventuru cizích procesů nebo důkaz shody ACL/owner/fileID.
+
+V2 reprodukuje rozlišení souborových a pipe proudů a rozdíl mezi standardním
+test runnerem a variantou none. Přesná příčina v Node/libuv/Win32 ani konkrétní
+objekt odmítnutého Git přístupu není určena. Mikrokompatibilita stále nesplňuje
+standardní testovací cestu ani Git čtení; žádný nový produkční závěr, workaround,
+grant nebo změna kontraktu z výsledků neplyne. V1 selhání zůstávají platná.
