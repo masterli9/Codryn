@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "scope": "R5 native targeted diagnosis",
+  "head": "4f9378f",
+  "node": "24.19.0",
+  "limitsChanged": false,
+  "productionChanged": false,
+  "testsChanged": false,
+  "paidApiUsed": false,
+  "reports": [
+    {
+      "report": "r5-runtime-source-2026-12-26-v1.json",
+      "sha256": "fab770a78c89dded22f7a47e790c6b86df948ac46dc73e2fc34bea82d7a4b5f1",
+      "passed": 965,
+      "failed": 6,
+      "pending": 4,
+      "total": 975,
+      "success": false,
+      "failedAssertions": [
+        {
+          "test": "WindowsGuardedWriter bounds a stalled ready worker on timeout and removes its process",
+          "durationMs": 5030.8132000000005,
+          "failures": [
+            "Error: Timed out waiting for <own-temp-fixture>\n    at waitForFile (<worktree>/backend/infrastructure/test/guarded-writer.test.ts:23:9)\n    at <worktree>/backend/infrastructure/test/guarded-writer.test.ts:134:7\n    at file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+          ]
+        },
+        {
+          "test": "WindowsGuardedWriter bounds a stalled publish worker on timeout and removes its process",
+          "durationMs": 1667.7092999999986,
+          "failures": [
+            "Error: R2_GUARD_TIMEOUT\n    at fail (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:21:10)\n    at interrupt (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:121:19)\n    at Timeout.<anonymous> (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:126:32)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+          ]
+        },
+        {
+          "test": "WindowsGuardedWriter bounds a stalled close worker on timeout and removes its process",
+          "durationMs": 1748.3581000000013,
+          "failures": [
+            "Error: R2_GUARD_TIMEOUT\n    at fail (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:21:10)\n    at interrupt (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:121:19)\n    at Timeout.<anonymous> (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:126:32)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+          ]
+        },
+        {
+          "test": "shows every required Git status and opens diffs from the current index and worktree",
+          "durationMs": 30067.168999999994,
+          "failures": [
+            "Error: STACK_TRACE_ERROR\n    at task (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at <worktree>/backend/infrastructure/test/git-workflow.test.ts:109:1\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at VitestModuleEvaluator._runInlinedModule (file:///<worktree>/node_modules/vitest/dist/module-evaluator.js:206:4)\n    at VitestModuleRunner.directRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1146:59)\n    at VitestModuleRunner.cachedRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1053:73)\n    at VitestModuleRunner.import (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1014:10)",
+            "Error: EBUSY: resource busy or locked, rmdir '<own-temp-fixture>'"
+          ]
+        },
+        {
+          "test": "stages and unstages the exact file, commits only the reviewed tree and safely switches a clean branch",
+          "durationMs": 163028.5762,
+          "failures": [
+            "TimeoutError: The operation was aborted due to timeout\n    at new DOMException (node:internal/per_context/domexception:76:18)\n    at Timeout._onTimeout (node:internal/abort_controller:210:9)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+          ]
+        },
+        {
+          "test": "unstages both paths of a staged rename and preserves unrelated staged and working files",
+          "durationMs": 30018.728100000008,
+          "failures": [
+            "Error: STACK_TRACE_ERROR\n    at task (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at <worktree>/backend/infrastructure/test/git-workflow.test.ts:304:1\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at VitestModuleEvaluator._runInlinedModule (file:///<worktree>/node_modules/vitest/dist/module-evaluator.js:206:4)\n    at VitestModuleRunner.directRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1146:59)\n    at VitestModuleRunner.cachedRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1053:73)\n    at VitestModuleRunner.import (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1014:10)",
+            "Error: EBUSY: resource busy or locked, unlink '<own-temp-fixture>'"
+          ]
+        }
+      ]
+    },
+    {
+      "report": "r5-native-guarded-target-2026-12-26-v1.json",
+      "sha256": "f288aca0ee01a35aa0fdbf019f9fbdad0c8640584048ce2be76bd5a702a9b3e5",
+      "passed": 13,
+      "failed": 0,
+      "pending": 0,
+      "total": 13,
+      "success": true,
+      "failedAssertions": []
+    },
+    {
+      "report": "r5-native-git-target-2026-12-26-v1.json",
+      "sha256": "4e5333338239f6e978de558ba417c487a23adff2a80da8b0c846744311e639d7",
+      "passed": 3,
+      "failed": 0,
+      "pending": 44,
+      "total": 47,
+      "success": true,
+      "failedAssertions": [],
+      "selectedAssertions": [
+        {
+          "fullName": "shows every required Git status and opens diffs from the current index and worktree",
+          "duration": 7733.952899999999,
+          "status": "passed"
+        },
+        {
+          "fullName": "stages and unstages the exact file, commits only the reviewed tree and safely switches a clean branch",
+          "duration": 78704.9438,
+          "status": "passed"
+        },
+        {
+          "fullName": "unstages both paths of a staged rename and preserves unrelated staged and working files",
+          "duration": 19524.6648,
+          "status": "passed"
+        }
+      ]
+    }
+  ],
+  "interpretation": "Targeted guarded13/13 and Git3/3 passed with unchanged limits; original full965/6/4 remains failed; cause of variability unproven.",
+  "ownedScopedProcessesAfterTests": 0
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "scope": "complete-default-source-suite",
+  "passed": false,
+  "reportHash": "fab770a78c89dded22f7a47e790c6b86df948ac46dc73e2fc34bea82d7a4b5f1",
+  "logHash": "9b0c42801a7160e70a296c22311f9f7c8c7c193a29fad7a114f8eb7b568187b5",
+  "productionSourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d",
+  "sourceHashEvidence": "Fresh read after completion, includes package-lock.json; no source changes since run reported by owner",
+  "head": "4f9378f705ccdd51b72ad5090de5d7aca04a6029",
+  "runtime": {
+    "node": "24.19.0"
+  },
+  "counts": {
+    "failed": 6,
+    "total": 975,
+    "skipped": 4,
+    "passed": 965
+  },
+  "files": {
+    "failed": 2,
+    "total": 150,
+    "skipped": 3,
+    "passed": 145
+  },
+  "durationSeconds": 2031.58,
+  "startedAtUtc": "2026-12-26T10:19:43.965Z",
+  "exit": "R3_GATE_EXIT_1",
+  "outerTimeout": false,
+  "failedTests": [
+    {
+      "file": "backend/infrastructure/test/guarded-writer.test.ts",
+      "name": "WindowsGuardedWriter bounds a stalled ready worker on timeout and removes its process",
+      "durationMs": 5030.8132000000005,
+      "failureMessages": [
+        "Error: Timed out waiting for <synthetic-fixture>\n    at waitForFile (<worktree>/backend/infrastructure/test/guarded-writer.test.ts:23:9)\n    at <worktree>/backend/infrastructure/test/guarded-writer.test.ts:134:7\n    at file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20"
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/guarded-writer.test.ts",
+      "name": "WindowsGuardedWriter bounds a stalled publish worker on timeout and removes its process",
+      "durationMs": 1667.7092999999986,
+      "failureMessages": [
+        "Error: R2_GUARD_TIMEOUT\n    at fail (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:21:10)\n    at interrupt (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:121:19)\n    at Timeout.<anonymous> (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:126:32)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/guarded-writer.test.ts",
+      "name": "WindowsGuardedWriter bounds a stalled close worker on timeout and removes its process",
+      "durationMs": 1748.3581000000013,
+      "failureMessages": [
+        "Error: R2_GUARD_TIMEOUT\n    at fail (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:21:10)\n    at interrupt (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:121:19)\n    at Timeout.<anonymous> (<worktree>/backend/infrastructure/src/filesystem/windows-guarded-writer.ts:126:32)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/git-workflow.test.ts",
+      "name": "shows every required Git status and opens diffs from the current index and worktree",
+      "durationMs": 30067.168999999994,
+      "failureMessages": [
+        "Error: STACK_TRACE_ERROR\n    at task (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at <worktree>/backend/infrastructure/test/git-workflow.test.ts:109:1\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at VitestModuleEvaluator._runInlinedModule (file:///<worktree>/node_modules/vitest/dist/module-evaluator.js:206:4)\n    at VitestModuleRunner.directRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1146:59)\n    at VitestModuleRunner.cachedRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1053:73)\n    at VitestModuleRunner.import (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1014:10)",
+        "Error: EBUSY: resource busy or locked, rmdir '<synthetic-fixture>'"
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/git-workflow.test.ts",
+      "name": "stages and unstages the exact file, commits only the reviewed tree and safely switches a clean branch",
+      "durationMs": 163028.5762,
+      "failureMessages": [
+        "TimeoutError: The operation was aborted due to timeout\n    at new DOMException (node:internal/per_context/domexception:76:18)\n    at Timeout._onTimeout (node:internal/abort_controller:210:9)\n    at listOnTimeout (node:internal/timers:635:17)\n    at processTimers (node:internal/timers:571:7)"
+      ]
+    },
+    {
+      "file": "backend/infrastructure/test/git-workflow.test.ts",
+      "name": "unstages both paths of a staged rename and preserves unrelated staged and working files",
+      "durationMs": 30018.728100000008,
+      "failureMessages": [
+        "Error: STACK_TRACE_ERROR\n    at task (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1784:27)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1817:16)\n    at Object.<anonymous> (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:1563:28)\n    at chain (file:///<worktree>/node_modules/@vitest/runner/dist/chunk-artifact.js:599:14)\n    at <worktree>/backend/infrastructure/test/git-workflow.test.ts:304:1\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at VitestModuleEvaluator._runInlinedModule (file:///<worktree>/node_modules/vitest/dist/module-evaluator.js:206:4)\n    at VitestModuleRunner.directRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1146:59)\n    at VitestModuleRunner.cachedRequest (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1053:73)\n    at VitestModuleRunner.import (file:///<worktree>/node_modules/vite/dist/node/module-runner.js:1014:10)",
+        "Error: EBUSY: resource busy or locked, unlink '<synthetic-fixture>'"
+      ]
+    }
+  ],
+  "skippedTests": [
+    "packaged R0 smoke writes a valid public report under the supplied userData directory",
+    "packaged R2 smoke keeps native R2 boundaries operational",
+    "runs the fresh packaged Electron TypeScript worker and verifies its report",
+    "ProjectFilesystem allows an in-root file symlink and rejects an external file symlink when Windows grants fixture symlink privilege"
+  ],
+  "classification": "Observed timeouts and cleanup EBUSY only; root causes unproven; targeted reruns cannot replace failed full suite"
+}

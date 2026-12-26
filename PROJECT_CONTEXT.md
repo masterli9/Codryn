@@ -1,5 +1,13 @@
 # Kontext projektu – maturitní práce
 
+## Navazující bezpečnostní ověření R5 — 26. prosince 2026
+
+- Pokračování na `codex/r5-security-diagnostics` zahrnuje kompatibilní opravy závislostí (`24f632a`) a první rozlišovací AppContainer diagnostiku (`384572c`); `4f9378f` přidává otisk workeru a skutečnou Win32 sondu. Zod 4.6.7, skutečný Electron EXE 43.10.1 i aktualizované nástroje mají ověřenou instalovanou identitu. Typy, lint a hranice závislostí prošly (427 modulů / 1 568 vazeb), cílené testy 72/72. Platný audit v2 má 68 položek: 2 critical, 44 high, 19 moderate, 3 low; critical zůstávají tar a websocket-driver. Počet položek není počet unikátních CVE ani sám měřítko účinku oprav.
+- Dvě série mikrokompatibility AppContainer mají každá 6 úspěšných / 5 neúspěšných případů. Standardní testovací cesta a Git čtení neprošly, ACL výsledek je neprůkazný. Nativní sonda v2 na syntetickém tokenu odmítla libuv jméno roury s Win32 chybou 5, ale přijala variantu LOCAL; jde o vymezený mechanismus selhání, nikoli produkční opravu Node nebo hotovou izolaci shellu.
+- Nová úplná zdrojová regrese v1 dne 26. prosince **selhala: 965 passed / 6 failed / 4 skipped, 975 testů za 2 031,58 s**. Běh řádně skončil vlastním exit 1, nikoli vnějším 45minutovým timeoutem. Příčina timeoutů není potvrzená. Cílené opakování guarded 13/13 a tří Git případů 3/3 prošlo s nezměněnými limity; nenahrazuje neúspěšnou úplnou sadu ani celé Git pokrytí. Zlepšení úklidu fixture po deadline zůstává otevřené. Nové sestavení, balíček a desktop zůstávají **PENDING**. Starý hash `6efa4de...108a9` a výsledky 971/0/4, packaged 4/4 a desktop 36/36 patří historickému stavu, nikoli novému runtime a lockfile. [Aktuální souhrn](docs/evals/r5-security-followup-2026-12-26.md) odděluje pokračování 26. prosince od série pojmenované `2026-12-20`.
+- Varianta A a plný PRD v1.1 platí. FR-VCS-20, vlastnictví náhradního indexu, okno výměny metadat a obnova agenta po pádu zůstávají otevřené. R4/R5 nejsou přijaté; shodné živé/fake demo, čisté Windows 11, povinná evidence, projektor, video a generální zkouška autora zůstávají nedokončené. Nové placené požadavky ani push/PR neproběhly.
+
+
 ## Navazující stabilizace R4 → R5 — 20. prosince 2026
 
 - Cílené opravy `e2c08d3` zrychlují nezávislé čtecí Git sondy bez zvýšení produkčních limitů, odmítají neakční stage/unstage před vytvářením zápisových zdrojů a odlišují interní Windows událost `.git` od skutečné změny metadat. Pádové testovací hosty nově používají bundlování místo nefunkčního importu zdrojového koordinátoru. Cílené sady prošly; podrobnosti a hranice důkazů jsou v [navazujícím záznamu](docs/evals/r4-stabilization-followup-2026-12-20.md).

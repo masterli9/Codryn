@@ -1,5 +1,8 @@
 # R5: cílené kompatibilní opravy nástrojů — 20. prosince 2026
 
+Datové vymezení: dokument a názvy reportů zachovávají označení navázané série `2026-12-20`. Aktuální navazující ověření stavu probíhá **26. prosince 2026** (datum ověřené hodinovým nástrojem); označení série ani datum v nadpisu nejsou tvrzením, že dnešní pokračování proběhlo 20. prosince. Historické JSON a jejich časové údaje se nepřepisují. [Souhrn pokračování](r5-security-followup-2026-12-26.md).
+
+
 Samostatný celek odstraňuje čtyři critical položky původního auditu, bez aktualizace Forge a bez overrides (vynucení jiné tranzitivní verze). Produkční kód ani testovací limity se nemění. Dříve připravené Zod 4.6.7 a Electron 43.10.1 jsou zachované.
 
 | Balíček | Původní verze | Instalovaný cíl | Kompatibilita rodiče |
