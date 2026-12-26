@@ -104,7 +104,7 @@ export default defineConfig({
           ...commonTestOptions,
           sequence: { groupOrder: 4 },
           include: allTests,
-          exclude: [...hostIntegrationTests, ...writeProbeTests, ...guardedWriterTests,'tests/desktop/**/*.test.ts']
+          exclude: [...hostIntegrationTests, ...writeProbeTests, ...guardedWriterTests,'tests/desktop/**/*.test.ts','tests/support/fixtures/r5-price-card/**']
         }
       }
     ]

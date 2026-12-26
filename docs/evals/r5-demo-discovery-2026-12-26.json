@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-26",
+  "status": "PASS",
+  "scope": "R5 fixture data exclusion from parallel test-file discovery only",
+  "sourceHead": "4e65223359201eee4ac16570152d45c73a199a98",
+  "nodeVersion": "v24.19.0",
+  "vitestVersion": "4.1.7",
+  "desktopE2EEnvironment": "undefined in every discovery child",
+  "command": "node node_modules/vitest/vitest.mjs list --project parallel --filesOnly --json",
+  "helpConfirmed": [
+    "--project",
+    "--filesOnly",
+    "--json"
+  ],
+  "childTimeoutMs": 30000,
+  "before": {
+    "exitCode": 0,
+    "fileCount": 118
+  },
+  "after": {
+    "exitCode": 0,
+    "fileCount": 116
+  },
+  "removedPaths": [
+    "tests/support/fixtures/r5-price-card/initial/src/price.test.ts",
+    "tests/support/fixtures/r5-price-card/reference/src/price.test.ts"
+  ],
+  "addedPaths": [],
+  "otherPathsUnchanged": true,
+  "retainedBeforePathsSha256": "d34cbbbbeaafd57be43b7969144d4c22c52a49e422de08c3bba3ce903b8eebbf",
+  "afterPathsSha256": "d34cbbbbeaafd57be43b7969144d4c22c52a49e422de08c3bba3ce903b8eebbf",
+  "configSha256": "d2843755a6ceb6fe145b45457f720b89337e69c5e774076b8549a02917b31eba",
+  "lint": {
+    "command": "node node_modules/eslint/bin/eslint.js vitest.config.ts --max-warnings=0",
+    "firstAttempt": {
+      "status": "TIMEOUT",
+      "timeoutMs": 30000
+    },
+    "retry": {
+      "exitCode": 0,
+      "timeoutMs": 60000,
+      "durationMs": 12977
+    }
+  },
+  "buildIdentity": {
+    "beforeVerifyBuildExitCode": 0,
+    "afterVerifyBuildExitCode": 0,
+    "unchanged": true,
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0"
+  },
+  "limitations": [
+    "File discovery only; no test cases executed.",
+    "No full source/native/desktop/package suite rerun; historical 965 passed / 6 failed / 4 skipped remains failed.",
+    "No production rebuild, paid request, installation, push or PR."
+  ]
+}
