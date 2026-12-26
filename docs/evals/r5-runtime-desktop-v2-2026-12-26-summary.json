@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 1,
+  "scope": "independent-current-desktop-qa-not-acceptance",
+  "passed": false,
+  "complete": false,
+  "acceptance": false,
+  "sourceSuitePassed": false,
+  "sourceSuiteCounts": {
+    "passed": 965,
+    "failed": 6,
+    "skipped": 4
+  },
+  "packagedV1Passed": false,
+  "packagedV2Passed": false,
+  "startedAt": "2026-12-26T22:09:06.153Z",
+  "endedAt": "2026-12-26T22:20:36.656Z",
+  "durationMs": 690503,
+  "build": {
+    "sourceHash": "ebd3f483f9ff9dee5c8a68891e296233b7400db820676367dacfe18bdbffb42d",
+    "asarHash": "609cb7face4ee36c6c2e5454a7b225a1501a25a614db72bf2a34cc560fb52196",
+    "exeHash": "904cba03c94c7e107aee3d2ef11c3a1cf5f74cc37484c1cafb0c088a695591d0"
+  },
+  "buildBeforeAfterSame": true,
+  "identityPassed": true,
+  "gateHashBefore": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "gateHashAfter": "4aeb527859e65c70fed3ec90dd888f74c4e028060aa49d0c69b4eef31f8fe377",
+  "canonicalHashBefore": "4137ad1bf3b2f4ecedb5837e4f518fe4828989b2d682824aede7ca2ac5f4226b",
+  "canonicalHashAfter": "4137ad1bf3b2f4ecedb5837e4f518fe4828989b2d682824aede7ca2ac5f4226b",
+  "testHashBefore": "85dfa555d923984b9cbd83ff56b363022e387fc1b310f68557ced5a4ca9f7f25",
+  "testHashAfter": "85dfa555d923984b9cbd83ff56b363022e387fc1b310f68557ced5a4ca9f7f25",
+  "budget": {
+    "canonicalTotalMs": 1500000,
+    "fileMs": 600000,
+    "outerMs": 1530000,
+    "timeoutDrainMs": 5000
+  },
+  "raw": ".r3-artifacts/r5-desktop-independent-2026-12-26-v2.json",
+  "log": ".r3-artifacts/r5-desktop-independent-2026-12-26-v2.log",
+  "orchestrator": ".r3-artifacts/r5-desktop-independent-2026-12-26-v2.mjs",
+  "report": ".r3-artifacts/desktop-gate-rW5KtT/report.json",
+  "reportHash": "7c361bcba5c6e4b4f71c965efe16eabdc754f1db3db2ef5d3c19f5f98bca8642",
+  "rawHash": "c4bdcf91106d352100a554afb3354d252ab63a959ebd0889bdf82829b3ec2ee6",
+  "logHash": "64eba5611faa7bd0eac70368c544d9e97829a5f5ac407ff7a788d47b7c13c852",
+  "orchestratorHash": "88bad92f5e874e489f66de2643b1e7757c62d472384ddad0923cef9f55b957f6",
+  "expectedFiles": [
+    "tests/desktop/r3-adverse.test.ts",
+    "tests/desktop/r3-lifecycle.test.ts",
+    "tests/desktop/r3-secrets.test.ts",
+    "tests/desktop/r3-workflow.test.ts",
+    "tests/desktop/r4-git-history.test.ts",
+    "tests/desktop/r4-git-switch.test.ts",
+    "tests/desktop/r4-git.test.ts",
+    "tests/desktop/r4-questions.test.ts",
+    "tests/desktop/r4-references.test.ts",
+    "tests/desktop/r4-repo-map.test.ts"
+  ],
+  "expectedFileCount": 10,
+  "expectedTestCount": 36,
+  "expectedFileCaseCounts": [
+    {
+      "file": "tests/desktop/r3-adverse.test.ts",
+      "cases": 4
+    },
+    {
+      "file": "tests/desktop/r3-lifecycle.test.ts",
+      "cases": 4
+    },
+    {
+      "file": "tests/desktop/r3-secrets.test.ts",
+      "cases": 2
+    },
+    {
+      "file": "tests/desktop/r3-workflow.test.ts",
+      "cases": 20
+    },
+    {
+      "file": "tests/desktop/r4-git-history.test.ts",
+      "cases": 1
+    },
+    {
+      "file": "tests/desktop/r4-git-switch.test.ts",
+      "cases": 1
+    },
+    {
+      "file": "tests/desktop/r4-git.test.ts",
+      "cases": 1
+    },
+    {
+      "file": "tests/desktop/r4-questions.test.ts",
+      "cases": 1
+    },
+    {
+      "file": "tests/desktop/r4-references.test.ts",
+      "cases": 1
+    },
+    {
+      "file": "tests/desktop/r4-repo-map.test.ts",
+      "cases": 1
+    }
+  ],
+  "canonicalResults": [
+    {
+      "id": "r3-adverse",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-adverse.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 87903,
+      "passed": true,
+      "code": null,
+      "reportHash": "80dbe1b698dc9c0fb2c4e1f99f9ad47197cba69c018d23ba631f07e50688b209",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "total": 4
+      }
+    },
+    {
+      "id": "r3-lifecycle",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-lifecycle.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 119943,
+      "passed": true,
+      "code": null,
+      "reportHash": "4c5624206d4251240ad842bf7d311a18859ce4ac1e1cb22d8e4314e694c8c110",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "total": 4
+      }
+    },
+    {
+      "id": "r3-secrets",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-secrets.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 60665,
+      "passed": true,
+      "code": null,
+      "reportHash": "827f9c7c89dbf27f5670d8480e4f1aeef2622e33e70b9a5a6866d045df162953",
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "total": 2
+      }
+    },
+    {
+      "id": "r3-workflow",
+      "release": "r3",
+      "files": [
+        "tests/desktop/r3-workflow.test.ts"
+      ],
+      "timeoutMs": 600000,
+      "durationMs": 404578,
+      "passed": false,
+      "code": "R3_GATE_EXIT_1"
+    }
+  ],
+  "completedFileCounts": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "total": 10
+  },
+  "completedFiles": [
+    "tests/desktop/r3-adverse.test.ts",
+    "tests/desktop/r3-lifecycle.test.ts",
+    "tests/desktop/r3-secrets.test.ts"
+  ],
+  "interruptedFiles": [
+    "tests/desktop/r3-workflow.test.ts"
+  ],
+  "notRunFiles": [
+    "tests/desktop/r4-git-history.test.ts",
+    "tests/desktop/r4-git-switch.test.ts",
+    "tests/desktop/r4-git.test.ts",
+    "tests/desktop/r4-questions.test.ts",
+    "tests/desktop/r4-references.test.ts",
+    "tests/desktop/r4-repo-map.test.ts"
+  ],
+  "workflow": {
+    "finalReportPresent": false,
+    "finalCounts": null,
+    "logOnlyAudits": [
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 1,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 57185,
+        "timings": {
+          "permissionVisibleMs": 31437,
+          "verifiedMs": 43245,
+          "returnedMs": 56576
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 2,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 43162,
+        "timings": {
+          "permissionVisibleMs": 23312,
+          "verifiedMs": 31449,
+          "returnedMs": 42640
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 3,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 48189,
+        "timings": {
+          "permissionVisibleMs": 21176,
+          "verifiedMs": 32421,
+          "returnedMs": 47748
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 4,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 53216,
+        "timings": {
+          "permissionVisibleMs": 27035,
+          "verifiedMs": 37327,
+          "returnedMs": 52802
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 5,
+        "outcome": "failed",
+        "phase": "return",
+        "caseBudgetMs": 60000,
+        "totalMs": 60459,
+        "timings": {
+          "permissionVisibleMs": 35542,
+          "verifiedMs": 46866
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 6,
+        "outcome": "failed",
+        "phase": "submit",
+        "caseBudgetMs": 60000,
+        "totalMs": 60137,
+        "timings": {}
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "non-git",
+        "attempt": 1,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 22780,
+        "timings": {
+          "permissionVisibleMs": 14247,
+          "verifiedMs": 17745,
+          "returnedMs": 22694
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "non-git",
+        "attempt": 2,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 16747,
+        "timings": {
+          "permissionVisibleMs": 8288,
+          "verifiedMs": 11782,
+          "returnedMs": 16706
+        }
+      }
+    ],
+    "logOnlyPassed": 6,
+    "logOnlyFailed": 2,
+    "skipCount": null,
+    "remainingCases": "Not certified: interrupted file has no final Vitest JSON. Log lines are not complete test counts.",
+    "firstFailure": {
+      "mode": "git",
+      "attempt": 5,
+      "phase": "return",
+      "caseBudgetMs": 60000,
+      "totalMs": 60459,
+      "permissionVisibleMs": 35542,
+      "verifiedMs": 46866
+    },
+    "cause": "Unproven; observed original per-case deadline during return. No claim that source timeout cause is fixed."
+  },
+  "stop": {
+    "requestedAfterFirstFailure": true,
+    "canonicalStopsAfterFile": true,
+    "ownedVitestPid": 19172,
+    "method": "Identity-checked taskkill /PID 19172 /T /F",
+    "taskkillNonzero": true,
+    "detail": "Three transient Chromium PID errors; all exact PIDs absent on subsequent CIM. File terminated before final JSON; non-Git 1 and 2 audit passes occurred before stop completed."
+  },
+  "wholeLogFailureScan": {
+    "patterns": [
+      "FAIL",
+      "failed",
+      "×",
+      "TimeoutError",
+      "R3_GATE_"
+    ],
+    "workflowFailedAudits": 2,
+    "canonicalError": "R3_DESKTOP_PHASE_FAILED",
+    "outerError": "R3_GATE_EXIT_1"
+  },
+  "cleanup": {
+    "scope": "Exact owned Vitest tree and DB owner PIDs, plus worktree/profile command lines; no arbitrary process guarantee",
+    "exactPids": [
+      5192,
+      7124,
+      10360,
+      12516,
+      13308,
+      18024,
+      19172,
+      24328,
+      25472,
+      33640,
+      35776,
+      37732,
+      48516,
+      52164,
+      53628,
+      53740,
+      55056,
+      56868,
+      57556,
+      58780,
+      63376,
+      67272,
+      68368,
+      71156,
+      72060,
+      74188,
+      78420,
+      79680,
+      80768,
+      81680,
+      86120,
+      87308,
+      88856,
+      95972
+    ],
+    "checkedAt": "2026-12-26T22:21:34.1417463Z",
+    "cleanupPassed": true,
+    "taskkillExitNonzero": true,
+    "exactSurvivors": [],
+    "scopedSurvivors": [],
+    "allDbRowsStopped": true,
+    "taskkillTransientErrors": [
+      86120,
+      24328,
+      37732
+    ]
+  },
+  "cleanupRaw": ".r3-artifacts/r5-desktop-independent-2026-12-26-v2-cleanup.json",
+  "cleanupHash": "0f63ce24d07ed7feb146b34cc351a259c71d9910534d315926dd3ce01d6a6560",
+  "ownersRaw": ".r3-artifacts/r5-desktop-independent-2026-12-26-v2-owners.json",
+  "ownersHash": "e8d7a9c9d32ae357407b4027c1db58f9cc1aa6fe3fd54b3eedca971077fb4494",
+  "wrapperExitCode": 1,
+  "session": 24630,
+  "limitations": [
+    "Only 3/10 files have complete passing test reports (10/10 cases).",
+    "Workflow has no final Vitest JSON and no certified aggregate test counts.",
+    "Six R4 files did not run.",
+    "Desktop v1 failure is preserved. Source full 965/6/4 and both full R3 packaged runs remain failed.",
+    "No R4/R5 acceptance, clean Windows install, live model demonstration or arbitrary process termination guarantee."
+  ]
+}

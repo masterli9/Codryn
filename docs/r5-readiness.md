@@ -9,8 +9,15 @@ Souběžná UI větev není součástí tohoto výchozího bodu ani jeho důkaz�
 Aktuální pokračování a hranice historických důkazů jsou v
 [souhrnu 26. prosince](evals/r5-security-followup-2026-12-26.md).
 Nová úplná zdrojová regrese v1 **selhala: 965/6/4 z 975 za 2 031,58 s**.
-Nové sestavení, balíček a desktop zůstávají **PENDING**;
-starší build `6efa4de...108a9` nový runtime a lockfile nedokládá.
+Nový package a základní packaged sada 4/4 prošly; obě celé osmifázové R3
+kontroly selhaly. Nezávislý desktop v1 skutečně běžel a selhal v prvním
+souboru (3 passed / 1 failed), dalších devět souborů se nespustilo.
+[Cílené GUI ověření opravy scanu](evals/r5-desktop-persistence-scan-2026-12-26.md)
+prošlo 1 passed / 0 failed / 3 skipped filtrem. Celá nová desktopová brána
+v2 **selhala a je neúplná**: tři dokončené soubory mají 10 úspěšných případů,
+workflow byl přerušen po Git timeoutu při návratu změny a šest R4 souborů
+neběželo. [Výsledek v2](evals/r5-runtime-desktop-v2-2026-12-26-summary.json). Starší build `6efa4de...108a9` nový runtime a lockfile
+nedokládá. [Aktuální aplikační důkazy](evals/r5-runtime-validation-2026-12-26.md).
 
 ## Brány před stabilizací
 
@@ -20,9 +27,19 @@ starší build `6efa4de...108a9` nový runtime a lockfile nedokládá.
 | Izolace shellu | Autor zvolil A, plný kontrakt zůstává | Tři [kandidátní politiky](evals/r5-appcontainer-protocol.md) celkově neuspěly; [mikrokompatibilita v1/v2](evals/r5-appcontainer-compatibility-2026-12-20.md) má vždy 6/11 a nativní pipe diagnostika není produkční oprava; nutné technické posouzení kompatibility, úplná matice a ověřená produkční integrace. |
 | Zdrojová regrese | Historický v5 prošel 971/0/4; nová regrese v1 po aktualizacích selhala 965/6/4 (975 testů, 150 souborů: 145 passed / 2 failed / 3 skipped); starší v2/v4 zůstávají failed a v3 bez reportu | [Cílená následná diagnostika](evals/r5-native-regression-diagnosis-2026-12-26.md) guarded 13/13 a Git 3/3 prošla; full neúspěch nenahrazuje, úklid po deadline zůstává otevřený. Skipy: tři packaged přepínače a jeden symlink test závislý na Windows oprávnění. Další změna zdrojů nebo lockfile potřebuje nové odpovídající ověření. [Historická diagnostika R4](evals/r4-stabilization-followup-2026-12-20.md). |
 | Bezpečnost závislostí | Platný audit v2 po cílených opravách: 68 položek, 2 critical / 44 high / 19 moderate / 3 low; critical zůstávají tar a websocket-driver | [Kompatibilní opravy a platný audit](evals/r5-compatible-tooling-updates-2026-12-20.md); další nálezy a nové úplné ověření runtime/nástrojů zůstávají otevřené. |
-| Aktuální aplikace | Historický shodný build `6efa4de...108a9`: packaged 4/4, R3 všech 8 fází a konečný desktop 36/36 v 10 souborech bez skipů prošly; v1–v3 zůstávají failed. | Nová validace aktualizovaného runtime a lockfile PENDING. Brána má 600 s na soubor / 25 min celkem, původní 60s workflow limit a kontrolu úplnosti i identity. Obecná pádová matice Gitu a nové ověření po bezpečnostních/dependency opravách zůstávají samostatné. [Výsledky](evals/r4-stabilization-followup-2026-12-20.md). |
+| Aktuální aplikace | Nový package a identita prošly (192,384 s), základní packaged 4/4 (3 skutečné runtime případy a 1 validátor). Obě celé osmifázové R3 série selhaly. Desktop v1 selhal 3/1 v prvním souboru; v2 selhal a je neúplný: adverse 4/4, lifecycle 4/4, secrets 2/2; workflow přerušen bez konečného JSON, šest R4 souborů NOT RUN. | [Aktuální validace](evals/r5-runtime-validation-2026-12-26.md), [desktop v2](evals/r5-runtime-desktop-v2-2026-12-26-summary.json). Git případ 5 překročil 60 s při návratu změny (60 459 ms); následující submit 60 137 ms může být návazné selhání, příčina není prokázaná. Další krok je měření částí návratu a ověření přerušení a vyčkání běžících operací před dalším případem. [Cílená oprava scanu](evals/r5-desktop-persistence-scan-2026-12-26.md) prošla 1/0/3 filtrem a v2 celý adverse 4/4; živé DB/WAL, IPC, preload a UI kontroly zůstávají, přechodný obsah ostatních živých souborů Chromium není pokrytý. [Oprava timeout brány](evals/r5-gate-timeout-cleanup-2026-12-26.md) má 13 testů a nativní sondu; nepřeznačuje R3 na úspěch. Historických 36/36 patří starému buildu. |
 | Povinné požadavky O1 | Matice obsahuje otevřené položky a historické důkazy | Aktualizovat [matici](r4-requirement-matrix.md) po jednotlivých důkazech, zejména FR-CTX-17, FR-LLM-12 a AC-O1-25; uzavřít i vypsané mezery R3. |
 | Osobní přijetí | Dosud nepotvrzené | [Průchod autora](r3-author-checklist.md) na přesně identifikovaném buildu; agent jej nezaškrtává. |
+
+Autor schválil [cenovou kartičku s 10% slevou](defense/o1-demo-contract-draft.md)
+a matematické zaokrouhlení na celé Kč včetně 105 → 95. Offline příprava
+`9fd9b5b` je dokončená a [ověřená 11/11 kontrolami](evals/r5-demo-preparation-2026-12-26.md):
+počátek i reference prošly typy, testy a buildem, nezávislé kontroly skutečně
+vykreslily React a klikaly na checkbox; obnova otisků zachovala ruční poznámku.
+Použity byly instalované závislosti worktree. Samostatný fixture lockfile,
+čisté Windows 11 a skutečný živý/fake průchod nástroji Codrynu zůstávají
+PENDING. Výsledek neuzavírá 10/10, výpadek API ani přijetí evidence a není
+souhlasem s placenými požadavky.
 
 ## Co lze připravovat nezávisle
 
@@ -30,15 +47,14 @@ Připravený [podklad vysvětlení architektury](defense/o1-architecture-notes.m
 lze používat už nyní. Jeho existence nepotvrzuje znalost autora ani zkoušku.
 
 Následující pořadí je pracovní protokol, nikoli výsledek generální zkoušky.
-Všechny zdejší akceptační kroky zůstávají **neprovedené**, dokud nemají vlastní
+Příprava fixture v kroku 1 je hotová v uvedeném offline rozsahu; akceptační
+průchody zůstávají **neprovedené**, dokud nemají vlastní
 datovaný důkaz. Release větev ani obhajovací tag zatím nevznikají.
 
-1. Připravit malý syntetický TypeScript/React projekt bez klíčů a osobních dat,
-   zvolit přesné zadání a očekávaný výsledek. Existující
-   [TypeScript fixture](../tests/support/fixtures/r4-ts-project/package.json)
-   a [Git/non-Git průchod](../backend/infrastructure/test/r4-ts-workflow.test.ts)
-   jsou technický základ opravy, schválení kontrol, chyby testu, opravy a návratu;
-   nejsou samy hotový uživatelský demonstrační fallback.
+1. Použít připravenou [cenovou kartičku](../tests/support/fixtures/r5-price-card/README.md)
+   se zmrazeným počátkem, přesným zadáním a oddělenou referencí. Offline
+   ověření je hotové v rozsahu uvedeném výše; před čistou instalací zbývá
+   samostatný fixture lockfile. Podklady samy nedokládají průchod Codrynem.
 2. Pro tentýž úkol připravit živý i fake scénář se stejnou očekávanou změnou,
    relevantní kontrolou, diffem a bezpečným návratem. Fake musí být viditelně
    označen jako připravený model, používat skutečný backend a nevyžadovat API.
