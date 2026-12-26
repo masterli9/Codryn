@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "scenario": "r5-price-card-v1",
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "frozen-baseline",
+      "status": "PASS"
+    },
+    {
+      "name": "verification-incomplete",
+      "status": "FAIL"
+    },
+    {
+      "name": "own-copy-cleanup",
+      "status": "PASS"
+    }
+  ],
+  "dependencySource": "existing worktree node_modules",
+  "standaloneCleanWindowsNpmCi": "PENDING",
+  "codrynLiveFakeE2E": "PENDING",
+  "paidRequests": 0,
+  "nodeVersion": "v24.19.0"
+}

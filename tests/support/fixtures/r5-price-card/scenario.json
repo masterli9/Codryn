@@ -1,0 +1,42 @@
+{
+  "version": "r5-price-card-v1",
+  "authorDecisionDate": "2026-12-26",
+  "authorChoice": "Cenová kartička se slevou podle návrhu",
+  "task": "Přidej možnost zapnout slevu 10 %, zobraz výslednou cenu a doplň deterministické testy.",
+  "question": "Jak zaokrouhlit výslednou cenu? Ovlivní to výpočet i zobrazení.",
+  "authorAnswer": "Na celé Kč, matematicky.",
+  "allowedChanges": [
+    "src/PriceCard.tsx",
+    "src/price.ts",
+    "src/price.test.ts",
+    "src/PriceCard.test.tsx"
+  ],
+  "oracles": [
+    [
+      100,
+      true,
+      90
+    ],
+    [
+      100,
+      false,
+      100
+    ],
+    [
+      0,
+      true,
+      0
+    ],
+    [
+      0,
+      false,
+      0
+    ],
+    [
+      105,
+      true,
+      95
+    ]
+  ],
+  "target": "Ovládaný checkbox Sleva 10 %, výchozí stav vypnuto; calculatePrice(total, discountEnabled); skutečné testy, diff čtyř povolených cest, návrat původních obsahů bez ztráty ruční práce."
+}

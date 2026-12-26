@@ -1,0 +1,7 @@
+:root { font-family: system-ui, sans-serif; color: #143b2b; background: #edf4ee; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+article { background: white; border: 2px solid #769b80; border-radius: 24px; padding: 48px; max-width: 440px; margin: 24px; }
+h1 { font-size: 32px; }
+output { display: block; font-size: 56px; font-weight: 700; margin: 24px 0; }
+label { font-size: 24px; cursor: pointer; }
+input { width: 24px; height: 24px; accent-color: #216442; margin-right: 12px; }

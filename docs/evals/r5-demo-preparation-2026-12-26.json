@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "scenario": "r5-price-card-v1",
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "frozen-baseline",
+      "status": "PASS"
+    },
+    {
+      "name": "baseline:types",
+      "status": "PASS",
+      "durationMs": 742
+    },
+    {
+      "name": "baseline:tests",
+      "status": "PASS",
+      "durationMs": 20995
+    },
+    {
+      "name": "baseline:build",
+      "status": "PASS",
+      "durationMs": 1557
+    },
+    {
+      "name": "reference-diff-four-allowed-paths",
+      "status": "PASS",
+      "changedPaths": [
+        "src/PriceCard.test.tsx",
+        "src/PriceCard.tsx",
+        "src/price.test.ts",
+        "src/price.ts"
+      ]
+    },
+    {
+      "name": "reference:types",
+      "status": "PASS",
+      "durationMs": 837
+    },
+    {
+      "name": "reference:tests",
+      "status": "PASS",
+      "durationMs": 2746
+    },
+    {
+      "name": "reference:build",
+      "status": "PASS",
+      "durationMs": 1252
+    },
+    {
+      "name": "independent-acceptance-oracle",
+      "status": "PASS",
+      "durationMs": 1661
+    },
+    {
+      "name": "script-restore-baseline-and-preserve-manual-file",
+      "status": "PASS"
+    },
+    {
+      "name": "own-copy-cleanup",
+      "status": "PASS"
+    }
+  ],
+  "dependencySource": "existing worktree node_modules",
+  "standaloneCleanWindowsNpmCi": "PENDING",
+  "codrynLiveFakeE2E": "PENDING",
+  "paidRequests": 0,
+  "nodeVersion": "v24.19.0"
+}
