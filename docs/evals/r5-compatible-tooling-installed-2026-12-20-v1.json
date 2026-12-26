@@ -1,0 +1,92 @@
+{
+  "node": "v24.19.0",
+  "changes": [
+    {
+      "path": "",
+      "before": "0.0.0",
+      "after": "0.0.0"
+    },
+    {
+      "path": "apps/desktop",
+      "before": "0.0.0",
+      "after": "0.0.0"
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "before": "7.0.6",
+      "after": "7.1.1"
+    },
+    {
+      "path": "node_modules/electron",
+      "before": "43.4.0",
+      "after": "43.10.1"
+    },
+    {
+      "path": "node_modules/execa/node_modules/cross-spawn",
+      "before": "6.0.6",
+      "after": "6.0.8"
+    },
+    {
+      "path": "node_modules/proxy-addr",
+      "before": "2.0.7",
+      "after": "2.0.8"
+    },
+    {
+      "path": "node_modules/shell-quote",
+      "before": "1.10.0",
+      "after": "1.11.0"
+    },
+    {
+      "path": "node_modules/vite",
+      "before": "7.3.6",
+      "after": "7.3.8"
+    },
+    {
+      "path": "node_modules/zod",
+      "before": "4.4.3",
+      "after": "4.6.7"
+    },
+    {
+      "path": "shared",
+      "before": "0.0.0",
+      "after": "0.0.0"
+    }
+  ],
+  "actual": [
+    {
+      "path": "node_modules/vite",
+      "lock": "7.3.8",
+      "installed": "7.3.6"
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "lock": "7.1.1",
+      "installed": "7.1.1"
+    },
+    {
+      "path": "node_modules/execa/node_modules/cross-spawn",
+      "lock": "6.0.8",
+      "installed": "6.0.8"
+    },
+    {
+      "path": "node_modules/proxy-addr",
+      "lock": "2.0.8",
+      "installed": "2.0.7"
+    },
+    {
+      "path": "node_modules/shell-quote",
+      "lock": "1.11.0",
+      "installed": "1.11.0"
+    },
+    {
+      "path": "node_modules/zod",
+      "lock": "4.6.7",
+      "installed": "4.6.7"
+    },
+    {
+      "path": "node_modules/electron",
+      "lock": "43.10.1",
+      "installed": "43.10.1"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "results": [
+    {
+      "command": "npm run typecheck",
+      "status": 0,
+      "stdout": "\n> codryn@0.0.0 typecheck\n> npm run typecheck --workspaces --if-present\n\n\n> @codryn/cli@0.0.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @codryn/desktop@0.0.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @codryn/core@0.0.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @codryn/infrastructure@0.0.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @codryn/shared@0.0.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n\n> @codryn/test-support@0.0.0 typecheck\n> tsc --noEmit -p tsconfig.json\n\n",
+      "stderr": ""
+    },
+    {
+      "command": "npm run lint",
+      "status": 0,
+      "stdout": "\n> codryn@0.0.0 lint\n> eslint apps backend shared tests scripts --max-warnings=0\n\n",
+      "stderr": ""
+    },
+    {
+      "command": "npm run check:deps",
+      "status": 0,
+      "stdout": "\n> codryn@0.0.0 check:deps\n> depcruise apps backend shared tests/support/src --config dependency-cruiser.config.mjs\n\n\r\n✔ no dependency violations found (427 modules, 1568 dependencies cruised)\r\n\r\n",
+      "stderr": ""
+    }
+  ]
+}

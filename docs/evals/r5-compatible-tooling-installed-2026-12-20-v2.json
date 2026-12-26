@@ -1,0 +1,130 @@
+{
+  "node": "v24.19.0",
+  "changes": [
+    {
+      "path": "",
+      "before": "0.0.0",
+      "after": "0.0.0"
+    },
+    {
+      "path": "apps/desktop",
+      "before": "0.0.0",
+      "after": "0.0.0"
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "before": "7.0.6",
+      "after": "7.1.1"
+    },
+    {
+      "path": "node_modules/electron",
+      "before": "43.4.0",
+      "after": "43.10.1"
+    },
+    {
+      "path": "node_modules/execa/node_modules/cross-spawn",
+      "before": "6.0.6",
+      "after": "6.0.8"
+    },
+    {
+      "path": "node_modules/proxy-addr",
+      "before": "2.0.7",
+      "after": "2.0.8"
+    },
+    {
+      "path": "node_modules/shell-quote",
+      "before": "1.10.0",
+      "after": "1.11.0"
+    },
+    {
+      "path": "node_modules/vite",
+      "before": "7.3.6",
+      "after": "7.3.8"
+    },
+    {
+      "path": "node_modules/zod",
+      "before": "4.4.3",
+      "after": "4.6.7"
+    },
+    {
+      "path": "shared",
+      "before": "0.0.0",
+      "after": "0.0.0"
+    }
+  ],
+  "actual": [
+    {
+      "path": "node_modules/vite",
+      "lock": "7.3.8",
+      "installed": "7.3.8"
+    },
+    {
+      "path": "node_modules/cross-spawn",
+      "lock": "7.1.1",
+      "installed": "7.1.1"
+    },
+    {
+      "path": "node_modules/execa/node_modules/cross-spawn",
+      "lock": "6.0.8",
+      "installed": "6.0.8"
+    },
+    {
+      "path": "node_modules/proxy-addr",
+      "lock": "2.0.8",
+      "installed": "2.0.8"
+    },
+    {
+      "path": "node_modules/shell-quote",
+      "lock": "1.11.0",
+      "installed": "1.11.0"
+    },
+    {
+      "path": "node_modules/zod",
+      "lock": "4.6.7",
+      "installed": "4.6.7"
+    },
+    {
+      "path": "node_modules/electron",
+      "lock": "43.10.1",
+      "installed": "43.10.1"
+    }
+  ],
+  "electronRuntime": {
+    "status": 0,
+    "versions": {
+      "node": "24.24.0",
+      "acorn": "8.19.0",
+      "ada": "4.0.0",
+      "amaro": "1.1.11",
+      "ares": "1.34.9",
+      "brotli": "1.2.0",
+      "cldr": "48.0",
+      "icu": "78.2",
+      "llhttp": "9.5.0",
+      "merve": "1.2.2",
+      "modules": "148",
+      "napi": "10",
+      "nbytes": "0.1.5",
+      "ncrypto": "0.0.1",
+      "nghttp2": "1.71.0",
+      "nghttp3": "",
+      "ngtcp2": "",
+      "openssl": "0.0.0",
+      "simdjson": "5.3.0",
+      "simdutf": "7.7.0",
+      "sqlite": "3.54.1",
+      "tz": "2026e",
+      "undici": "7.30.4",
+      "unicode": "17.0",
+      "uv": "1.52.1",
+      "uvwasi": "0.0.23",
+      "v8": "15.0.245.31-electron.0",
+      "zlib": "1.3.2.1-motley",
+      "zstd": "1.6.0",
+      "electron": "43.10.1",
+      "chrome": "150.0.7871.250"
+    },
+    "error": ""
+  },
+  "stage": "final-after-hidden-lock-refresh"
+}

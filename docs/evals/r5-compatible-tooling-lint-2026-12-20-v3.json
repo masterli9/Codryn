@@ -1,0 +1,6 @@
+{
+  "command": "npm run lint (same eslint arguments)",
+  "status": 0,
+  "stdout": "",
+  "stderr": ""
+}

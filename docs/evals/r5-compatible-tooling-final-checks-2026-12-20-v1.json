@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "command": "check:deps",
+      "status": 0,
+      "stdout": "\n> codryn@0.0.0 check:deps\n> depcruise apps backend shared tests/support/src --config dependency-cruiser.config.mjs\n\n\r\n✔ no dependency violations found (427 modules, 1568 dependencies cruised)\r\n\r\n",
+      "stderr": ""
+    },
+    {
+      "command": "targeted",
+      "status": 0,
+      "stdout": "JSON report written to C:/Users/andre/.codex/worktrees/r5-security-diagnostics/Codryn/docs/evals/r5-compatible-tooling-targeted-2026-12-20-v2.json\n",
+      "stderr": "R0 smoke startup failed.\n"
+    },
+    {
+      "command": "audit",
+      "status": null,
+      "error": "ETIMEDOUT",
+      "stdout": "See audit JSON",
+      "stderr": ""
+    }
+  ]
+}
