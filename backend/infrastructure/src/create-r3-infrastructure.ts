@@ -59,6 +59,16 @@ export interface R3InfrastructureResources {
     createBranch(projectId: string, callId: string, snapshotId: string, branch: string, signal: AbortSignal): ReturnType<LocalGitOperations['createBranch']>;
   };
 }
+// A joining request can stop waiting without cancelling the scan owned by its creator.
+function joinScan<T>(pending:Promise<T>,signal:AbortSignal):Promise<T> {
+  signal.throwIfAborted();
+  return new Promise<T>((resolve,reject)=>{
+    const abort=()=>{signal.removeEventListener('abort',abort);reject(signal.reason);};
+    signal.addEventListener('abort',abort,{once:true});
+    pending.then(value=>{signal.removeEventListener('abort',abort);resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(error);});
+    if(signal.aborted)abort();
+  });
+}
 const unavailableProtector:SecretProtector={available:async()=>false,encrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');},decrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');}};
 export async function createR3Infrastructure(options:{userDataPath:string;runtimeFactory:(resources:R3InfrastructureResources)=>DesktopRuntimeFactory;secretProtector?:SecretProtector;clock?:Clock;ids?:IdGenerator;preflight?:(mode:'demo'|'openai',root:string)=>Promise<void>;repoMapWorker?:MapWorker;commitSuggestion?:(task:string,mode:'demo'|'openai',root:string,secrets:SecretStore,signal:AbortSignal)=>Promise<string>}) {
   const handle=await openDesktopDatabase(options.userDataPath),database=handle.database,clock=options.clock??new SystemClock(),ids=options.ids??new UuidGenerator();
@@ -137,7 +147,27 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const observer=async(projectId:string):Promise<WorkspaceObserver>=>{
       if(closed)throw new Error('R3_PROJECT_BUSY');opened.add(projectId);const root=await projects.root(projectId);if(closed)throw new Error('R3_PROJECT_BUSY');
       if(!observers.has(projectId)){const policy=await ContextPathPolicy.fromProjectRoot(root);if(closed)throw new Error('R3_PROJECT_BUSY');observers.set(projectId,new FileWorkspaceObserver(root,{git:new ProjectGitState(root),contextPolicy:policy}));}
-      return {inspect:async(signal)=>{if(closed)throw new Error('R3_PROJECT_BUSY');signal.throwIfAborted();let pending=scans.get(projectId);if(!pending){const scanner=observers.get(projectId);if(!scanner)throw new Error('R3_INTERNAL');pending=filesystemEffect(projectId,()=>scanner.inspect(AbortSignal.timeout(5000)),signal).finally(()=>scans.delete(projectId));scans.set(projectId,pending);}const result=await pending;signal.throwIfAborted();return result;}};
+      return {inspect:async(signal)=>{
+        if(closed)throw new Error('R3_PROJECT_BUSY');
+        signal.throwIfAborted();
+        const existing=scans.get(projectId);
+        if(existing)return joinScan(existing,signal);
+        const scanner=observers.get(projectId);
+        if(!scanner)throw new Error('R3_INTERNAL');
+        // Only the creator owns cancellation of this shared scan. It waits for drain.
+        const scanSignal=AbortSignal.any([signal,AbortSignal.timeout(5000)]);
+        const pending=filesystemEffect(projectId,()=>scanner.inspect(scanSignal),signal).finally(()=>scans.delete(projectId));
+        scans.set(projectId,pending);
+        try {
+          const result=await pending;
+          signal.throwIfAborted();
+          return result;
+        } catch(error) {
+          // Observe the owned scan's completion before restoring the caller's reason.
+          signal.throwIfAborted();
+          throw error;
+        }
+      }};
     };
     const refresh=(projectId:string,signal:AbortSignal):Promise<void>=>{
       if(closed)return Promise.reject(new Error('R3_PROJECT_BUSY'));const previous=refreshes.get(projectId);if(previous)return previous;
@@ -159,7 +189,14 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     };
     const lease=(projectId:string)=>{if(closed||locks.has(projectId))throw new Error('R3_PROJECT_BUSY');locks.add(projectId);return ()=>locks.delete(projectId);};
     const readOnlyModel:ModelAdapter={descriptor:r3ModelDescriptor('demo'),async *stream(){throw new Error('R3_INTERNAL');yield {type:'completed'};}};
-    const utility=async(projectId:string)=>createR2Infrastructure({userDataPath:options.userDataPath,projectRoot:await projects.root(projectId),database,model:readOnlyModel,workspaceStore:workspace,workspaceObserver:await observer(projectId),clock,ids});
+    const utility=async(projectId:string,initializationSignal?:AbortSignal)=>{
+      initializationSignal?.throwIfAborted();
+      const projectRoot=await projects.root(projectId);
+      initializationSignal?.throwIfAborted();
+      const workspaceObserver=await observer(projectId);
+      initializationSignal?.throwIfAborted();
+      return createR2Infrastructure({...(initializationSignal?{initializationSignal}:{}),userDataPath:options.userDataPath,projectRoot,database,model:readOnlyModel,workspaceStore:workspace,workspaceObserver,clock,ids});
+    };
     const journal=new SqliteMutationJournal(database,clock,ids),permissionStore=new SqlitePermissionStore(database,clock,ids);
     const gitPort = async (projectId: string) => new LocalGitOperations(await projects.root(uuidSchema.parse(projectId)));
     const resourceForProject = async (projectId: string) => resolveGitResource(await (await gitPort(projectId)).key(AbortSignal.timeout(30_000)));
@@ -332,7 +369,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
       }
     };
     const diff=async(chatId:string,setId:string,signal:AbortSignal)=>{
-      const {chat}=await setOwner(chatId,setId);await refresh(chat.projectId,signal);const runtime=await utility(chat.projectId);
+      const {chat}=await setOwner(chatId,setId);await refresh(chat.projectId,signal);const runtime=await utility(chat.projectId,signal);
       try {const diffs=await filesystemEffect(chat.projectId,()=>runtime.changes.diff.execute(setId,signal)),entries=await journal.entries(setId),baseline=await new SqliteProjectBaselineStore(database).get(setId),safe=await safeText(),set=database.prepare('SELECT state,next_sequence FROM change_sets WHERE id=?').get(setId);if(!set)throw new Error('R3_NOT_FOUND');
         return r3ChangeViewSchema.parse({summary:{setId,entryCount:entries.length,recoveryRequired:set.state==='recovery_required'},observedSetSequence:Number(set.next_sequence)-1,workspaceRevision:(await workspace.current(chat.projectId)).revision,entries:entries.map(e=>({id:e.id,path:safe(e.path),sequence:e.sequence,kind:e.kind,reversesId:e.reversesId})),diffs:diffs.map(file=>({...file,path:safe(file.path),lines:file.lines.map(line=>({...line,text:safe(line.text)}))})),baseline:baseline.mode==='non-git'?baseline:{mode:'git',head:baseline.head,branch:baseline.branch,status:baseline.status,conflicts:baseline.conflicts}});
       }finally{runtime.close();}
@@ -346,7 +383,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         if(manager.active(chat.projectId)||database.prepare("SELECT 1 FROM desktop_jobs WHERE project_id=? AND state IN ('queued','running','stopping')").get(chat.projectId))throw new Error('R3_PROJECT_BUSY');
         if((await ownedCommands.pending(chat.projectId)).length||(await journal.pending(chat.projectId)).length)throw new Error('R3_RECOVERY_REQUIRED');
         const view=await diff(input.chatId,input.setId,signal);if(view.observedSetSequence!==input.expectedSetSequence||view.workspaceRevision!==input.expectedWorkspaceRevision)throw new Error('R3_STALE_VIEW');
-        await actions.begin(input,digest);const runtime=await utility(chat.projectId);
+        await actions.begin(input,digest);const runtime=await utility(chat.projectId,signal);
         try {const result=r3RevertResultSchema.parse(await runtime.changes.revert.execute({setId:input.setId,requestId:input.requestId,...(input.entryId?{entryId:input.entryId}:{})},signal));await actions.finish(input.requestId,result);await refresh(chat.projectId,signal);return result;}finally{runtime.close();}
       }finally{release();}})().finally(()=>reverts.delete(input.requestId));reverts.set(input.requestId,{digest,promise:execute});return execute;
     };

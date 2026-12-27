@@ -81,6 +81,7 @@ function auditEvent(ids: IdGenerator, clock: Clock, runId: string, requestId: st
 
 export async function createR2Infrastructure(options: {
   readonly workspaceObserver?: WorkspaceObserver;
+  readonly initializationSignal?: AbortSignal;
   readonly workspaceStore?: WorkspaceStore;
   readonly filesystemEffect?: <T>(effect:()=>Promise<T>)=>Promise<T>;
   readonly database?: DatabaseSync;
@@ -112,11 +113,15 @@ export async function createR2Infrastructure(options: {
   readonly clock?: Clock;
   readonly ids?: IdGenerator;
 }): Promise<R2Infrastructure> {
+  const initializationSignal = options.initializationSignal ?? new AbortController().signal;
+  initializationSignal.throwIfAborted();
   const userDataPath = resolve(options.userDataPath);
   const projectRoot = resolve(options.projectRoot);
   await mkdir(userDataPath, { recursive: true });
+  initializationSignal.throwIfAborted();
   const database = options.database ?? openR0Database(join(userDataPath, 'codryn.sqlite'));
   let closed = false;
+  let diskObserver: FileWorkspaceObserver | null = null;
   try {
     const clock = options.clock ?? new SystemClock();
     const ids = options.ids ?? new UuidGenerator();
@@ -130,17 +135,24 @@ export async function createR2Infrastructure(options: {
     if (options.database === undefined) runMigrations(database, clock.now());
     const workspaces = options.workspaceStore ?? new SqliteWorkspaceStore(database);
     const canonicalRoot = await realpath(projectRoot);
+    initializationSignal.throwIfAborted();
     const projectId = new SqliteWorkspaceStore(database).open(process.platform === 'win32' ? canonicalRoot.toLowerCase() : canonicalRoot, ids.next());
     const contextPolicy = await ContextPathPolicy.fromProjectRoot(projectRoot, options.prepareContext !== undefined);
+    initializationSignal.throwIfAborted();
     const filesystem = new ProjectFilesystem(projectRoot, { contextPolicy });
     let readCalls = 0;
     const git = new ProjectGitState(projectRoot);
-    const diskObserver = options.workspaceObserver ? null : new FileWorkspaceObserver(projectRoot, { git, contextPolicy });
+    diskObserver = options.workspaceObserver ? null : new FileWorkspaceObserver(projectRoot, { git, contextPolicy });
     const observer = options.workspaceObserver ?? {inspect:(signal:AbortSignal)=>workspaceAccess.observe(canonicalRoot,signal,()=>{
       if(!diskObserver)throw new Error('R3_INTERNAL');
       return diskObserver.inspect(signal);
     })};
-    if (!options.prepareContext) await workspaces.observe(projectId, await observer.inspect(new AbortController().signal));
+    if (!options.prepareContext) {
+      const observation = await observer.inspect(initializationSignal);
+      initializationSignal.throwIfAborted();
+      await workspaces.observe(projectId, observation);
+      initializationSignal.throwIfAborted();
+    }
     const eventStore = new SqliteEventStore(database);
     const toolCalls = new SqliteToolCallStore(database, { clock, ids });
     const agentRuns = new SqliteAgentRunStore(database);
@@ -377,6 +389,7 @@ export async function createR2Infrastructure(options: {
         return result;
       }
     };
+    initializationSignal.throwIfAborted();
     return {
       projectId,
       readCalls: () => readCalls,
@@ -388,7 +401,9 @@ export async function createR2Infrastructure(options: {
       close() { if (!closed) { closed = true; diskObserver?.close(); if (options.database === undefined) database.close(); } }
     };
   } catch (error) {
+    diskObserver?.close();
     if (options.database === undefined) database.close();
+    initializationSignal.throwIfAborted();
     throw error;
   }
 }

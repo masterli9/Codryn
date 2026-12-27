@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-27",
+  "status": "targeted-mocked-unit-passed-awaiting-global-checks-and-review",
+  "branch": "codex/r5-security-diagnostics",
+  "sourceBase": "556ca22",
+  "productionFiles": ["backend/infrastructure/src/create-r2-infrastructure.ts", "backend/infrastructure/src/create-r3-infrastructure.ts"],
+  "testFiles": ["backend/infrastructure/test/r2-initialization-cancellation.test.ts", "backend/infrastructure/test/r3-observer-cancellation.test.ts"],
+  "preparedTestCount": 8,
+  "testsExecuted": true,
+  "testResult": { "version": 3, "passed": 8, "failed": 0, "skipped": 0, "filesPassed": 2, "durationSeconds": 3.90, "testBodiesMs": 310, "exitCode": 0, "nodeVersion": "24.19.0", "vitestVersion": "4.1.7", "rawReport": "r5-init-cancellation-unit-2026-12-27-v3.json", "commandCompleted": true, "runningSession": false },
+  "previousV2TestResult": { "version": 2, "passed": 8, "failed": 0, "skipped": 0, "durationSeconds": 3.62, "rawReport": "r5-init-cancellation-unit-2026-12-27-v2.json", "limitation": "global typecheck subsequently found extraneous open field in test mock" },
+  "testContractCorrectionV3": { "removedOnlyField": "workspaceStore.open", "castsAdded": false, "assertionsChanged": false, "productionFilesChanged": false, "targetEslintExitCode": 0, "globalTypecheckV1Failed": true, "globalTypecheckV2Pending": true },
+  "previousTestResult": { "version": 1, "passed": 6, "failed": 0, "skipped": 0, "durationSeconds": 7.49, "rawReport": "r5-init-cancellation-unit-2026-12-27.json", "limitation": "did not cover normalized observer cancellation errors; original reason coverage was overstated" },
+  "reviewP2": { "finding": "normalized observer cancellation error masked original caller reason", "implementationChanged": true, "twoNormalizedErrorRegressionCasesAdded": true, "freshReviewPending": false },
+  "redExecuted": false,
+  "nativeExecuted": false,
+  "buildExecuted": false,
+  "originalTimeoutRootCauseProven": false,
+  "postcommitContractChanged": false,
+  "limitsChanged": false,
+  "r4r5Accepted": false
+}
