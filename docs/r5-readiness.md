@@ -1,15 +1,15 @@
 # R5 — příprava první obhajoby
 
-Stav k 26. prosinci 2026: **příprava, R4 ani R5 nejsou přijaté**.
+Stav k 27. prosinci 2026: **příprava, R4 ani R5 nejsou přijaté**.
 Historický výchozí main po fetchi: `611bc20edc70fafe99c4323bf2d17e1d5979fd76`.
 Tento dokument nemění [PRD v1.1](../PRD_v1.1.md) ani
 [pořadí roadmapy](product/ROADMAP.md#r4-integration-followup).
 Souběžná UI větev není součástí tohoto výchozího bodu ani jeho důkazů.
 
-Aktuální pokračování a hranice historických důkazů jsou v
+Historie kontrol z 26. prosince a hranice jejich důkazů jsou v
 [souhrnu 26. prosince](evals/r5-security-followup-2026-12-26.md).
 Nová úplná zdrojová regrese v1 **selhala: 965/6/4 z 975 za 2 031,58 s**.
-Nový package a základní packaged sada 4/4 prošly; obě celé osmifázové R3
+Balíček z 26. prosince a základní packaged sada 4/4 prošly; obě celé osmifázové R3
 kontroly selhaly. Nezávislý desktop v1 skutečně běžel a selhal v prvním
 souboru (3 passed / 1 failed), dalších devět souborů se nespustilo.
 [Cílené GUI ověření opravy scanu](evals/r5-desktop-persistence-scan-2026-12-26.md)
@@ -19,6 +19,12 @@ workflow byl přerušen po Git timeoutu při návratu změny a šest R4 souborů
 neběželo. [Výsledek v2](evals/r5-runtime-desktop-v2-2026-12-26-summary.json). Starší build `6efa4de...108a9` nový runtime a lockfile
 nedokládá. [Aktuální aplikační důkazy](evals/r5-runtime-validation-2026-12-26.md).
 
+## Pokračování 27. prosince
+
+Nový [kandidát aktualizace nástrojů](evals/r5-critical-dependencies-2026-12-27.md) má audit 0 critical / 10 high / 16 moderate; skutečný native compile/load a izolovaná HMR v2 prošly. Nový balíček, distribuční EXE/ZIP a základní packaged 4/4 prošly; úplná nová desktopová regrese chybí. Opravy rušení inicializace a izolace prostředí R0 jsou commitnuté a mají cílené testy. Nová [Git série 1–5](evals/r5-git-first-five-2026-12-27.md) prošla 5/5 při původních limitech a sdílené historii; dalších 15 případů bylo filtrováno. Tyto důkazy nenahrazují neúspěšnou úplnou regresi ani celý desktop z 26. prosince.
+
+Reinstalace Windows se neprovádí. [Připravená relokace s novými profily](evals/r5-relocated-app-2026-12-27.md) prošla v R0 i R3 non-Git se shodou 242 souborů; sama nedokládá čistý testovací účet podle AC-O1-01. Varianta A a všechny povinné brány zůstávají platné.
+
 ## Brány před stabilizací
 
 | Oblast | Co nyní platí | Co je potřeba doložit |
@@ -26,8 +32,8 @@ nedokládá. [Aktuální aplikační důkazy](evals/r5-runtime-validation-2026-1
 | Bezpečnost Gitu | R4 zůstává otevřené | Vlastnictví náhradního indexu commitu, uzavření okna výměny metadat, konec procesů a obnova registrace agenta; vymahatelná hranice nepřímého Gitu ze shellu. [Předání](r4-git-handoff.md). |
 | Izolace shellu | Autor zvolil A, plný kontrakt zůstává | Tři [kandidátní politiky](evals/r5-appcontainer-protocol.md) celkově neuspěly; [mikrokompatibilita v1/v2](evals/r5-appcontainer-compatibility-2026-12-20.md) má vždy 6/11 a nativní pipe diagnostika není produkční oprava; nutné technické posouzení kompatibility, úplná matice a ověřená produkční integrace. |
 | Zdrojová regrese | Historický v5 prošel 971/0/4; nová regrese v1 po aktualizacích selhala 965/6/4 (975 testů, 150 souborů: 145 passed / 2 failed / 3 skipped); starší v2/v4 zůstávají failed a v3 bez reportu | [Cílená následná diagnostika](evals/r5-native-regression-diagnosis-2026-12-26.md) guarded 13/13 a Git 3/3 prošla; full neúspěch nenahrazuje, úklid po deadline zůstává otevřený. Skipy: tři packaged přepínače a jeden symlink test závislý na Windows oprávnění. Další změna zdrojů nebo lockfile potřebuje nové odpovídající ověření. [Historická diagnostika R4](evals/r4-stabilization-followup-2026-12-20.md). |
-| Bezpečnost závislostí | Platný audit v2 po cílených opravách: 68 položek, 2 critical / 44 high / 19 moderate / 3 low; critical zůstávají tar a websocket-driver | [Kompatibilní opravy a platný audit](evals/r5-compatible-tooling-updates-2026-12-20.md); další nálezy a nové úplné ověření runtime/nástrojů zůstávají otevřené. |
-| Aktuální aplikace | Nový package a identita prošly (192,384 s), základní packaged 4/4 (3 skutečné runtime případy a 1 validátor). Obě celé osmifázové R3 série selhaly. Desktop v1 selhal 3/1 v prvním souboru; v2 selhal a je neúplný: adverse 4/4, lifecycle 4/4, secrets 2/2; workflow přerušen bez konečného JSON, šest R4 souborů NOT RUN. | [Aktuální validace](evals/r5-runtime-validation-2026-12-26.md), [desktop v2](evals/r5-runtime-desktop-v2-2026-12-26-summary.json). Git případ 5 překročil 60 s při návratu změny (60 459 ms); následující submit 60 137 ms může být návazné selhání, příčina není prokázaná. Další krok je měření částí návratu a ověření přerušení a vyčkání běžících operací před dalším případem. [Cílená oprava scanu](evals/r5-desktop-persistence-scan-2026-12-26.md) prošla 1/0/3 filtrem a v2 celý adverse 4/4; živé DB/WAL, IPC, preload a UI kontroly zůstávají, přechodný obsah ostatních živých souborů Chromium není pokrytý. [Oprava timeout brány](evals/r5-gate-timeout-cleanup-2026-12-26.md) má 13 testů a nativní sondu; nepřeznačuje R3 na úspěch. Historických 36/36 patří starému buildu. |
+| Bezpečnost závislostí | Kandidát 27. prosince: 26 položek, 0 critical / 10 high / 16 moderate; dřívější audit 68 položek je historický | [Aktuální opravy a audit](evals/r5-critical-dependencies-2026-12-27.md); package/make a základní runtime ověření prošly; úplná regrese a zbývající nálezy zůstávají otevřené. |
+| Aktuální aplikace | 27. prosince package a make prošly; aktuální základní packaged sada 4/4 bez skipů a relokace R0/R3 non-Git prošly. | [Nové důkazy](evals/r5-critical-dependencies-2026-12-27.md). Úplná nová desktopová brána chybí; [neúspěšný v2 z 26. prosince](evals/r5-runtime-desktop-v2-2026-12-26-summary.json) zůstává failed. Cílený Git průchod je samostatný důkaz, nikoli náhrada celé brány. |
 | Povinné požadavky O1 | Matice obsahuje otevřené položky a historické důkazy | Aktualizovat [matici](r4-requirement-matrix.md) po jednotlivých důkazech, zejména FR-CTX-17, FR-LLM-12 a AC-O1-25; uzavřít i vypsané mezery R3. |
 | Osobní přijetí | Dosud nepotvrzené | [Průchod autora](r3-author-checklist.md) na přesně identifikovaném buildu; agent jej nezaškrtává. |
 

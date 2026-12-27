@@ -1,5 +1,14 @@
 # Kontext projektu – maturitní práce
 
+## Navazující kritické závislosti a diagnostika R5 — 27. prosince 2026
+
+- Kandidát Forge 8.1.2 s úzce omezenými přepisy node-gyp 13.2.0 a webpack-dev-server 6.4.1 má platný audit **0 critical / 10 high / 16 moderate**. Skutečné přeložení vlastního nativního modulu a načtení v Electronu prošlo. Nový aktuální balíček, distribuční EXE/ZIP a základní packaged sada 4/4 prošly; úplné aplikační regrese zůstávají otevřené. [Důkazy a neúspěšné pokusy](docs/evals/r5-critical-dependencies-2026-12-27.md).
+- Oprava rušení inicializace utility runtime je v `a35163b` (8/8 cílených testů); předání explicitní izolace konfigurace Gitu do R0 je v `0d0b39c` (4/4). Globální kontroly v4 prošly: typy, lint, hranice vrstev 433/1590 a 84/84 cílených testů. Neprokazují odstranění původního 60s timeoutu ani úspěšnou úplnou regresi. [Inicializace](docs/evals/r5-init-cancellation-2026-12-27.md), [R0](docs/evals/r5-r0-git-environment-2026-12-27.md).
+- Izolovaná HMR zkouška v1 selhala; prokázána kolize názvů renderer/preload kompilátorů přidělovaných Forge. Úzký sdílený plugin opravuje názvy i závislosti skupin. Skutečný v2 průchod prošel: IPC, zmrazený bridge, změna DOM bez navigace, obnova fixture, úklid stromu a uvolnění obou portů. Používá stejný produkční helper; následné globální typy, lint, hranice vrstev 435/1594 a nový test 1/1 prošly. Produkční CSP ani Node oprávnění se nemění. Neuzavírá známou blokaci HMR produkční CSP. [V2](docs/evals/r5-critical-dependencies-forge-hmr-2026-12-27-v2.json).
+- R4/R5 nejsou přijaté. Varianta A zůstává závazná, izolace libovolného schváleného shellu není hotová. Autor odmítl reinstalaci OS; AC-O1-01 vyžaduje čistý testovací účet Windows 11. Připravené přemístěné spuštění s novými profily aplikace toto kritérium nenahrazuje; první skutečné R0/R3 spuštění mimo repozitář prošlo se shodou všech 242 souborů. Živé modelové požadavky ani push/PR nebyly spuštěné. [Příprava ověření](docs/evals/r5-relocated-app-2026-12-27.md).
+
+- Cílená desktopová Git série na novém balíčku prošla **5/5**, dalších 15 případů přesně filtrováno. Zahrnuje historicky problémový pátý návrat, zachovává společnou historii a původní 60s limit. Neprokazuje příčinu historického selhání ani celou desktopovou bránu. [Nové časy a omezení](docs/evals/r5-git-first-five-2026-12-27.md).
+
 ## Navazující bezpečnostní ověření R5 — 26. prosince 2026
 
 - Kompatibilní opravy závislostí jsou v `24f632a`; skutečný Electron je 43.10.1. Nejnovější typy, lint a hranice závislostí prošly (427 modulů / 1 568 vazeb). Platný audit má 68 položek: 2 critical, 44 high, 19 moderate, 3 low; critical tar a websocket-driver zůstávají otevřené. [Kontroly](docs/evals/r5-final-static-checks-2026-12-26.md), [audit](docs/evals/r5-compatible-tooling-updates-2026-12-20.md).

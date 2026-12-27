@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "scope": "first-five-Git-desktop-cases-shared-history",
+  "startedAt": "2026-12-27T20:15:00.776Z",
+  "node": "v24.19.0",
+  "caseBudgetMs": 60000,
+  "outerBudgetMs": 480000,
+  "passed": true,
+  "fullDesktopPassed": false,
+  "buildBefore": {
+    "schemaVersion": 1,
+    "executable": "<worktree>\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "ec88ec4e9bf5633b729d9120145684dccaece7198a960a98cf6f5d87fc0c77e3",
+    "asarHash": "63b91112d7cc8a63bd55d9e9442925415b73721244cad4a9fddd51e7096ba8d3",
+    "sourceHash": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d"
+  },
+  "command": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--project",
+    "desktop-e2e",
+    "tests/desktop/r3-workflow.test.ts",
+    "--testNamePattern",
+    "^git git [1-5]/10:",
+    "--bail=1",
+    "--reporter=default",
+    "--reporter=json",
+    "--outputFile=docs/evals/r5-git-first-five-tests-2026-12-27-v1.json"
+  ],
+  "counts": {
+    "passed": 5,
+    "failed": 0,
+    "pending": 15,
+    "total": 20
+  },
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "<worktree>\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "ec88ec4e9bf5633b729d9120145684dccaece7198a960a98cf6f5d87fc0c77e3",
+    "asarHash": "63b91112d7cc8a63bd55d9e9442925415b73721244cad4a9fddd51e7096ba8d3",
+    "sourceHash": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d"
+  },
+  "finishedAt": "2026-12-27T20:18:52.037Z",
+  "timings": [
+    {
+      "profile": "R3 desktop workflow",
+      "mode": "git",
+      "attempt": 1,
+      "outcome": "passed",
+      "phase": "audit",
+      "caseBudgetMs": 60000,
+      "totalMs": 46575,
+      "timings": {
+        "permissionVisibleMs": 26064,
+        "verifiedMs": 32180,
+        "returnedMs": 46029
+      }
+    },
+    {
+      "profile": "R3 desktop workflow",
+      "mode": "git",
+      "attempt": 2,
+      "outcome": "passed",
+      "phase": "audit",
+      "caseBudgetMs": 60000,
+      "totalMs": 44828,
+      "timings": {
+        "permissionVisibleMs": 23251,
+        "verifiedMs": 31499,
+        "returnedMs": 44267
+      }
+    },
+    {
+      "profile": "R3 desktop workflow",
+      "mode": "git",
+      "attempt": 3,
+      "outcome": "passed",
+      "phase": "audit",
+      "caseBudgetMs": 60000,
+      "totalMs": 37392,
+      "timings": {
+        "permissionVisibleMs": 18065,
+        "verifiedMs": 25191,
+        "returnedMs": 36883
+      }
+    },
+    {
+      "profile": "R3 desktop workflow",
+      "mode": "git",
+      "attempt": 4,
+      "outcome": "passed",
+      "phase": "audit",
+      "caseBudgetMs": 60000,
+      "totalMs": 41187,
+      "timings": {
+        "permissionVisibleMs": 21755,
+        "verifiedMs": 29537,
+        "returnedMs": 40664
+      }
+    },
+    {
+      "profile": "R3 desktop workflow",
+      "mode": "git",
+      "attempt": 5,
+      "outcome": "passed",
+      "phase": "audit",
+      "caseBudgetMs": 60000,
+      "totalMs": 41358,
+      "timings": {
+        "permissionVisibleMs": 21780,
+        "verifiedMs": 27864,
+        "returnedMs": 41048
+      }
+    }
+  ],
+  "limitations": [
+    "Only Git attempts 1-5 share one fixture; 15 other cases were filtered.",
+    "Not a full desktop/source regression, R5 price-card demo, causal proof of the historical timeout fix or acceptance of R4/R5."
+  ]
+}
