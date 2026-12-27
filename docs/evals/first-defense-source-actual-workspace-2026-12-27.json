@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-27T20:57:32.612Z",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "0ed3a50e2eec06f57f3fc7b3aa4ad019973914ea",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+  "distributionAttempted": false,
+  "userFilesPreserved": true,
+  "packagedBuildStatus": "stale",
+  "packagedBuildFailure": "R3_BUILD_STALE"
+}

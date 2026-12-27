@@ -29,3 +29,5 @@ První distribuční guard chybně vypnul systémové Windows core.autocrlf. Nav
 Nová hlavní pracovní složka má vlastní byte hash 86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896. Předchozí integrační 199/199 patří integračnímu worktree před přepnutím a jeho hashi 85534f19...; Git obsah merge 9477116 je společný, ale různé konce řádků se zpětně nepřeznačují na totožné bajty. Budoucí balíček musí vzniknout nově v hlavní složce a mít vlastní důkaz. V tomto úklidovém kroku nová instalačka nevznikla.
 
 Úklid je organizační a zdrojové sjednocení, nikoli dokončení R4/R5. Další krok je npm run package ze společného zdroje, nové aplikační ověření a teprve poté chráněné npm run make.
+
+Závěrečná [kontrola skutečné hlavní pracovní složky](first-defense-source-actual-workspace-2026-12-27.json) prošla na commitu 0ed3a50: správná větev i všichni tři předci, beze změny produktového byte hashe a obou uživatelských souborů. Dosavadní build byl správně odmítnut jako R3_BUILD_STALE; žádné make ani instalace aplikace se při této kontrole nespustily.
