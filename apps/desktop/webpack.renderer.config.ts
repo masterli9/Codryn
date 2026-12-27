@@ -1,8 +1,10 @@
 import type { Configuration } from 'webpack';
 import rules from './webpack.rules.js';
+import { CodrynWebpackCompilerIdentityPlugin } from './webpack.compiler-identity-plugin.js';
 
 const config: Configuration = {
   target: 'web',
+  plugins: [new CodrynWebpackCompilerIdentityPlugin()],
   devtool: process.env.NODE_ENV === 'development' ? 'source-map' : false,
   module: {
     rules: [

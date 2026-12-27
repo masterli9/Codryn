@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T20:04:51.459Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d",
+  "checks": [
+    {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 58457,
+      "passed": true,
+      "code": null
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 12133,
+      "passed": true,
+      "code": null
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "check:deps"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 15012,
+      "passed": true,
+      "code": null
+    },
+    {
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "apps/desktop/test/webpack-compiler-identity.test.ts",
+        "--maxWorkers=1",
+        "--no-file-parallelism",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile=docs/evals/r5-critical-dependencies-targeted-2026-12-27-v5.json"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 2472,
+      "passed": true,
+      "code": null
+    }
+  ],
+  "sourceHashAfter": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d",
+  "sourceUnchanged": true,
+  "finishedAt": "2026-12-27T20:06:19.805Z",
+  "passed": true
+}

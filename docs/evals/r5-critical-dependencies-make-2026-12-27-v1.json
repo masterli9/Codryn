@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "phase": "make",
+  "startedAt": "2026-12-27T20:09:29.741Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d",
+  "passed": true,
+  "buildBefore": {
+    "schemaVersion": 1,
+    "executable": "<worktree>\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "ec88ec4e9bf5633b729d9120145684dccaece7198a960a98cf6f5d87fc0c77e3",
+    "asarHash": "63b91112d7cc8a63bd55d9e9442925415b73721244cad4a9fddd51e7096ba8d3",
+    "sourceHash": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d"
+  },
+  "command": [
+    "run",
+    "make",
+    "--workspace",
+    "@codryn/desktop",
+    "--",
+    "--from-package"
+  ],
+  "timeoutMs": 1200000,
+  "build": {
+    "schemaVersion": 1,
+    "executable": "<worktree>\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "ec88ec4e9bf5633b729d9120145684dccaece7198a960a98cf6f5d87fc0c77e3",
+    "asarHash": "63b91112d7cc8a63bd55d9e9442925415b73721244cad4a9fddd51e7096ba8d3",
+    "sourceHash": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d"
+  },
+  "artifacts": [
+    {
+      "path": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+      "bytes": 155269632,
+      "sha256": "54677f82f459ae71cd3d8753139ea44f641a258b5353da5ed89904eb3e1cb051",
+      "modifiedAt": "2026-12-27T20:12:15.039Z"
+    },
+    {
+      "path": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+      "bytes": 154543496,
+      "sha256": "4c397dfe5197d809c68f746410359072b9d657732cdcac5cc8d9e0dd4b9c6e27",
+      "modifiedAt": "2026-12-27T20:11:45.609Z"
+    },
+    {
+      "path": "apps/desktop/out/make/squirrel.windows/x64/RELEASES",
+      "bytes": 77,
+      "sha256": "932df9d4bc16e0923fee3704503c813797cd73e5855feb113d730a8f3fd19508",
+      "modifiedAt": "2026-12-27T20:11:46.595Z"
+    },
+    {
+      "path": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "bytes": 160250904,
+      "sha256": "3460dc08013db907829891450ae115f3282cf47963093ec2fabe221b840f977e",
+      "modifiedAt": "2026-12-27T20:10:20.655Z"
+    }
+  ],
+  "finishedAt": "2026-12-27T20:12:25.882Z",
+  "sourceHashAfter": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d",
+  "sourceUnchanged": true
+}

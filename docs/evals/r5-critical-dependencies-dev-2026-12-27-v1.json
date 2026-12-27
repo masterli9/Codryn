@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T14:46:19.209Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "passed": false,
+  "errors": [],
+  "consoleErrors": [],
+  "httpRequests": [],
+  "profile": "<worktree>\\.r3-artifacts\\r5-critical-dev-profile-52MP6v",
+  "devServerOverride": {
+    "host": "127.0.0.1",
+    "reason": "Diagnostic loopback binding only"
+  },
+  "cdpPort": 54866,
+  "launcherPid": 7296,
+  "error": {
+    "name": "Error",
+    "message": "DEV_PROCESS_EXIT_1"
+  },
+  "restored": true,
+  "cleanup": {
+    "code": 128,
+    "stdout": "",
+    "stderr": "ERROR: The process \"7296\" not found.\r\n"
+  },
+  "sourceHashAfter": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "sourceUnchanged": true,
+  "finishedAt": "2026-12-27T14:47:33.188Z"
+}

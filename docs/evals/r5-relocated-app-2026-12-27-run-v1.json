@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "build": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "exeHash": "ec88ec4e9bf5633b729d9120145684dccaece7198a960a98cf6f5d87fc0c77e3",
+    "asarHash": "63b91112d7cc8a63bd55d9e9442925415b73721244cad4a9fddd51e7096ba8d3",
+    "sourceHash": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d"
+  },
+  "evidenceLocation": "<owned-probe>/evidence",
+  "scope": "relocated-package-fresh-application-profile-existing-Windows-user",
+  "cleanWindowsOsVerified": false,
+  "cleanWindowsUserVerified": false,
+  "acO101Passed": false,
+  "prerequisites": {
+    "node": {
+      "executable": "<provided-node-dir>/node.exe",
+      "sha256": "3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237",
+      "version": "v24.19.0",
+      "requiredVersion": "24.19.0",
+      "physicalCanonicalPathVerified": true
+    },
+    "git": {
+      "executable": "<provided-git-dir>/git.exe",
+      "sha256": "78211c7ed73988da93a6d8a33d47ec6187f464d7ea2a9a00c182bbd7a1ecf30f",
+      "version": "git version 2.55.0.windows.5",
+      "versionEvidence": "r0-git-version",
+      "physicalCanonicalPathVerified": true
+    }
+  },
+  "manifestFiles": 242,
+  "phases": [
+    {
+      "phase": "r0",
+      "status": "passed",
+      "elapsedMs": 15530,
+      "limitMs": 60000
+    },
+    {
+      "phase": "workflow-non-git",
+      "status": "passed",
+      "elapsedMs": 13560,
+      "limitMs": 70000
+    }
+  ],
+  "artifactsPreserved": true,
+  "limitations": [
+    "No installer, registry, uninstall, GUI/onboarding, clean Windows account or OS proof.",
+    "R3 uses bundled reference sum demo; R5 price-card demo and independent lockfile remain separate."
+  ],
+  "environment": {
+    "inheritedVariablesRemoved": true,
+    "pathEntries": [
+      "<provided-node-dir>",
+      "<provided-git-dir>",
+      "<system32>",
+      "<windows>",
+      "<system32>/WindowsPowerShell/v1.0",
+      "<system32>/Wbem"
+    ],
+    "profileRoot": "<owned-probe>/user",
+    "profileRedirected": true,
+    "gitConfiguration": {
+      "system": "disabled",
+      "global": "NUL",
+      "requiresR0EnvironmentForwardingFix": true
+    }
+  },
+  "identityAfter": "passed"
+}

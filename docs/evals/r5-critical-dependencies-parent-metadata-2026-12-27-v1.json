@@ -1,0 +1,211 @@
+{
+  "checkedAt": "2026-12-27T09:24:23.792Z",
+  "packages": [
+    {
+      "name": "node-gyp",
+      "tags": {
+        "latest": "13.2.0"
+      },
+      "versions": [
+        {
+          "version": "13.2.0",
+          "engines": {
+            "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+          },
+          "dependencies": {
+            "tar": "^8.0.2",
+            "nopt": "^10.0.0",
+            "which": "^7.0.0",
+            "semver": "^7.3.5",
+            "undici": "^8.4.1",
+            "proc-log": "^7.0.0",
+            "env-paths": "^2.2.0",
+            "tinyglobby": "^0.2.12",
+            "graceful-fs": "^4.2.6",
+            "exponential-backoff": "^3.1.1"
+          },
+          "dist": {
+            "shasum": "e1d2a71f8099b73d1166387aeddaa9a1e536600e",
+            "tarball": "https://registry.npmjs.org/node-gyp/-/node-gyp-13.2.0.tgz",
+            "fileCount": 112,
+            "integrity": "sha512-hRNGzgl+ikdZourc5ci/X+xs4bsIi3XspJtdTTpUDWO4k9S5vJAFh/QH6PffFt229Gyl+YlO+U5pGK4ujkY/GA==",
+            "signatures": [
+              {
+                "sig": "MEYCIQCfQXfBR6yVpFIv/TO4cevHjMLP9hp9rxEXZ7yMR8s2zwIhALTk5juMmsKIlo38zwa6SdBn619TqMXN7b9cvbvCVMsN",
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+              },
+              {
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+                "sig": "MEUCIH58NmkfD2ILtcSeg4r4H/obmqEZD7B35e583ekjTHBuAiEAl+5vtiKYApdkk4z3xvyNBuHBizOyUpwA/FKnvI3T9W8="
+              }
+            ],
+            "attestations": {
+              "url": "https://registry.npmjs.org/-/npm/v1/attestations/node-gyp@13.2.0",
+              "provenance": {
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            },
+            "unpackedSize": 1893213
+          }
+        }
+      ]
+    },
+    {
+      "name": "@electron/rebuild",
+      "tags": {
+        "latest": "4.2.1"
+      },
+      "versions": [
+        {
+          "version": "4.2.1",
+          "engines": {
+            "node": ">=22.12.0"
+          },
+          "dependencies": {
+            "debug": "^4.1.1",
+            "node-abi": "^4.2.0",
+            "node-gyp": "^12.2.0",
+            "node-api-version": "^0.2.1",
+            "read-binary-file-arch": "^1.0.6",
+            "@malept/cross-spawn-promise": "^2.0.0"
+          },
+          "dist": {
+            "shasum": "89f22183fcb26b8661382097fa38531505310728",
+            "tarball": "https://registry.npmjs.org/@electron/rebuild/-/rebuild-4.2.1.tgz",
+            "fileCount": 75,
+            "integrity": "sha512-IS4pG3BysRrCLJ8xTAfvg+IQDbiUoAzdJy2SfjcYKnLDy5DpCdjnPdhS5Zf5UMfrkB24xu0KC+TqcOxg+eG+6w==",
+            "signatures": [
+              {
+                "sig": "MEUCIBt8ikfdfh4tMmZfZpwItBZ46wfVrpRW+EDuT0WHxrKmAiEA0J0tbYkn2aP2GVIpXgqrpQQbdxsAmtSy4OamKORYmEk=",
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+              },
+              {
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+                "sig": "MEQCIEg+0JL8sdS9SIX3HsRSdt82F29LTgeH2+YO7VXJmx0hAiBazBdbUU8D9X9PmvkUYDVqpPCpjDTOvtR5gjPyJOKYuQ=="
+              }
+            ],
+            "attestations": {
+              "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron%2frebuild@4.2.1",
+              "provenance": {
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            },
+            "unpackedSize": 156475
+          }
+        }
+      ]
+    },
+    {
+      "name": "webpack-dev-server",
+      "tags": {
+        "webpack-1": "1.16.5",
+        "beta": "3.0.1-beta.0",
+        "webpack-3": "2.11.5",
+        "next": "4.0.0-rc.1",
+        "version-3": "3.11.3",
+        "version-4": "4.15.2",
+        "version-5": "5.2.7",
+        "latest": "6.4.1"
+      },
+      "versions": [
+        {
+          "version": "6.4.1",
+          "engines": {
+            "node": ">= 22.15.0"
+          },
+          "dependencies": {
+            "ws": "^8.23.1",
+            "open": "^11.0.4",
+            "express": "^5.3.0",
+            "parseurl": "^1.3.3",
+            "@types/ws": "^8.18.2",
+            "picomatch": "^4.0.7",
+            "watchpack": "^2.8.0",
+            "compression": "^1.8.2",
+            "serve-index": "^1.9.2",
+            "schema-utils": "^4.8.6",
+            "launch-editor": "^2.14.2",
+            "@types/express": "^5.0.6",
+            "bonjour-service": "^1.4.4",
+            "@types/serve-index": "^1.9.4",
+            "@types/serve-static": "^2.2.0",
+            "http-proxy-middleware": "^4.2.2",
+            "webpack-dev-middleware": "^8.8.0",
+            "connect-history-api-fallback": "^2.0.0",
+            "@types/express-serve-static-core": "^5.1.3",
+            "@types/connect-history-api-fallback": "^1.5.4"
+          },
+          "dist": {
+            "shasum": "787e0ed794e1f29dfa7b499e234292850f7cfd42",
+            "tarball": "https://registry.npmjs.org/webpack-dev-server/-/webpack-dev-server-6.4.1.tgz",
+            "fileCount": 36,
+            "integrity": "sha512-cycVsA9I8ngkyA53HP3kM9oHnOP6XCxkiiNHNI59IMqfrHjM8Y6FC+8n74fXAeC4uErs5+aZetho7Ii+6MBYvQ==",
+            "signatures": [
+              {
+                "sig": "MEUCIGqfyOllq+ZRyUNakd2glIjNKMPo1ZFfaByqhUSMpjLRAiEA1L+rM6RIOhpH3N9np3+6Q48YyP7zxSHua5Vx3O95bE4=",
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+              },
+              {
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+                "sig": "MEYCIQC4gt58oWWvx6+glmex9GvfNp9hgo+orgbt8ubJf/ewzgIhAPQEXLqSmY960sfQE0npwt1c/+/j/mJZhnKCUupfbWzR"
+              }
+            ],
+            "attestations": {
+              "url": "https://registry.npmjs.org/-/npm/v1/attestations/webpack-dev-server@6.4.1",
+              "provenance": {
+                "predicateType": "https://slsa.dev/provenance/v1"
+              }
+            },
+            "unpackedSize": 825934
+          }
+        }
+      ]
+    },
+    {
+      "name": "shell-quote",
+      "tags": {
+        "latest": "1.12.0"
+      },
+      "versions": [
+        {
+          "version": "1.11.0",
+          "engines": {
+            "node": ">= 0.4"
+          },
+          "dist": {
+            "shasum": "fdbed3f4f297a8090c64cc13c4643c0b3e957c79",
+            "tarball": "https://registry.npmjs.org/shell-quote/-/shell-quote-1.11.0.tgz",
+            "fileCount": 11,
+            "integrity": "sha512-JdxDPD0DBTyu08pq0kPC0xSNet/qsU07qT6IsX1AS8oO2ICNRY4ldNa8OAI6PuwAH8tG3lxEhbqmyp4Dw4036g==",
+            "signatures": [
+              {
+                "sig": "MEYCIQDbiam4cjRAYahPdnvFOy9LAzZLU0AfENatjORh4rxcsgIhAI3y87oB5mOOlnVkFHsEL+1jCZ/AZByUv1i2gX5xEIKv",
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+              }
+            ],
+            "unpackedSize": 25616
+          }
+        },
+        {
+          "version": "1.12.0",
+          "engines": {
+            "node": ">= 0.4"
+          },
+          "dist": {
+            "shasum": "e98fdfd2e921d8a58ae2820f4fc0f75c39f09675",
+            "tarball": "https://registry.npmjs.org/shell-quote/-/shell-quote-1.12.0.tgz",
+            "integrity": "sha512-PcByqNyT/38F2kDNi006HAMRJaULuBzq/FOsw3qdZvX/GA9W/jamDaRskgHjubHiftXK5sIFxLNkvrXUwcof6Q==",
+            "fileCount": 11,
+            "unpackedSize": 26348,
+            "signatures": [
+              {
+                "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+                "sig": "MEYCIQDUPJ1+ric6KTWrOEyyWhmWdfncG15K7VCySjZ1wOY7OAIhAM2NxSh7W5qlVnDmVB04ba7g8hc7pPGgQU0Uw+zRHpA5"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "checkedAt": "2026-12-27T09:22:18.199Z",
+  "node": "v24.19.0",
+  "packages": [
+    {
+      "name": "@electron-forge/cli",
+      "version": "8.1.2",
+      "engines": {
+        "node": ">= 22.13.0"
+      },
+      "dependencies": {
+        "debug": "^4.3.1",
+        "listr2": "^11.1.0",
+        "semver": "^7.2.1",
+        "commander": "^11.1.0",
+        "@electron/get": "^5.1.0",
+        "@electron-forge/core": "8.1.2",
+        "@electron-forge/core-utils": "8.1.2",
+        "@electron-forge/shared-types": "8.1.2"
+      },
+      "dist": {
+        "shasum": "0df6d3d5fa7d50b4495bc8061514c0083ed08a5e",
+        "tarball": "https://registry.npmjs.org/@electron-forge/cli/-/cli-8.1.2.tgz",
+        "fileCount": 36,
+        "integrity": "sha512-wi/tnfFTSnwi+P433zB7woXjski5erQ2ogwC7ayAWhtSSqYoprkDz+sK6jzutgC1nV67YTM0qKqOySwdOwrNhg==",
+        "signatures": [
+          {
+            "sig": "MEUCIQCT0MhbpLxJBP+pnchC/dN5AGvKTijXmRExNSmx2SxpNQIgS6UBez0u+miAkz/mRn2idpPuSMho3CysDk3ufPZsfes=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEUCIQDzArLJPgDlXLPKcIkJj76ukAvi7TLAxYxW3NEfzk54iQIgSDP+CF5o6TvtG40gnnRDx7wXiAHqDqM6wpnyHIKVaYI=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron-forge%2fcli@8.1.2",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 69540
+      }
+    },
+    {
+      "name": "@electron-forge/maker-squirrel",
+      "version": "8.1.2",
+      "engines": {
+        "node": ">= 22.13.0"
+      },
+      "dependencies": {
+        "@electron-forge/core-utils": "8.1.2",
+        "@electron-forge/maker-base": "8.1.2",
+        "@electron-forge/shared-types": "8.1.2"
+      },
+      "dist": {
+        "shasum": "0466e6b4d9360572f0e121f81983af237963bf00",
+        "tarball": "https://registry.npmjs.org/@electron-forge/maker-squirrel/-/maker-squirrel-8.1.2.tgz",
+        "fileCount": 7,
+        "integrity": "sha512-rXcwJw/FdiESo9LW7oRsAk3Qp0DnAzHwduUn8sY6iEZBa7mR3cv0XcwPXZ+7Ol75FbQ5ZoUcc2J3DQJSivNW0w==",
+        "signatures": [
+          {
+            "sig": "MEQCIA88bYkZh6OGtfft5qMA6jnpjaQgvoK0vL4Km26zJfLWAiAjkQ73AwRpHnYHq1IdSxo38lJUaXrg3azceSARP4lbZQ==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEUCIQCOGCqc8O+FpEnozmM4xE32yNpECg6k08eyWffDqf4GOwIgIjVqePjske5SXXHxv7QpRBXyG83U1bpRZB6tkVAn7zw=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron-forge%2fmaker-squirrel@8.1.2",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 13663
+      }
+    },
+    {
+      "name": "@electron-forge/maker-zip",
+      "version": "8.1.2",
+      "engines": {
+        "node": ">= 22.13.0"
+      },
+      "dependencies": {
+        "cross-zip": "^4.1.0",
+        "@electron-forge/core-utils": "8.1.2",
+        "@electron-forge/maker-base": "8.1.2",
+        "@electron-forge/shared-types": "8.1.2"
+      },
+      "dist": {
+        "shasum": "573c0d3d9394710a609a27890ad351c200915efe",
+        "tarball": "https://registry.npmjs.org/@electron-forge/maker-zip/-/maker-zip-8.1.2.tgz",
+        "fileCount": 11,
+        "integrity": "sha512-OP0K19K20W+ZDhl6e+F+27iCZ6KDUh38DlFm5ZR5unCg5eJun42A4BRXVvCnvFVI8tCFZfa811OGp+SY25ofQg==",
+        "signatures": [
+          {
+            "sig": "MEUCIDpINUkyDJv3Dbf1Z+9cvWSNWKFYZ42J4GHFtwq2llAHAiEAkOh4A78Ok+OKrZrI8ySTiAg+mv5ialq27LMZWKMrZ2A=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEUCIHUv95vjbL3xvFyvy1xPg0rRwZt2IlpRV47ukjRu4Wd7AiEAi0S3lfGpVHwLnBNJcxosKAdyHv9rLcfoR3D7Jn4cLwc=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron-forge%2fmaker-zip@8.1.2",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 15623
+      }
+    },
+    {
+      "name": "@electron-forge/plugin-webpack",
+      "version": "8.1.2",
+      "engines": {
+        "node": ">= 22.13.0"
+      },
+      "dependencies": {
+        "debug": "^4.3.1",
+        "listr2": "^11.1.0",
+        "webpack": "^5.69.1",
+        "graceful-fs": "^4.2.11",
+        "webpack-merge": "^5.7.3",
+        "webpack-dev-server": "^5.2.4",
+        "html-webpack-plugin": "^5.5.3",
+        "@electron-forge/core-utils": "8.1.2",
+        "@electron-forge/plugin-base": "8.1.2",
+        "@electron-forge/multi-logger": "8.1.2",
+        "@electron-forge/shared-types": "8.1.2"
+      },
+      "dist": {
+        "shasum": "61c3cded40b64e0a8a516fcddfee74b6fd655eef",
+        "tarball": "https://registry.npmjs.org/@electron-forge/plugin-webpack/-/plugin-webpack-8.1.2.tgz",
+        "fileCount": 39,
+        "integrity": "sha512-9Oyq77FAJzc432uzt6A22WdKu9R++5VuIqfPui1I3+Y33aIXzqSQX/KLm9ca5Vk02EaDRvfrTKqiYLC2L7KFhQ==",
+        "signatures": [
+          {
+            "sig": "MEQCIEC/wLcV1zQM0jUMRUnRYW5OZE//OLjbHs/x6tWjY8CqAiBma07wC+HtC7pMDaxEv1IydyS0anTf7F+yncXIIiSaYQ==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEQCICOL/SRX9t84Dtia0PEEEzSxGs19l8ZKUVtdC8IHnisiAiBUuUTU78AgGgqBQLFH2/TxGvVV3T9bYbVHmBgLcE8oXA==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron-forge%2fplugin-webpack@8.1.2",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 188091
+      }
+    },
+    {
+      "name": "@electron-forge/shared-types",
+      "version": "8.1.2",
+      "engines": {
+        "node": ">= 22.13.0"
+      },
+      "dependencies": {
+        "listr2": "^11.1.0",
+        "@electron/rebuild": "^4.2.0",
+        "@electron/packager": "^20.3.0",
+        "@electron-forge/tracer": "8.1.2",
+        "@electron-forge/multi-logger": "8.1.2"
+      },
+      "dist": {
+        "shasum": "06a05e9f6ee4d8d9c47db05d0cd211d74d63a0f0",
+        "tarball": "https://registry.npmjs.org/@electron-forge/shared-types/-/shared-types-8.1.2.tgz",
+        "fileCount": 6,
+        "integrity": "sha512-BCdhmSgV6PH9EFoTsAuC8ptUa6Ymt1Inx4aOpV5NaCL7YwUOiD3yFuFxboO/LUYyjTj7mwEbPSp9E30TwSqU5g==",
+        "signatures": [
+          {
+            "sig": "MEUCIQCDgBct3pliWl8ty5wcl2H0X46vJwh3j/vKlX4bT4594QIgPrwHQWRgxb1YDlnwnAjZgEHmK/Ua6IIr2rVnwYg2CRo=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEUCICoF9cYG6++6qiGlIUzIpEkNj147CVNBbbt/WFFlp8iTAiEAq79doYWch6KjuTaA9jWQ77SEoo+6Kz699RkUAEueSJ0=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron-forge%2fshared-types@8.1.2",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 37942
+      }
+    },
+    {
+      "name": "@electron/rebuild",
+      "version": "4.2.1",
+      "engines": {
+        "node": ">=22.12.0"
+      },
+      "dependencies": {
+        "debug": "^4.1.1",
+        "node-abi": "^4.2.0",
+        "node-gyp": "^12.2.0",
+        "node-api-version": "^0.2.1",
+        "read-binary-file-arch": "^1.0.6",
+        "@malept/cross-spawn-promise": "^2.0.0"
+      },
+      "dist": {
+        "shasum": "89f22183fcb26b8661382097fa38531505310728",
+        "tarball": "https://registry.npmjs.org/@electron/rebuild/-/rebuild-4.2.1.tgz",
+        "fileCount": 75,
+        "integrity": "sha512-IS4pG3BysRrCLJ8xTAfvg+IQDbiUoAzdJy2SfjcYKnLDy5DpCdjnPdhS5Zf5UMfrkB24xu0KC+TqcOxg+eG+6w==",
+        "signatures": [
+          {
+            "sig": "MEUCIBt8ikfdfh4tMmZfZpwItBZ46wfVrpRW+EDuT0WHxrKmAiEA0J0tbYkn2aP2GVIpXgqrpQQbdxsAmtSy4OamKORYmEk=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEQCIEg+0JL8sdS9SIX3HsRSdt82F29LTgeH2+YO7VXJmx0hAiBazBdbUU8D9X9PmvkUYDVqpPCpjDTOvtR5gjPyJOKYuQ==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/@electron%2frebuild@4.2.1",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 156475
+      }
+    },
+    {
+      "name": "tar",
+      "version": "8.2.2",
+      "engines": {
+        "node": ">=22"
+      },
+      "dist": {
+        "shasum": "a1a226d95508c0e7ffa03647639ce99b29280abc",
+        "tarball": "https://registry.npmjs.org/tar/-/tar-8.2.2.tgz",
+        "fileCount": 382,
+        "integrity": "sha512-SD0n5qq4mQyn/g6I2TpxzUPzMiCquZOH2E6dRmJ/E9PfV6XFz9Al2lKnGjFIBEVG69k8xnkBCmw+RmD1y7M90w==",
+        "signatures": [
+          {
+            "sig": "MEQCIDvQ5qyvrl6shJH+c8m8zAoOb6qt8vI6ihUXTWEFjDTBAiBkLEBgH6nCQHao43ymzo7FmdEIYvQsuf2ClS9mSIHE8A==",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/tar@8.2.2",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 2212315
+      }
+    },
+    {
+      "name": "sockjs",
+      "version": "0.3.24",
+      "dependencies": {
+        "uuid": "^8.3.2",
+        "faye-websocket": "^0.11.3",
+        "websocket-driver": "^0.7.4"
+      },
+      "dist": {
+        "shasum": "c9bc8995f33a111bea0395ec30aa3206bdb5ccce",
+        "tarball": "https://registry.npmjs.org/sockjs/-/sockjs-0.3.24.tgz",
+        "fileCount": 17,
+        "integrity": "sha512-GJgLTZ7vYb/JtPSSZ10hsOYIvEYsjbNU+zPdIHcUaWVNUEPivzxku31865sSSud0Da0W4lEeOPlmw93zLQchuQ==",
+        "signatures": [
+          {
+            "sig": "MEYCIQDsBsS77pbOXRrQPO24GZuuyUYA4vn5F2958WwRwJC73wIhAIjNXnPItk2YuF5UT0dYc1K8S/ZsyHFVotkaJwAXY9Ft",
+            "keyid": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA"
+          }
+        ],
+        "unpackedSize": 82777,
+        "npm-signature": "-----BEGIN PGP SIGNATURE-----\r\nVersion: OpenPGP.js v3.0.13\r\nComment: https://openpgpjs.org\r\n\r\nwsFcBAEBCAAQBQJhqXf5CRA9TVsSAnZWagAA33IP/3k8UzoJ/eSDeuSpUXnA\n8dR3h9dHwmn/QU8xMIeNGI4iqAEIMWvak9FJ2q4XIvEyOq1DaC2vtcSieyel\nbSUHCh8x2CbT8Q389zrgNw8i6uXZY0O5+QfOnXb/Zl6i7WYfBfqfZRE8VxZX\nkSrrxqHfaOToJdnVdOcvV6nfRREOwDHbPTfQ05PtRoqN1Sjn+BlziRYf7OrK\ndVVG2cgjnReCeLqVNLMBeEDMsYJdK4tDEHjZhGpSYFZgeE/10s3lLsEiJ8KC\nejKmKuV0RYK/Ac71yAmdm9g7YOmBlyJ3K4EwQHGlP+hotom0Qqn4Z1L3dHB1\nFTpju2JaaDH1NXMTo1LNN1KpQPiqjJxHGZOLWim01aq6vyIQWswTyactndBZ\nQxdMJ46mAyZO/0DIogYe1QaarP1qXVTRJS6vT7mvRVitSGuhdTwpTRBEa6eS\nM6RTXfaWWVATcnc8wOfndgiKphC3E00DS6tbrI9XsfARErj28HRdkRpcolQd\nB40QXUhuXvgNoWZ3Mavp5+3MgpLkDiYR3Yvfjbz7Bc5SoKaOkivwXuOWc29L\nYUCFIqE/gRyF5nRbiBGvvAWaMrLm06ZaEtmJcacQsGI70utqYZBXWpKcaE0T\naCkmZgSFBE5p+YYSJ3oT9O0cJXkZP8A42WckEZQO98jHChY4pguRvZy6OR/J\nig3t\r\n=HLNH\r\n-----END PGP SIGNATURE-----\r\n"
+      }
+    },
+    {
+      "name": "webpack-dev-server",
+      "version": "6.4.1",
+      "engines": {
+        "node": ">= 22.15.0"
+      },
+      "dependencies": {
+        "ws": "^8.23.1",
+        "open": "^11.0.4",
+        "express": "^5.3.0",
+        "parseurl": "^1.3.3",
+        "@types/ws": "^8.18.2",
+        "picomatch": "^4.0.7",
+        "watchpack": "^2.8.0",
+        "compression": "^1.8.2",
+        "serve-index": "^1.9.2",
+        "schema-utils": "^4.8.6",
+        "launch-editor": "^2.14.2",
+        "@types/express": "^5.0.6",
+        "bonjour-service": "^1.4.4",
+        "@types/serve-index": "^1.9.4",
+        "@types/serve-static": "^2.2.0",
+        "http-proxy-middleware": "^4.2.2",
+        "webpack-dev-middleware": "^8.8.0",
+        "connect-history-api-fallback": "^2.0.0",
+        "@types/express-serve-static-core": "^5.1.3",
+        "@types/connect-history-api-fallback": "^1.5.4"
+      },
+      "peerDependencies": {
+        "webpack": "^5.101.0"
+      },
+      "dist": {
+        "shasum": "787e0ed794e1f29dfa7b499e234292850f7cfd42",
+        "tarball": "https://registry.npmjs.org/webpack-dev-server/-/webpack-dev-server-6.4.1.tgz",
+        "fileCount": 36,
+        "integrity": "sha512-cycVsA9I8ngkyA53HP3kM9oHnOP6XCxkiiNHNI59IMqfrHjM8Y6FC+8n74fXAeC4uErs5+aZetho7Ii+6MBYvQ==",
+        "signatures": [
+          {
+            "sig": "MEUCIGqfyOllq+ZRyUNakd2glIjNKMPo1ZFfaByqhUSMpjLRAiEA1L+rM6RIOhpH3N9np3+6Q48YyP7zxSHua5Vx3O95bE4=",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          },
+          {
+            "sig": "MEYCIQC4gt58oWWvx6+glmex9GvfNp9hgo+orgbt8ubJf/ewzgIhAPQEXLqSmY960sfQE0npwt1c/+/j/mJZhnKCUupfbWzR",
+            "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+          }
+        ],
+        "attestations": {
+          "url": "https://registry.npmjs.org/-/npm/v1/attestations/webpack-dev-server@6.4.1",
+          "provenance": {
+            "predicateType": "https://slsa.dev/provenance/v1"
+          }
+        },
+        "unpackedSize": 825934
+      }
+    }
+  ]
+}

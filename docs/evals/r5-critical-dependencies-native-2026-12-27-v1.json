@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T14:43:59.238Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "options": {
+    "buildPath": "<worktree>\\.r3-artifacts\\r5-critical-native-2026-12-27-v1",
+    "projectRootPath": "<worktree>\\.r3-artifacts\\r5-critical-native-2026-12-27-v1",
+    "electronVersion": "43.10.1",
+    "force": true,
+    "buildFromSource": true,
+    "useCache": false,
+    "onlyModules": [
+      "r5-native-proof"
+    ],
+    "mode": "sequential",
+    "jobs": 1
+  },
+  "binaryAbsentBefore": true,
+  "lifecycle": [
+    {
+      "event": "module-found",
+      "name": "r5-native-proof",
+      "at": "2026-12-27T14:43:59.327Z"
+    },
+    {
+      "event": "module-done",
+      "name": "r5-native-proof",
+      "at": "2026-12-27T14:44:15.159Z"
+    }
+  ],
+  "fixtureFiles": [
+    {
+      "path": "package.json",
+      "source": "{\n  \"name\": \"r5-critical-native-proof-root\",\n  \"version\": \"0.0.0\",\n  \"private\": true,\n  \"dependencies\": {\n    \"r5-native-proof\": \"0.0.0\"\n  }\n}\n",
+      "sha256": "462c5576b4004083cbc315364341138f0abba959408ab53b1de475df29c0da0a"
+    },
+    {
+      "path": "node_modules/r5-native-proof/package.json",
+      "source": "{\n  \"name\": \"r5-native-proof\",\n  \"version\": \"0.0.0\",\n  \"private\": true,\n  \"gypfile\": true,\n  \"main\": \"build/Release/proof.node\"\n}\n",
+      "sha256": "83173444727aa15f35cde43487e52cd03798b029415a0aadecc31de67120b95a"
+    },
+    {
+      "path": "node_modules/r5-native-proof/binding.gyp",
+      "source": "{\n  \"targets\": [\n    {\n      \"target_name\": \"proof\",\n      \"sources\": [\n        \"proof.c\"\n      ]\n    }\n  ]\n}\n",
+      "sha256": "c3fbc1d1892d766cd346cfdd4ac9d159dace63ffc30486ba98c89fb64d474d3f"
+    },
+    {
+      "path": "node_modules/r5-native-proof/proof.c",
+      "source": "#include <node_api.h>\n\nstatic napi_value Init(napi_env env, napi_value exports) {\n  napi_value answer;\n  if (napi_create_int32(env, 42, &answer) != napi_ok) return NULL;\n  if (napi_set_named_property(env, exports, \"answer\", answer) != napi_ok) return NULL;\n  return exports;\n}\n\nNAPI_MODULE(NODE_GYP_MODULE_NAME, Init)\n",
+      "sha256": "9c43854edac6279871461c2ad270c8881a32ae152093b0c28d8752d4c19871b9"
+    },
+    {
+      "path": "load.cjs",
+      "source": "const addon = require(\"./node_modules/r5-native-proof/build/Release/proof.node\");\nif (addon.answer !== 42) throw new Error(\"NATIVE_PROOF_VALUE_INVALID\");\nconsole.log(JSON.stringify({electron:process.versions.electron,node:process.versions.node,modules:process.versions.modules,answer:addon.answer}));\n",
+      "sha256": "0657fb39574c534c8cb168c9214242aef629b29887cbe95152d7b804f55fbf48"
+    }
+  ],
+  "passed": true,
+  "rebuildPackage": {
+    "path": "<worktree>\\node_modules\\@electron\\rebuild\\package.json",
+    "version": "4.2.1"
+  },
+  "nodeGypPackage": {
+    "path": "<worktree>\\node_modules\\node-gyp\\package.json",
+    "version": "13.2.0"
+  },
+  "binary": {
+    "path": "<worktree>\\.r3-artifacts\\r5-critical-native-2026-12-27-v1\\node_modules\\r5-native-proof\\build\\Release\\proof.node",
+    "sha256": "504924614f7e5bc76366cb66a7edb23590ea40fa048c51cfc18ed7aa874ea8ef",
+    "size": 95232,
+    "mtime": "2026-12-27T14:44:15.037Z"
+  },
+  "generatedProject": {
+    "path": "<worktree>\\.r3-artifacts\\r5-critical-native-2026-12-27-v1\\node_modules\\r5-native-proof\\build\\proof.vcxproj",
+    "exists": true
+  },
+  "electronLoad": {
+    "exit": 0,
+    "stdout": "{\"electron\":\"43.10.1\",\"node\":\"24.24.0\",\"modules\":\"148\",\"answer\":42}\n",
+    "stderr": ""
+  },
+  "runtime": {
+    "electron": "43.10.1",
+    "node": "24.24.0",
+    "modules": "148",
+    "answer": 42
+  },
+  "finishedAt": "2026-12-27T14:44:15.495Z",
+  "sourceHashAfter": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "sourceUnchanged": true
+}

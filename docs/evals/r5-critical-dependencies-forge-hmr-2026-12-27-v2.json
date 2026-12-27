@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "scope": "isolated-forge-webpack-hmr-only",
+  "startedAt": "2026-12-27T20:04:12.574Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d",
+  "passed": true,
+  "errors": [],
+  "consoleErrors": [],
+  "versions": [
+    {
+      "name": "@electron-forge/core",
+      "version": "8.1.2",
+      "path": "node_modules\\@electron-forge\\core"
+    },
+    {
+      "name": "@electron-forge/plugin-webpack",
+      "version": "8.1.2",
+      "path": "node_modules\\@electron-forge\\plugin-webpack"
+    },
+    {
+      "name": "webpack-dev-server",
+      "version": "6.4.1",
+      "path": "node_modules\\webpack-dev-server"
+    },
+    {
+      "name": "webpack",
+      "version": "5.109.2",
+      "path": "node_modules\\webpack"
+    },
+    {
+      "name": "@electron/rebuild",
+      "version": "4.2.1",
+      "path": "node_modules\\@electron\\rebuild"
+    },
+    {
+      "name": "node-gyp",
+      "version": "13.2.0",
+      "path": "node_modules\\node-gyp"
+    }
+  ],
+  "fixtureFiles": [
+    {
+      "name": "package.json",
+      "sha256": "f7b6ded83c6112794fffafa2f7753e6b83089eb0a74471bbdbdb0a8c303ee820",
+      "source": "{\r\n  \"name\": \"r5-forge-hmr-proof\",\r\n  \"version\": \"0.0.0\",\r\n  \"private\": true,\r\n  \"main\": \".webpack/main/index.cjs\",\r\n  \"devDependencies\": {\r\n    \"electron\": \"43.10.1\"\r\n  },\r\n  \"config\": {\r\n    \"forge\": \"./forge.config.mjs\"\r\n  }\r\n}"
+    },
+    {
+      "name": "forge.config.mjs",
+      "sha256": "eb071f0f1d9eae5ace886b87647aae6496648e8fea660d928b215c9c06723151",
+      "source": "import { CodrynWebpackCompilerIdentityPlugin } from '../../apps/desktop/webpack.compiler-identity-plugin.ts';\nimport { WebpackPlugin } from '@electron-forge/plugin-webpack';\nconst origin='http://127.0.0.1:37183';\nexport default {packagerConfig:{},plugins:[new WebpackPlugin({port:37183,devServer:{host:'127.0.0.1'},devContentSecurityPolicy:\"default-src 'none'; script-src \"+origin+\"; connect-src \"+origin+\" ws://127.0.0.1:37183; img-src 'none'; style-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'\",mainConfig:{entry:{index:{import:'./main.cjs',filename:'index.cjs'}},devtool:'source-map'},renderer:{config:{target:'web',devtool:'source-map',plugins:[new CodrynWebpackCompilerIdentityPlugin()]},entryPoints:[{html:'./index.html',js:'./renderer.js',name:'main_window',preload:{js:'./preload.cjs'}}]}})]};\n"
+    },
+    {
+      "name": "main.cjs",
+      "sha256": "03aa0705b001cf8f50db61d94ccf3564b761df3e21d74bb59b62c1b88b77f2f9",
+      "source": "const {app,BrowserWindow,ipcMain}=require('electron');\napp.setPath('userData',require('node:path').join(__dirname,'../../profile'));\nipcMain.handle('fixture:ping',()=>({pong:true,electron:process.versions.electron}));\napp.whenReady().then(()=>{const w=new BrowserWindow({show:false,webPreferences:{preload:MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,sandbox:true,contextIsolation:true,nodeIntegration:false}});w.webContents.on('preload-error',(_event,_path,error)=>console.error('FIXTURE_PRELOAD_ERROR',error.message));w.loadURL(MAIN_WINDOW_WEBPACK_ENTRY.replace('http://localhost:','http://127.0.0.1:'));});\napp.on('window-all-closed',()=>app.quit());\n"
+    },
+    {
+      "name": "preload.cjs",
+      "sha256": "a5e30d0a255414d917b5fdfe15881f8ad407dbb6c1ee48aeecc06a7d48a3d1fe",
+      "source": "const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('fixture',Object.freeze({ping:()=>ipcRenderer.invoke('fixture:ping')}));\n"
+    },
+    {
+      "name": "index.html",
+      "sha256": "3ed962e5eb1c2bc63979cdcea96c2404de48e82685522e4f82647f6d4445b5d4",
+      "source": "<!doctype html><html><head><meta charset=\"utf-8\"><title>R5 isolated Forge proof</title></head><body><p id=\"status\">loading</p></body></html>\n"
+    },
+    {
+      "name": "renderer.js",
+      "sha256": "59953a5b7b59ac7b2c1a47003b17458ff507c95c78659601eb02550be5338a10",
+      "source": "globalThis.__fixtureNonce ??= crypto.randomUUID();document.getElementById('status').textContent='before-a3d09f';if(module.hot)module.hot.accept();\n"
+    },
+    {
+      "name": "launch.mjs",
+      "sha256": "8d0a94d39cdf6879a651c1a7913271f47f980f216c4a8c37796b6769d4bf46ab",
+      "source": "import {api} from '@electron-forge/core';import {resolve} from 'node:path';const dir=resolve(import.meta.dirname);process.chdir(dir);await api.start({dir,interactive:false,args:['--remote-debugging-address=127.0.0.1','--remote-debugging-port=37184']});\n"
+    }
+  ],
+  "productionHelper": {
+    "path": "apps/desktop/webpack.compiler-identity-plugin.ts",
+    "sha256": "085c3c11b8f0ac617763c8523e64fd8dba83a0eb534e00177352a42e522c9c1c"
+  },
+  "preflightPorts": [
+    {
+      "port": 37183,
+      "exclusiveRebind": true
+    },
+    {
+      "port": 37184,
+      "exclusiveRebind": true
+    }
+  ],
+  "pid": 85628,
+  "failedHttp": [],
+  "http": {
+    "status": 200,
+    "csp": "default-src 'none'; script-src http://127.0.0.1:37183; connect-src http://127.0.0.1:37183 ws://127.0.0.1:37183; img-src 'none'; style-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'"
+  },
+  "ws": 101,
+  "initialState": {
+    "status": "before-a3d09f",
+    "bridge": "object",
+    "ping": "function",
+    "url": "http://127.0.0.1:37183/main_window/index.html"
+  },
+  "bridgeFrozen": true,
+  "before": {
+    "text": "before-a3d09f",
+    "nonce": "110ac764-3476-455f-b839-34d156e954fb",
+    "url": "http://127.0.0.1:37183/main_window/index.html",
+    "ping": {
+      "pong": true,
+      "electron": "43.10.1"
+    },
+    "require": "undefined",
+    "process": "undefined"
+  },
+  "after": {
+    "text": "after-f94e17",
+    "nonce": "110ac764-3476-455f-b839-34d156e954fb",
+    "url": "http://127.0.0.1:37183/main_window/index.html"
+  },
+  "navigationCount": 0,
+  "outputs": [
+    {
+      "role": "main",
+      "file": "main/index.cjs",
+      "bytes": 2937,
+      "sha256": "782b5f9400c6aa4fd6787d964a16beb4b0740cf9446ad31a388e41887ed0ac82"
+    },
+    {
+      "role": "preload",
+      "file": "renderer/main_window/preload.cjs",
+      "bytes": 270092,
+      "sha256": "b0c5a0a9f191a0a180b3812f217c7d404f7d216257b46a84d2666b1ec1bb177c"
+    },
+    {
+      "role": "renderer",
+      "file": "renderer/main_window/index.js",
+      "bytes": 269770,
+      "sha256": "cb8d4271f21334c97f48784f10d727d39504cee812b16fc850eb01461c119235"
+    }
+  ],
+  "restored": true,
+  "cleanup": {
+    "code": 0,
+    "stdout": "SUCCESS: The process with PID 38136 (child process of PID 81112) has been terminated.\r\nSUCCESS: The process with PID 67108 (child process of PID 81112) has been terminated.\r\nSUCCESS: The process with PID 87600 (child process of PID 81112) has been terminated.\r\nSUCCESS: The process with PID 81112 (child process of PID 85628) has been terminated.\r\nSUCCESS: The process with PID 85628 (child process of PID 77576) has been terminated.\r\n",
+    "stderr": ""
+  },
+  "portDrain": [
+    {
+      "port": 37183,
+      "exclusiveRebind": true,
+      "error": null
+    },
+    {
+      "port": 37184,
+      "exclusiveRebind": true,
+      "error": null
+    }
+  ],
+  "sourceHashAfter": "12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d",
+  "sourceUnchanged": true,
+  "finishedAt": "2026-12-27T20:04:19.006Z"
+}

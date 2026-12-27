@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T14:50:23.980Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "passed": false,
+  "errors": [],
+  "consoleErrors": [
+    "Connecting to 'ws://127.0.0.1:3000/ws' violates the following Content Security Policy directive: \"default-src 'self' 'unsafe-inline' data:\". Note that 'connect-src' was not explicitly set, so 'default-src' is used as a fallback. The action has been blocked.",
+    "Connecting to 'ws://127.0.0.1:3000/ws' violates the following Content Security Policy directive: \"default-src 'self' 'unsafe-inline' data:\". Note that 'connect-src' was not explicitly set, so 'default-src' is used as a fallback. The action has been blocked.",
+    "Connecting to 'ws://127.0.0.1:3000/ws' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+  ],
+  "httpRequests": [],
+  "profile": "<worktree>\\apps\\desktop\\.r3-artifacts\\r5-critical-dev-profile-v2-MqyhLF",
+  "devServerOverride": {
+    "host": "127.0.0.1",
+    "reason": "Diagnostic loopback binding only"
+  },
+  "cdpPort": 55141,
+  "launcherPid": 63316,
+  "http": {
+    "status": 200,
+    "url": "http://127.0.0.1:3000/main_window/"
+  },
+  "websocket": {
+    "status": 101
+  },
+  "ipc": {
+    "ok": true,
+    "keyState": "missing",
+    "topKeys": [
+      "ok",
+      "value"
+    ]
+  },
+  "security": {
+    "nodeRequire": "undefined",
+    "nodeProcess": "undefined",
+    "bridgeFrozen": true
+  },
+  "originalHash": "b8268923da3d7c154d749ae73e075e9c1585c8d4260aa68f949450f2234596c3",
+  "modifiedHash": "ead6450f5e954db721cd59b0decc1231e03ed67b0a3d77f8b1203b20f64966a3",
+  "error": {
+    "name": "Error",
+    "message": "DEV_HMR_MARKER_TIMEOUT"
+  },
+  "restored": true,
+  "cleanup": {
+    "code": 0,
+    "stdout": "SUCCESS: The process with PID 50388 (child process of PID 23816) has been terminated.\r\nSUCCESS: The process with PID 7740 (child process of PID 23816) has been terminated.\r\nSUCCESS: The process with PID 62564 (child process of PID 23816) has been terminated.\r\nSUCCESS: The process with PID 23816 (child process of PID 63316) has been terminated.\r\nSUCCESS: The process with PID 63316 (child process of PID 75300) has been terminated.\r\n",
+    "stderr": ""
+  },
+  "profileCleanup": {
+    "preserved": "<worktree>\\.r3-artifacts\\r5-critical-dev-profile-2026-12-27-v2-preserved",
+    "removedOriginal": true
+  },
+  "sourceHashAfter": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "sourceUnchanged": true,
+  "finishedAt": "2026-12-27T14:52:05.740Z"
+}

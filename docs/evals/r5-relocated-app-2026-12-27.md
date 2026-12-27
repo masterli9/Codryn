@@ -107,3 +107,9 @@ ověřuje při běhu, otisky souborů zůstávají zachované; verze Node pochá
 spouštěče a Git z validované R0 evidence. Přesná umístění a úplné syntetické
 smoke reporty mohou zůstat pouze v lokálním ignorovaném TEMP, nikoli ve
 verzovaném souhrnu. Konzolový odkaz na lokální důkaz není součástí souhrnu.
+
+## První skutečný běh nad novým balíčkem
+
+[Run v1](r5-relocated-app-2026-12-27-run-v1.json) skončil s exit 0 a status passed. Původní přípravný JSON zůstává historicky pending. Nový balíček má zdrojový hash 12ce2a59ef21062a9d20c57f402f70c828802dfa756646348a6ecd8c97b7044d a ASAR 63b91112d7cc8a63bd55d9e9442925415b73721244cad4a9fddd51e7096ba8d3. Všech 242 souborů odpovídalo úplnému manifestu kopie i originálu před/po spuštění; závěrečná kontrola identity passed. R0 prošlo za 15 530 ms v limitu 60 s, R3 workflow-non-git za 13 560 ms při zachování vnitřních 60 s a vnějších 70 s. Oprava R0 předání konfigurace Gitu je v 0d0b39c; její dříve uvedená podmínka je tím splněna.
+
+Důkazy a vlastní TEMP zůstávají zachované. Čistý Windows účet, OS, instalátor, GUI/onboarding a R5 price-card demo zůstávají tímto během neověřené; acO101Passed je false.

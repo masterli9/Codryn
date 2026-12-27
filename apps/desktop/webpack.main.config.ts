@@ -4,7 +4,7 @@ import rules from './webpack.rules.js';
 const config: Configuration = {
   target: 'electron-main',
   entry: {
-    index: './src/main.ts',
+    index: { import: './src/main.ts', filename: 'index.cjs' },
     'repo-map-worker': './../../backend/infrastructure/src/context/repo-map-worker.ts',
     'typescript-query-worker': './../../backend/infrastructure/src/typescript/typescript-query-worker.ts'
   },

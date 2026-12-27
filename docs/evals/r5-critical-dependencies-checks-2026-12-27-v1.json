@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T09:37:57.025Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "checks": [
+    {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 41003,
+      "passed": false,
+      "code": "R3_GATE_EXIT_2"
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 13098,
+      "passed": true,
+      "code": null
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "check:deps"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 26488,
+      "passed": true,
+      "code": null
+    },
+    {
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "shared/test",
+        "backend/core/test/tool-registry.test.ts",
+        "apps/desktop/test/r3-startup.test.ts",
+        "backend/infrastructure/test/r2-initialization-cancellation.test.ts",
+        "backend/infrastructure/test/r3-observer-cancellation.test.ts",
+        "--maxWorkers=1",
+        "--no-file-parallelism",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile=docs/evals/r5-critical-dependencies-targeted-2026-12-27-v1.json"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 13301,
+      "passed": true,
+      "code": null
+    }
+  ],
+  "sourceHashAfter": "60674a0ca2be69a28548ef9c9ff151f47d0aabc825287833da63f32a06459d71",
+  "sourceUnchanged": true,
+  "finishedAt": "2026-12-27T09:39:31.073Z",
+  "passed": false
+}
