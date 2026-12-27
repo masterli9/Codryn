@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T20:52:54.997Z",
+  "node": "v24.19.0",
+  "scope": "first-defense-source-guard-unit-and-lint",
+  "checks": [
+    {
+      "name": "unit",
+      "command": [
+        "node",
+        "--test",
+        "--test-timeout=60000",
+        "--test-reporter=tap",
+        "scripts/first-defense-source.test.mjs"
+      ],
+      "timeoutMs": 65000,
+      "durationMs": 8815,
+      "passed": false,
+      "error": "R3_GATE_EXIT_1"
+    }
+  ],
+  "files": [
+    {
+      "path": "scripts/first-defense-source.mjs",
+      "sha256": "9bf6aa39c30184946d3fe8b3f7b315aefe2995f631c85246e9cb333be3de2be9"
+    },
+    {
+      "path": "scripts/first-defense-source.test.mjs",
+      "sha256": "5e0b5df876ca6f5543a899bdd25bb40f706a2500edc88f4ed1cb3dabbdbb718b"
+    }
+  ],
+  "finishedAt": "2026-12-27T20:53:03.818Z",
+  "passed": false
+}

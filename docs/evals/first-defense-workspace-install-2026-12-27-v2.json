@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T20:48:22.396Z",
+  "node": "v24.19.0",
+  "branch": "codex/first-defense-finalization",
+  "sourceCommit": "9477116df15cf5c065c43d324f0d177e228579a1",
+  "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+  "passed": true,
+  "preservedFiles": [
+    {
+      "path": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "bytes": 2116785,
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc"
+    },
+    {
+      "path": "output/Codryn-konzultace-prosinec-2026.zip",
+      "bytes": 1050596,
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239"
+    }
+  ],
+  "installed": {
+    "electron": "43.10.1",
+    "@electron-forge/cli": "8.1.2",
+    "zod": "4.6.7"
+  },
+  "finishedAt": "2026-12-27T20:51:44.511Z",
+  "pendingInstallScriptWarnings": [
+    "electron-winstaller@5.4.4",
+    "esbuild@0.28.2"
+  ],
+  "pendingScriptsAutomaticallyApproved": false,
+  "requiredToolChecks": {
+    "esbuildCliVersion": "0.28.2",
+    "sevenZipExeMatchesX64": true,
+    "sevenZipDllMatchesX64": true
+  }
+}

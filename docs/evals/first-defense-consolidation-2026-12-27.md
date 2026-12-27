@@ -17,3 +17,15 @@ Root npm run make nyní kontroluje přesnou finalizační větev, všechny tři 
 ## Omezení
 
 Integrační testy nenahrazují novou úplnou regresi, nový společný balíček, desktopovou bránu, izolaci varianty A ani R5 živý/fake scénář a akceptaci. Přesun finalizační větve do hlavní pracovní složky a nové sestavení jsou další kroky. Ostatní worktree, historické větve, stash, referenční PDF/ZIP a Dokumentace příklady/ zůstávají zachované. Preflight restricted tokenu nevytvořil žádný kód ani nativní proces.
+
+## Dokončení úklidu v hlavní pracovní složce
+
+Merge 9477116 spojuje všechny tři výchozí body. Hlavní složka projektu je nyní na codex/first-defense-finalization; pomocný R5 worktree se vrátil na původní be64b51. UI a R4 worktree zůstaly beze změny. Nesledované PDF i konzultační ZIP mají shodné velikosti a SHA-256 jako před přepnutím.
+
+[Instalace přesného lockfilu](first-defense-workspace-install-2026-12-27-v2.json) prošla: 662 balíčků, Electron 43.10.1, Forge 8.1.2 a Zod 4.6.7; lockfile se nezměnil. Esbuild CLI vrací 0.28.2 a dodané 7-Zip EXE/DLL odpovídají x64 variantě. npm upozornil na dva nepokryté instalační skripty; žádné plošné povolení nebylo provedeno. Samotné budoucí package/make zde dosud ověřené nejsou.
+
+První distribuční guard chybně vypnul systémové Windows core.autocrlf. Navíc status může po ručním převodu řádků vykazovat stat cache změnu bez skutečného content diff. Opravená kontrola zachovává běžnou Git normalizaci, ignoruje routovací GIT proměnné a replacement refs a porovnává pracovní strom i staging přes dva readonly numstat diffy, bez external diff/textconv a fsmonitoru. Neprovádí obnovu indexu. [V7](first-defense-source-guard-2026-12-27-v7.json) prokazuje 8/8 testů a cílený lint; CRLF test má i negativní kontrolu původně vypnuté konfigurace. V2/v4/v6 zůstávají failed a diagnostika indexu je zachovaná v ignorovaných artefaktech.
+
+Nová hlavní pracovní složka má vlastní byte hash 86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896. Předchozí integrační 199/199 patří integračnímu worktree před přepnutím a jeho hashi 85534f19...; Git obsah merge 9477116 je společný, ale různé konce řádků se zpětně nepřeznačují na totožné bajty. Budoucí balíček musí vzniknout nově v hlavní složce a mít vlastní důkaz. V tomto úklidovém kroku nová instalačka nevznikla.
+
+Úklid je organizační a zdrojové sjednocení, nikoli dokončení R4/R5. Další krok je npm run package ze společného zdroje, nové aplikační ověření a teprve poté chráněné npm run make.

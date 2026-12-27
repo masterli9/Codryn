@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, writeFile, rm, realpath } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, readFile, rm, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { promisify } from 'node:util';
@@ -54,6 +54,32 @@ test('requires the final source and complete committed ancestry, with bounded lo
       const original = process.env.GIT_DIR;
       try { process.env.GIT_DIR = join(root, 'missing-git-directory'); assert.equal((await verifyFirstDefenseSource({ cwd: root, requirements })).commit, documentation); }
       finally { if (original === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = original; }
+    });
+    await t.test('honors normal Windows CRLF normalization when checking tracked files', async () => {
+      const home = join(root, 'test-home');
+      await mkdir(home);
+      await writeFile(join(home, '.gitconfig'), '[core]\n\tautocrlf = true\n');
+      await writeFile(join(root, 'lines.txt'), 'line\n');
+      await git('-c', 'core.autocrlf=true', 'add', '--', 'lines.txt');
+      await git('-c', 'user.name=Codryn Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-m', 'line-ending fixture');
+      await writeFile(join(root, 'lines.txt'), 'line\r\n');
+      const saved = new Map(['HOME', 'USERPROFILE', 'XDG_CONFIG_HOME'].map(key => [key, process.env[key]]));
+      try {
+        process.env.HOME = home;
+        process.env.USERPROFILE = home;
+        process.env.XDG_CONFIG_HOME = home;
+        const normalEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')));
+        const ordinary = await exec('git', ['diff','--no-ext-diff','--no-textconv','--numstat'], {cwd:root,env:normalEnv,timeout:5000,windowsHide:true});
+        assert.equal(ordinary.stdout.trim(), '', 'CRLF content must be clean under ordinary Git normalization');
+        assert.deepEqual(await readFile(join(root, 'lines.txt')), Buffer.from('line\r\n'));
+        assert.match(await git('diff','--no-ext-diff','--no-textconv','--numstat'), /lines\.txt/u, 'disabling normal configuration must reproduce the old false positive');
+        assert.equal((await verifyFirstDefenseSource({ cwd: root, requirements })).commit, await git('rev-parse', 'HEAD'));
+      } finally {
+        for (const [key, value] of saved) {
+          if (value === undefined) Reflect.deleteProperty(process.env, key);
+          else process.env[key] = value;
+        }
+      }
     });
   } finally {
     assert.equal(dirname(root), temporary);

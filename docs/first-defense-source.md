@@ -24,3 +24,5 @@ Staré větve ani worktree se nemažou. Jejich zachování slouží dohledání 
 3. Finální distribuci vytvářej pouze přes **npm run make**. Kontrola musí ověřit správnou větev, předky UI/R5/dokumentace, čisté sledované soubory a aktuální build. Nejdřív proveď **npm run package** pro aktuální společné zdroje. Přímý Forge příkaz není podporovaný finalizační postup.
 4. Původní technická instalačka ze security větve neobsahuje nové UI. Její zdrojový hash 12ce2a59... je pouze historický důkaz bezpečnostní větve; všechny nové integrační kontroly a balíček potřebují vlastní identitu. Staré úspěchy se na sjednocený strom nepřenášejí.
 5. Push, PR, dokončení/přijetí R4/R5 a placené modelové požadavky vyžadují své dosavadní podmínky. Sjednocení větví neznamená přijetí produktu.
+
+Konsolidace je dokončena merge commitem 9477116. Hlavní složka už používá společnou větev; pomocné worktree zůstávají historické. [Skutečné výsledky, instalace prostředí a omezení](evals/first-defense-consolidation-2026-12-27.md). Nová společná instalačka zatím nebyla sestavena.

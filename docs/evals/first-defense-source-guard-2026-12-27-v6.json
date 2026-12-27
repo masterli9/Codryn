@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T20:54:34.669Z",
+  "node": "v24.19.0",
+  "scope": "first-defense-source-guard-unit-and-lint",
+  "checks": [
+    {
+      "name": "unit",
+      "command": [
+        "node",
+        "--test",
+        "--test-timeout=60000",
+        "--test-reporter=tap",
+        "scripts/first-defense-source.test.mjs"
+      ],
+      "timeoutMs": 65000,
+      "durationMs": 10495,
+      "passed": true,
+      "error": null
+    },
+    {
+      "name": "lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "scripts/first-defense-source.mjs",
+        "scripts/first-defense-source.test.mjs",
+        "--max-warnings=0"
+      ],
+      "timeoutMs": 30000,
+      "durationMs": 10682,
+      "passed": false,
+      "error": "R3_GATE_EXIT_1"
+    }
+  ],
+  "files": [
+    {
+      "path": "scripts/first-defense-source.mjs",
+      "sha256": "9bf6aa39c30184946d3fe8b3f7b315aefe2995f631c85246e9cb333be3de2be9"
+    },
+    {
+      "path": "scripts/first-defense-source.test.mjs",
+      "sha256": "b2533c708a0a0df4a2f6aeb82b317616b9cb68d6694793ef8937bafe202f294e"
+    }
+  ],
+  "finishedAt": "2026-12-27T20:54:55.853Z",
+  "passed": false
+}

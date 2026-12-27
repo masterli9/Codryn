@@ -2,8 +2,8 @@
 
 ## Konsolidace před první obhajobou — 27. prosince 2026
 
-- Autor zastavil další experiment s izolací a požádal o jedinou společnou finalizační linii. Základ je **codex/first-defense-finalization**, cílový pracovní adresář je hlavní složka projektu. Obsahuje R5 be64b51 a celou dokumentační větev e25592f, tedy i UI 96cc68e a konzultaci ccc1e63. [Závazný zdroj a role starých větví](docs/first-defense-source.md).
-- Nový token preflight nevytvořil kód ani nespustil nativní proces. R4/R5 zůstávají otevřené. Původní instalačka z bezpečnostní větve **neobsahuje nové UI**; její testy níže jsou historie této konkrétní identity. Společný strom prošel cílenými 199/199 testy ve 44 souborech; nový balíček ještě potřebuje vlastní identitu. [Integrační výsledky a limity](docs/evals/first-defense-consolidation-2026-12-27.md).
+- Autor zastavil další experiment s izolací a požádal o jedinou společnou finalizační linii. Základ je **codex/first-defense-finalization**, aktivní pracovní adresář je hlavní složka projektu. Obsahuje R5 be64b51 a celou dokumentační větev e25592f, tedy i UI 96cc68e a konzultaci ccc1e63. [Závazný zdroj a role starých větví](docs/first-defense-source.md).
+- Nový token preflight nevytvořil kód ani nespustil nativní proces. R4/R5 zůstávají otevřené. Původní instalačka z bezpečnostní větve **neobsahuje nové UI**; její testy níže jsou historie této konkrétní identity. Společný strom prošel v integračním worktree před přepnutím cílenými 199/199 testy ve 44 souborech. Merge 9477116 je nyní v hlavní složce; npm ci a distribuční guard 8/8 prošly. Aktuální hlavní složka má byte hash 86af6b53... po Windows checkoutu; nový balíček ještě nevznikl a potřebuje vlastní důkaz. [Integrační výsledky a limity](docs/evals/first-defense-consolidation-2026-12-27.md).
 - Konflikty zachovávají obě historie v tomto kontextu a kombinují R5 kontrolu živé DB/úplného profilu po zavření s novou UI záložkou Aktivita. Původní ostatní worktree, referenční PDF/ZIP ani chráněné příklady se nepřepisují.
 
 ## Navazující kritické závislosti a diagnostika R5 — 27. prosince 2026

@@ -17,12 +17,17 @@ const exec = promisify(execFile);
 // Parameters support local unit fixtures; production has no environment bypass.
 export async function verifyFirstDefenseSource({ cwd = repositoryRoot, requirements = firstDefenseRequirements } = {}) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')));
-  Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null', GIT_NO_REPLACE_OBJECTS: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' });
+  // Keep normal Git text normalization, including Windows core.autocrlf.
+  // Routing overrides are removed above; fsmonitor is disabled explicitly below.
+  Object.assign(env, { GIT_NO_REPLACE_OBJECTS: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' });
   const git = async (...args) => (await exec('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...args], { cwd, env, timeout: 5000, windowsHide: true, maxBuffer: 256 * 1024 })).stdout.trim();
   if (resolve(await git('rev-parse', '--show-toplevel')).toLowerCase() !== resolve(cwd).toLowerCase()) throw new Error('FIRST_DEFENSE_REPOSITORY_ROOT_REQUIRED');
   const branch = await git('branch', '--show-current');
   if (branch !== requirements.branch) throw new Error('FIRST_DEFENSE_WRONG_BRANCH: use ' + requirements.branch);
-  if (await git('status', '--porcelain=v1', '--untracked-files=no')) throw new Error('FIRST_DEFENSE_TRACKED_CHANGES: commit tracked changes before distribution');
+  // Compare canonical content; status can report stale CRLF index-stat changes.
+  for (const extra of [[], ['--cached']]) {
+    if (await git('diff', ...extra, '--no-ext-diff', '--no-textconv', '--numstat')) throw new Error('FIRST_DEFENSE_TRACKED_CHANGES: commit tracked changes before distribution');
+  }
   const commit = await git('rev-parse', 'HEAD');
   for (const [label, baseline] of Object.entries(requirements.baselines)) {
     if (!/^[0-9a-f]{40}$/u.test(baseline)) throw new Error('FIRST_DEFENSE_INVALID_BASELINE');

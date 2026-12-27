@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "scope": "source-guard-Windows-EOL-regression",
+  "startedAt": "2026-12-27T20:46:58.971Z",
+  "passed": false,
+  "error": "R3_GATE_EXIT_1",
+  "finishedAt": "2026-12-27T20:47:03.984Z"
+}
