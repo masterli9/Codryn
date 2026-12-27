@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +15,9 @@ interface R2SmokeReport {
 async function runPackagedR2Smoke(): Promise<R2SmokeReport> {
   const executable = resolve(process.env.CODRYN_PACKAGED_EXE ?? 'apps/desktop/out/Codryn-win32-x64/Codryn.exe');
   if (!existsSync(executable)) throw new Error('Packaged Codryn.exe is missing.');
-  const directory = await mkdtemp(join(resolve('.r2-test-artifacts'), 'packaged-'));
+  const artifacts = resolve('.r2-test-artifacts');
+  await mkdir(artifacts, { recursive: true });
+  const directory = await mkdtemp(join(artifacts, 'packaged-'));
   try {
     const exitCode = await new Promise<number | null>((resolveExit, reject) => {
       const child = spawn(executable, ['--disable-gpu', '--r2-smoke', `--r2-user-data-dir=${directory}`, `--r2-node-executable=${process.execPath}`], { shell: false, windowsHide: true });
