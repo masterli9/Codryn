@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "status": "pending",
+  "stage": "prepared-awaiting-independent-review-and-new-package",
+  "runtimeExecuted": false,
+  "cleanWindowsOsVerified": false,
+  "cleanWindowsUserVerified": false,
+  "acO101Passed": false,
+  "source": "scripts/verify-r5-relocated-app.mjs",
+  "runReportMustUseNewFilename": true,
+  "limitations": [
+    "Fresh application profile under existing Windows account only.",
+    "No installer, GUI, clean account/OS or timed rehearsal evidence.",
+    "R5 price-card demo and standalone lockfile remain separate."
+  ]
+}
