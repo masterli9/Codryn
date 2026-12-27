@@ -16,7 +16,10 @@ export interface R0Infrastructure extends RunR0DiagnosticsDependencies {
   close(): void;
 }
 
-const selectedKeys = ['SystemRoot', 'PATH', 'TEMP', 'TMP', 'USERPROFILE'] as const;
+// Preserve explicit configuration isolation from the trusted parent process only when supplied.
+const selectedKeys = [
+  'SystemRoot', 'PATH', 'TEMP', 'TMP', 'USERPROFILE', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_GLOBAL'
+] as const;
 
 function childEnvironment(): Readonly<Record<string, string>> {
   const result: Record<string, string> = {

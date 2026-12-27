@@ -1,0 +1,11 @@
+# R5: předání izolovaného prostředí do R0 Gitu — 27. prosince 2026
+
+Oprava rozšiřuje seznam povolených proměnných prostředí R0 přesně o `GIT_CONFIG_NOSYSTEM` a `GIT_CONFIG_GLOBAL`. Hodnoty se přebírají pouze tehdy, když je výslovně dodal důvěryhodný rodičovský proces. Relokační ověření tak může zachovat vlastní `USERPROFILE` a nastavení `1` / `NUL` i uvnitř diagnostické sondy. Bez těchto proměnných zůstává dosavadní běžná diagnostika uživatelské konfigurace Gitu zachovaná.
+
+`LocalGitProbe` dostává stejný objekt prostředí jako profily procesů R0 a před každým Git příkazem ho kopíruje. Jeho zdroj nebylo potřeba změnit. Stále platí `GIT_TERMINAL_PROMPT=0` a `GCM_INTERACTIVE=Never`; libovolné další `GIT_CONFIG_*` ani ostatní proměnné prostředí se nepředávají. Nevznikla nová cesta vstupu z rendereru ani změna uživatelské konfigurace Gitu.
+
+Nový test má čtyři případy: obě proměnné s hodnotami `1` / `NUL`, obě chybějící, samostatná cesta globální konfigurace a samostatná hodnota systémového přepínače. Ověřuje přesný seznam klíčů, neměnnost prostředí, zákaz interaktivních výzev a odstranění syntetického tajemství i dalších `GIT_CONFIG_*`. Metody spouštění procesů a Git sondy jsou nahrazené odmítajícími testovacími funkcemi a nesmějí být zavolané. Vlastní dočasná SQLite databáze se zavírá a adresář se odstraňuje ve `finally`; proměnné i náhrady metod se obnovují.
+
+Původní kód: **1 passed / 3 failed**. Opravený konečný stav: **4 passed / 0 failed**. Před finálním během byly základní cesty v testu nastavené na syntetické hodnoty; první lint zachytil chybný escape syntetické cesty, po úpravě prošel. Cílené typy infrastruktury, cílený lint a kontrola hranic závislostí prošly; poslední kontrola prohledala 433 modulů a 1 590 vazeb. Skutečné výsledky a otisky souborů jsou v [JSON důkazu](r5-r0-git-environment-2026-12-27.json).
+
+Tento úzký důkaz nenahrazuje nový balíček, přemístěné spuštění aplikace, skutečnou klasifikaci credential helperu (pomocníka pro přihlášení Gitu), úplnou regresi ani přijetí na čistém účtu Windows. Globální čtení uživatelské konfigurace Gitu není touto opravou ve výrobku vypnuté. Žádné skutečné Git operace, modelové požadavky, instalace, staging, commit, push ani PR v rámci této opravy neproběhly.

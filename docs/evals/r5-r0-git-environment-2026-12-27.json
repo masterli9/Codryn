@@ -1,0 +1,115 @@
+{
+  "date": "2026-12-27",
+  "branch": "codex/r5-security-diagnostics",
+  "baseCommit": "556ca22de8adfcb6e2f0d2ef77d93d2d802c717f",
+  "runtime": "Node.js 24.19.0",
+  "scope": "R0 trusted-parent child environment allowlist",
+  "source": {
+    "path": "backend/infrastructure/src/create-r0-infrastructure.ts",
+    "beforeSha256": "5d1ff9e565d18c39cd906e09fb224ca1c3b470bbd837a1198d41f2900f197987",
+    "afterSha256": "0858c7d5370df261fe751bf3459fa13697d91159eeb941108a6795a51618e159"
+  },
+  "test": {
+    "path": "backend/infrastructure/test/r0-child-environment.test.ts",
+    "sha256": "90b38398f92e38eb375b0fdc2c23d670cda2e1c502849c3cf9b46e56c1c42960"
+  },
+  "red": {
+    "passed": 1,
+    "failed": 3,
+    "pending": 0,
+    "success": false,
+    "tests": [
+      {
+        "title": "R0 child environment 'forwards explicit isolated Git config…'",
+        "status": "failed",
+        "durationMs": 50.1875,
+        "failures": [
+          "AssertionError: expected undefined to be '1' // Object.is equality"
+        ]
+      },
+      {
+        "title": "R0 child environment 'preserves default Git configuration w…'",
+        "status": "passed",
+        "durationMs": 26.516799999999876,
+        "failures": []
+      },
+      {
+        "title": "R0 child environment 'forwards a global configuration path …'",
+        "status": "failed",
+        "durationMs": 22.425500000000284,
+        "failures": [
+          "AssertionError: expected undefined to be 'C:\\owned fixture\\git.config' // Object.is equality"
+        ]
+      },
+      {
+        "title": "R0 child environment 'forwards the system configuration fla…'",
+        "status": "failed",
+        "durationMs": 22.545399999999972,
+        "failures": [
+          "AssertionError: expected undefined to be '0' // Object.is equality"
+        ]
+      }
+    ]
+  },
+  "green": {
+    "passed": 4,
+    "failed": 0,
+    "pending": 0,
+    "success": true,
+    "tests": [
+      {
+        "title": "R0 child environment 'forwards explicit isolated Git config…'",
+        "status": "passed",
+        "durationMs": 183.86810000000014,
+        "failures": []
+      },
+      {
+        "title": "R0 child environment 'preserves default Git configuration w…'",
+        "status": "passed",
+        "durationMs": 103.35150000000021,
+        "failures": []
+      },
+      {
+        "title": "R0 child environment 'forwards a global configuration path …'",
+        "status": "passed",
+        "durationMs": 84.85390000000007,
+        "failures": []
+      },
+      {
+        "title": "R0 child environment 'forwards the system configuration fla…'",
+        "status": "passed",
+        "durationMs": 90.57929999999988,
+        "failures": []
+      }
+    ]
+  },
+  "checks": [
+    {
+      "command": "node node_modules/vitest/vitest.mjs run backend/infrastructure/test/r0-child-environment.test.ts --project parallel --maxWorkers 1 --fileParallelism false --reporter json",
+      "exitCode": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --noEmit -p backend/infrastructure/tsconfig.json",
+      "exitCode": 0
+    },
+    {
+      "command": "node node_modules/eslint/bin/eslint.js backend/infrastructure/src/create-r0-infrastructure.ts backend/infrastructure/test/r0-child-environment.test.ts --max-warnings=0",
+      "exitCode": 0
+    },
+    {
+      "command": "node node_modules/dependency-cruiser/bin/dependency-cruise.mjs apps backend shared tests/support/src --config dependency-cruiser.config.mjs",
+      "exitCode": 0,
+      "modules": 433,
+      "dependencies": 1590
+    }
+  ],
+  "intermediateFailure": "First targeted lint rejected an unnecessary escape in a synthetic Windows test path. Replaced with C:/Windows; final targeted lint and unit rerun passed.",
+  "redFixtureNote": "The RED run preceded pinning SystemRoot/PATH/TEMP/TMP to synthetic fixture values. The same four cases and assertions ran after the fix; no application behavior changed in that test refinement.",
+  "limitations": [
+    "No actual child processes or Git probe inspection ran; both methods were stubbed to reject and asserted unused.",
+    "Owned temporary SQLite profile was closed and removed in finally; environment stubs and method spies were restored.",
+    "No packaged application, relocation, real credential-helper classification, full regression, or clean-account acceptance was exercised.",
+    "LocalGitProbe source was reviewed to confirm it receives and spreads the same environment object; it was not changed.",
+    "Default absence of both flags is preserved; ordinary Git helper diagnostic semantics are not globally disabled."
+  ]
+}
