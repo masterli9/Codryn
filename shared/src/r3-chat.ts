@@ -12,7 +12,6 @@ export const r3JobStateSchema = z.enum(['queued', 'running', 'stopping', 'finish
 export const r3TitleSchema = z.string().trim().min(1).max(120).refine(value => !value.includes('\0'));
 export const r3SubmitInputSchema = z.object({ requestId: uuidSchema, chatId: uuidSchema, task: z.string().trim().min(1).max(16_384).refine(value => !value.includes('\0')), maxSteps: z.number().int().min(1).max(32), mode: r3ModeSchema, retryOfRequestId: uuidSchema.optional(), references: r4ReferencesSchema.optional(), workflow: builtinWorkflowSchema.optional() }).strict();
 export const r3AcceptedSchema = z.object({ requestId: uuidSchema, messageId: uuidSchema, jobId: uuidSchema, duplicate: z.boolean() }).strict();
-export const r3ChatSchema = z.object({ id: uuidSchema, projectId: uuidSchema, title: r3TitleSchema, archived: z.boolean(), createdAt: isoTimestampSchema }).strict();
 export const r3MessageSchema = z.object({ id: uuidSchema, chatId: uuidSchema, requestId: uuidSchema, runId: uuidSchema.nullable(), retryOfRequestId: uuidSchema.nullable(), role: z.enum(['user', 'assistant']), text: z.string().refine(value => new TextEncoder().encode(value).length <= 64 * 1024), sequence: z.number().int().positive(), state: z.enum(['streaming', 'complete', 'interrupted']), createdAt: isoTimestampSchema, references: r4ReferencesSchema.default([]) }).strict();
 export const r3ProviderErrorSchema = z.object({ category: z.enum(['auth', 'rate_limit', 'timeout', 'interrupted', 'invalid_tool_call', 'provider']), retryAfterMs: z.number().int().nonnegative().max(120000).nullable() }).strict();
 export const r3RunViewSchema = z.object({
@@ -24,6 +23,8 @@ export const r3RunViewSchema = z.object({
   stepCount: z.number().int().nonnegative(), startedAt: isoTimestampSchema.nullable(), endedAt: isoTimestampSchema.nullable(),
   usage: z.object({ inputTokens: z.number().int().nonnegative(), outputTokens: z.number().int().nonnegative() }).strict().nullable(), providerError: r3ProviderErrorSchema.nullable()
 }).strict();
+export const r3AgentSummarySchema=r3RunViewSchema.pick({state:true,phase:true});
+export const r3ChatSchema = z.object({ id: uuidSchema, projectId: uuidSchema, title: r3TitleSchema, archived: z.boolean(), createdAt: isoTimestampSchema, agent: r3AgentSummarySchema.nullable().optional() }).strict();
 export type R3Mode = z.infer<typeof r3ModeSchema>;
 export type R3JobState = z.infer<typeof r3JobStateSchema>;
 export type R3ErrorCode = z.infer<typeof r3ErrorCodeSchema>;

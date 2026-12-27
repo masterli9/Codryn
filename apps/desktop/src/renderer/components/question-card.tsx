@@ -12,7 +12,7 @@ export function QuestionCard({question,answer,cancel}:{question:Question;answer:
     catch(error){setError(error instanceof Error?error.message:'Odpověď se nepodařilo potvrdit.');}
     finally{submitting.current=false;setPending(false);}
   };
-  return <section className="permission" aria-label="Upřesňující otázka">
+  return <section className="permission question-card" aria-label="Upřesňující otázka">
     <h2>{question.prompt}</h2><p>{question.reason}</p>
     <form onSubmit={event=>{event.preventDefault();void send(text.trim()?{kind:'text',text:text.trim()}:{kind:'option',optionId:choice});}}>
       <fieldset disabled={pending}><legend>Vyberte možnost nebo napište vlastní odpověď</legend>

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "scope": "consolidated-source-precommit",
+  "startedAt": "2026-12-27T20:34:39.655Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "85534f19a5c9a373ae157e792a254e575ca93945d280f4a77336491a0bfb6974",
+  "checks": [
+    {
+      "args": [
+        "C:\\Users\\andre\\AppData\\Local\\Author Software\\nvm\\installs\\v24.19.0\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 62717,
+      "passed": true,
+      "error": null
+    },
+    {
+      "args": [
+        "C:\\Users\\andre\\AppData\\Local\\Author Software\\nvm\\installs\\v24.19.0\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "lint"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 11452,
+      "passed": false,
+      "error": "R3_GATE_EXIT_1"
+    }
+  ],
+  "finishedAt": "2026-12-27T20:35:54.317Z",
+  "sourceHashAfter": "85534f19a5c9a373ae157e792a254e575ca93945d280f4a77336491a0bfb6974",
+  "passed": false
+}

@@ -39,3 +39,9 @@ repozitáři. Při každém novém úkolu nejdřív přečti tento soubor a
 - Pracuj na samostatné feature branchi; změny commituj po smysluplných celcích.
 - Před commitem ověř, že staging obsahuje jen změny tohoto úkolu.
 - Push a PR dělej pouze na výslovnou žádost autora.
+
+## Dokončení první obhajoby
+
+- Jediný společný základ je `codex/first-defense-finalization`; postup a role starých větví jsou v `docs/first-defense-source.md`. Pro nové dokončovací úkoly vycházej z této linie, ne ze starého mainu nebo dílčí UI/R5 větve.
+- Hlavní pracovní složka projektu má být na této větvi; ostatní worktree nepovažuj za zdroj finální verze. Nezasahuj do jejich rozpracovaných změn.
+- Finální distribuci vytvářej přes `npm run make` s kontrolou společného původu a aktuálního balíčku. Starší instalačka z jiné větve není finální verze pro obhajobu.

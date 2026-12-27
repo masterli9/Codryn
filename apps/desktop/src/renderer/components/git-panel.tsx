@@ -118,20 +118,20 @@ export function GitPanel({ client, projectId, busy, close, onChange }: { client:
       <section><h3>Commit</h3>
         <label>Zpráva commitu<textarea value={message} maxLength={4096} onChange={event => {setMessage(event.target.value);setConfirm(null);}} /></label>
         {proposal && <p className="meta">Upravitelný návrh ze souborů připravených v indexu.</p>}
-        <button disabled={pending || busy || !view.canCommit} onClick={() => void run(async snapshotId => {
+        <div className="actions"><button disabled={pending || busy || !view.canCommit} onClick={() => void run(async snapshotId => {
           const result = await client.call('git.suggestMessage', { projectId, snapshotId });
           if (result.sourceSnapshotId === current.current) { setMessage(result.message);setProposal(snapshotId); }
         })}>Navrhnout zprávu</button>
-        <button className="primary" disabled={pending || busy || !view.canCommit || !message.trim()} onClick={() => setConfirm('commit')}>Vytvořit commit</button>
+        <button className="primary" disabled={pending || busy || !view.canCommit || !message.trim()} onClick={() => setConfirm('commit')}>Vytvořit commit</button></div>
       </section>
       {confirm && <section aria-label="Potvrzení Git akce">
         <p>{confirm === 'switch' ? `Přepnout celý pracovní strom na větev ${branch}?` : 'Vytvořit místní commit z právě zobrazeného indexu?'}</p>
-        <button disabled={pending || busy} onClick={() => void run(async snapshotId => {
+        <div className="actions"><button disabled={pending || busy} onClick={() => void run(async snapshotId => {
           const next = confirm === 'switch' ? await client.call('git.switchBranch', { projectId, snapshotId, branch })
             : await client.call('git.commit', { projectId, snapshotId, message });
           apply(next); setConfirm(null); if (confirm === 'commit') setMessage(''); onChange();
         })}>Potvrdit {confirm === 'switch' ? 'přepnutí' : 'commit'}</button>
-        <button disabled={pending} onClick={() => setConfirm(null)}>Zrušit</button>
+        <button disabled={pending} onClick={() => setConfirm(null)}>Zrušit</button></div>
       </section>}
       <section><h3>Historie</h3>
         {!history ? <button disabled={pending || !view.head} onClick={() => void showHistory(0)}>Načíst historii</button> : <>

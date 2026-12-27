@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Konsolidace před první obhajobou — 27. prosince 2026
+
+- Autor zastavil další experiment s izolací a požádal o jedinou společnou finalizační linii. Základ je **codex/first-defense-finalization**, cílový pracovní adresář je hlavní složka projektu. Obsahuje R5 be64b51 a celou dokumentační větev e25592f, tedy i UI 96cc68e a konzultaci ccc1e63. [Závazný zdroj a role starých větví](docs/first-defense-source.md).
+- Nový token preflight nevytvořil kód ani nespustil nativní proces. R4/R5 zůstávají otevřené. Původní instalačka z bezpečnostní větve **neobsahuje nové UI**; její testy níže jsou historie této konkrétní identity. Společný strom prošel cílenými 199/199 testy ve 44 souborech; nový balíček ještě potřebuje vlastní identitu. [Integrační výsledky a limity](docs/evals/first-defense-consolidation-2026-12-27.md).
+- Konflikty zachovávají obě historie v tomto kontextu a kombinují R5 kontrolu živé DB/úplného profilu po zavření s novou UI záložkou Aktivita. Původní ostatní worktree, referenční PDF/ZIP ani chráněné příklady se nepřepisují.
+
 ## Navazující kritické závislosti a diagnostika R5 — 27. prosince 2026
 
 - Kandidát Forge 8.1.2 s úzce omezenými přepisy node-gyp 13.2.0 a webpack-dev-server 6.4.1 má platný audit **0 critical / 10 high / 16 moderate**. Skutečné přeložení vlastního nativního modulu a načtení v Electronu prošlo. Nový aktuální balíček, distribuční EXE/ZIP a základní packaged sada 4/4 prošly; úplné aplikační regrese zůstávají otevřené. [Důkazy a neúspěšné pokusy](docs/evals/r5-critical-dependencies-2026-12-27.md).
@@ -34,6 +40,12 @@
 - Cílená sada Gitu prošla 27/27. TypeScript non-Git průchod prošel; Git průchod dvakrát selhal, izolovaně ve fázi `wait-permission-0`. Konkrétní původ vnitřního timeoutu není potvrzený. Tyto výsledky nenahrazují neúspěšnou úplnou regresi, desktopovou bránu ani otevřené Git bezpečnostní podmínky.
 - Nový balíček prošel sestavením, pěti packaged fázemi klíče a cíleným desktopovým testem ukládání/restartu/nahrazení/odstranění (1 passed / 1 skipped filtrem). Celá packaged invokace selhala v Git workflow na `permission_answer` s timeoutem; non-Git a cancel se v ní neprovedly. Přesná identita a omezení jsou v diagnostickém záznamu. Typy, lint a hranice závislostí prošly; síťový audit npm nemá platný výsledek kvůli `ECONNRESET`.
 - Výsledky, neúspěšné pokusy a hranice důkazů jsou v [diagnostickém záznamu](docs/evals/r4-security-diagnostics-2026-12-20.md). [Příprava R5](docs/r5-readiness.md) odděluje dosavadní technické fixture od nutného shodného živého/fake dema, čisté instalace, videa a generální zkoušky. Nové placené požadavky nebyly autorizované ani spuštěné.
+## Hlavní UI a lokální koncepty — 16. prosince 2026
+
+- Autor po hloubkovém UI review výslovně zvolil ukládání rozepsaných konceptů lokálně přes backend až do odeslání nebo výslovného smazání. Koncept je po chatu, zahrnuje text, reference, postup a metadata nejistého odeslání; obsah referencovaných souborů se do konceptu nekopíruje.
+- Migrace 18 a úzké validované IPC zachovávají backend jako zdroj pravdy a renderer bez Node API. Verze chrání novější koncept před opožděným přepsáním či smazáním. Při náhlém výpadku není garantována editace, která ještě nedorazila do backendu.
+- Reakce na review, aktuální lokální commity, automatické kontroly i skutečné vizuální pokrytí a jeho omezení jsou v [záznamu úprav UI](docs/design/reviews/2026-12-16-ui-review-followup.md). Výchozí skóre 24/40 nebylo po opravách znovu měřeno; nejde o přijetí celého R4.
+- Navazující sjednocení odsazení a prosincové stavy agenta používají backendový souhrn posledního či aktivního běhu i v seznamu chatů; dokončení se nevydává za ověření výsledku. Zjištění, vizuální průchod a omezení jsou v [review odsazení a stavů agenta](docs/design/reviews/2026-12-16-spacing-agent-states.md).
 
 ## Integrační review R4 — 12. prosince 2026
 

@@ -3,7 +3,7 @@ import type { R3IpcResponse,R3ErrorCode } from '@codryn/shared';
 import type { R3Infrastructure } from '@codryn/infrastructure';
 export interface R3Sender {readonly id:number;readonly mainFrame:{readonly url:string};isDestroyed():boolean;send(channel:string,value:unknown):void}
 export interface R3SenderEvent {readonly sender:R3Sender;readonly senderFrame:{readonly url:string}|null}
-export type R3Services=Pick<R3Infrastructure,'projects'|'chats'|'manager'|'snapshot'|'history'|'inspectRun'|'activity'|'diff'|'revert'|'output'|'answerPermission'|'settings'|'stop'|'contextMap'|'referenceSearch'|'referencePermit'|'localGit'|'questionCurrent'|'answerQuestion'>;
+export type R3Services=Pick<R3Infrastructure,'drafts'|'projects'|'chats'|'manager'|'snapshot'|'history'|'inspectRun'|'activity'|'diff'|'revert'|'output'|'answerPermission'|'settings'|'stop'|'contextMap'|'referenceSearch'|'referencePermit'|'localGit'|'questionCurrent'|'answerQuestion'>;
 export function assertR3Sender(event:{sender:Pick<R3Sender,'id'|'isDestroyed'>;senderFrame:{url:string}|null},main:Pick<R3Sender,'id'|'mainFrame'|'isDestroyed'>,entry:string):void {
   if(main.isDestroyed()||event.sender.isDestroyed()||event.sender.id!==main.id||event.senderFrame!==main.mainFrame||event.senderFrame.url!==new URL(entry).href)throw new Error('R3_SENDER_REJECTED');
 }
@@ -41,6 +41,8 @@ export function createR3Handler(dependencies:{services:R3Services|undefined;asse
         case 'context.map.status':value=services.contextMap.status(request.projectId);break;
         case 'context.map.init':value=services.contextMap.init(request.projectId);break;
         case 'context.map.cancel':value=services.contextMap.cancel(request.projectId);break;
+        case 'chat.draft.get':value=services.drafts.get(request.chatId);break;
+        case 'chat.draft.save':value=services.drafts.save(request.chatId,request.draft,request.expectedRevision);break;
         case 'chat.create':value=await services.chats.create(request.projectId,request.title);break;
         case 'chat.list':value=await services.chats.list(request.projectId,request.archived);break;
         case 'chat.rename':value=await services.chats.rename(request.projectId,request.chatId,request.title);break;

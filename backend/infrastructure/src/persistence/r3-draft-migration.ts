@@ -1,0 +1,1 @@
+export const r3DraftSql=`CREATE TABLE chat_drafts(chat_id TEXT PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,revision INTEGER NOT NULL CHECK(revision>0),draft_json TEXT,updated_at TEXT NOT NULL) STRICT;`;

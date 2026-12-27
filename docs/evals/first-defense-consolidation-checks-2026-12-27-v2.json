@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "scope": "consolidated-source-precommit",
+  "startedAt": "2026-12-27T20:36:42.042Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "85534f19a5c9a373ae157e792a254e575ca93945d280f4a77336491a0bfb6974",
+  "checks": [
+    {
+      "args": [
+        "C:\\Users\\andre\\AppData\\Local\\Author Software\\nvm\\installs\\v24.19.0\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck",
+        "--workspace",
+        "@codryn/infrastructure"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 8459,
+      "passed": true,
+      "error": null
+    },
+    {
+      "args": [
+        "C:\\Users\\andre\\AppData\\Local\\Author Software\\nvm\\installs\\v24.19.0\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "lint"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 10217,
+      "passed": true,
+      "error": null
+    },
+    {
+      "args": [
+        "C:\\Users\\andre\\AppData\\Local\\Author Software\\nvm\\installs\\v24.19.0\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "check:deps"
+      ],
+      "timeoutMs": 120000,
+      "durationMs": 14889,
+      "passed": true,
+      "error": null
+    },
+    {
+      "args": [
+        "--test",
+        "scripts/first-defense-source.test.mjs"
+      ],
+      "timeoutMs": 60000,
+      "durationMs": 6466,
+      "passed": true,
+      "error": null
+    },
+    {
+      "args": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "apps/desktop/test",
+        "shared/test",
+        "backend/infrastructure/test/chat-draft-store.test.ts",
+        "backend/infrastructure/test/r3-chat-persistence.test.ts",
+        "backend/infrastructure/test/r3-projection-store.test.ts",
+        "backend/infrastructure/test/r3-draft-upgrade.test.ts",
+        "backend/infrastructure/test/r2-initialization-cancellation.test.ts",
+        "backend/infrastructure/test/r3-observer-cancellation.test.ts",
+        "backend/infrastructure/test/r0-child-environment.test.ts",
+        "--maxWorkers=1",
+        "--no-file-parallelism",
+        "--bail=1",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile=docs/evals/first-defense-consolidation-tests-2026-12-27-v2.json"
+      ],
+      "timeoutMs": 300000,
+      "durationMs": 67794,
+      "passed": false,
+      "error": "R3_GATE_EXIT_1"
+    }
+  ],
+  "finishedAt": "2026-12-27T20:38:29.955Z",
+  "sourceHashAfter": "85534f19a5c9a373ae157e792a254e575ca93945d280f4a77336491a0bfb6974",
+  "passed": false
+}

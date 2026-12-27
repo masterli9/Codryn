@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "scope": "targeted-suite-after-migration-fixture-correction",
+  "startedAt": "2026-12-27T20:41:09.488Z",
+  "node": "v24.19.0",
+  "sourceHashBefore": "85534f19a5c9a373ae157e792a254e575ca93945d280f4a77336491a0bfb6974",
+  "checks": [
+    {
+      "args": [
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "apps/desktop/test",
+        "shared/test",
+        "backend/infrastructure/test/chat-draft-store.test.ts",
+        "backend/infrastructure/test/r3-chat-persistence.test.ts",
+        "backend/infrastructure/test/r3-projection-store.test.ts",
+        "backend/infrastructure/test/r3-draft-upgrade.test.ts",
+        "backend/infrastructure/test/r2-initialization-cancellation.test.ts",
+        "backend/infrastructure/test/r3-observer-cancellation.test.ts",
+        "backend/infrastructure/test/r0-child-environment.test.ts",
+        "--maxWorkers=1",
+        "--no-file-parallelism",
+        "--bail=1",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile=docs/evals/first-defense-consolidation-tests-2026-12-27-v5.json"
+      ],
+      "timeoutMs": 300000,
+      "durationMs": 64586,
+      "passed": true,
+      "error": null
+    }
+  ],
+  "finishedAt": "2026-12-27T20:42:14.227Z",
+  "sourceHashAfter": "85534f19a5c9a373ae157e792a254e575ca93945d280f4a77336491a0bfb6974",
+  "passed": true
+}

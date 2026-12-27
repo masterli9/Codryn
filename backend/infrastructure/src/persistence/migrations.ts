@@ -1,3 +1,4 @@
+import { r3DraftSql } from './r3-draft-migration.js';
 import { createHash } from 'node:crypto';
 import { r2ChangeDataSql } from './r2-change-migration.js';
 import { r2BaselineSql } from './r2-baseline-migration.js';
@@ -249,5 +250,6 @@ export const migrations: readonly Migration[] = [
   { version: 14, name: 'r4_check_inputs', sql: r4CheckInputsSql, checksum: sha256(r4CheckInputsSql) },
   { version: 15, name: 'r4_workspace_git', sql: r4WorkspaceSql, checksum: sha256(r4WorkspaceSql) },
   { version: 16, name: 'r4_durable_questions', sql: r4QuestionSql, checksum: sha256(r4QuestionSql) },
-  { version: 17, name: 'r4_project_opening_mode', sql: r4ProjectOpeningModeSql, checksum: sha256(r4ProjectOpeningModeSql) }
+  { version: 17, name: 'r4_project_opening_mode', sql: r4ProjectOpeningModeSql, checksum: sha256(r4ProjectOpeningModeSql) },
+  {version:18,name:'r3_local_chat_drafts',sql:r3DraftSql,checksum:sha256(r3DraftSql)}
 ];

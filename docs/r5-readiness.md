@@ -1,5 +1,7 @@
 # R5 — příprava první obhajoby
 
+Aktuální společný zdroj pro další dokončení: **codex/first-defense-finalization** v hlavní složce projektu. [Pravidla větví](first-defense-source.md), [nová integrační kontrola 199/199](evals/first-defense-consolidation-2026-12-27.md). Níže uvedené dosavadní balíčky bezpečnostní větve nejsou důkaz nově spojeného UI/R5 stromu.
+
 Stav k 27. prosinci 2026: **příprava, R4 ani R5 nejsou přijaté**.
 Historický výchozí main po fetchi: `611bc20edc70fafe99c4323bf2d17e1d5979fd76`.
 Tento dokument nemění [PRD v1.1](../PRD_v1.1.md) ani
