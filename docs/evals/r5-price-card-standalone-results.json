@@ -1,0 +1,91 @@
+[
+  {
+    "name": "resolve:react",
+    "status": "PASS"
+  },
+  {
+    "name": "resolve:react-dom",
+    "status": "PASS"
+  },
+  {
+    "name": "resolve:typescript",
+    "status": "PASS"
+  },
+  {
+    "name": "resolve:vitest",
+    "status": "PASS"
+  },
+  {
+    "name": "resolve:vite",
+    "status": "PASS"
+  },
+  {
+    "name": "resolve:jsdom",
+    "status": "PASS"
+  },
+  {
+    "name": "initial:types",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 904,
+    "summary": []
+  },
+  {
+    "name": "initial:tests",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 2866,
+    "summary": [
+      " Test Files  2 passed (2)",
+      "      Tests  2 passed (2)",
+      "   Duration  2.17s (transform 58ms, setup 0ms, import 186ms, tests 21ms, environment 1.60s)"
+    ]
+  },
+  {
+    "name": "initial:build",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 1245,
+    "summary": [
+      "✓ built in 763ms"
+    ]
+  },
+  {
+    "name": "reference:types",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 785,
+    "summary": []
+  },
+  {
+    "name": "reference:tests",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 2500,
+    "summary": [
+      " Test Files  2 passed (2)",
+      "      Tests  8 passed (8)",
+      "   Duration  1.97s (transform 58ms, setup 0ms, import 210ms, tests 36ms, environment 1.39s)"
+    ]
+  },
+  {
+    "name": "reference:build",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 1085,
+    "summary": [
+      "✓ built in 756ms"
+    ]
+  },
+  {
+    "name": "reference:oracle",
+    "status": "PASS",
+    "exitCode": 0,
+    "durationMs": 1559,
+    "summary": [
+      " Test Files  1 passed (1)",
+      "      Tests  8 passed (8)",
+      "   Duration  1.04s (transform 50ms, setup 0ms, import 117ms, tests 34ms, environment 709ms)"
+    ]
+  }
+]

@@ -46,9 +46,11 @@ a matematické zaokrouhlení na celé Kč včetně 105 → 95. Offline příprav
 `9fd9b5b` je dokončená a [ověřená 11/11 kontrolami](evals/r5-demo-preparation-2026-12-26.md):
 počátek i reference prošly typy, testy a buildem, nezávislé kontroly skutečně
 vykreslily React a klikaly na checkbox; obnova otisků zachovala ruční poznámku.
-Použity byly instalované závislosti worktree. Samostatný fixture lockfile,
-čisté Windows 11 a skutečný živý/fake průchod nástroji Codrynu zůstávají
-PENDING. Výsledek neuzavírá 10/10, výpadek API ani přijetí evidence a není
+Původní běh použil instalované závislosti worktree. Nová [samostatná příprava](evals/r5-price-card-standalone-2026-12-28.md)
+má vlastní lockfile, ověřenou offline instalaci a lokální závislosti mimo
+pracovní strom; typy, sestavení a 18 testů prošly. Vyžaduje naplněnou npm cache.
+Čistý testovací účet Windows 11 a skutečný živý/fake průchod nástroji Codrynu
+zůstávají PENDING. Výsledek neuzavírá 10/10, výpadek API ani přijetí evidence a není
 souhlasem s placenými požadavky.
 
 ## Co lze připravovat nezávisle
@@ -63,8 +65,8 @@ datovaný důkaz. Release větev ani obhajovací tag zatím nevznikají.
 
 1. Použít připravenou [cenovou kartičku](../tests/support/fixtures/r5-price-card/README.md)
    se zmrazeným počátkem, přesným zadáním a oddělenou referencí. Offline
-   ověření je hotové v rozsahu uvedeném výše; před čistou instalací zbývá
-   samostatný fixture lockfile. Podklady samy nedokládají průchod Codrynem.
+   ověření je hotové v rozsahu uvedeném výše včetně samostatného lockfile.
+   Podklady samy nedokládají průchod Codrynem.
 2. Pro tentýž úkol připravit živý i fake scénář se stejnou očekávanou změnou,
    relevantní kontrolou, diffem a bezpečným návratem. Fake musí být viditelně
    označen jako připravený model, používat skutečný backend a nevyžadovat API.

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "scenario": "r5-price-card-v1",
+  "manifest": "../initial/package.json",
+  "manifestSha256": "1a0f3e3adc6ed8655a7ee2cb5a25cd2808484cd3112bcbe362ab1e5238aa9444",
+  "lockSha256": "4ef14953c7ea84a863e767328a49a6dbdaa2ffb7b49fcb2561247e4a688ef3bd",
+  "sourceRootLockSha256": "bfb5735c2b742ed0c07f5289cd20684d8612afd733c70628b2ed11240dce082b",
+  "baselineSha256": "1999d4abacb0930f79dbe60dfe3b321b37bbdebe4cba70f997c74430186fd6c5",
+  "scenarioSha256": "0e047a0b859fed97826c9cf2c981804c27811d80186287652417c4af4ccc6feb",
+  "node": "24.19.0",
+  "npm": "11.17.0",
+  "lockfileVersion": 3,
+  "packageEntriesIncludingRoot": 138,
+  "origin": "Root lockfile, workspace and link entries removed, root manifest replaced, npm offline lockfile pruning"
+}

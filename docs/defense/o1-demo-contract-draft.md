@@ -29,7 +29,7 @@ Přesné počáteční obsahy jsou zmrazené v sousedním `baseline-sha256.json`
 
 | Počáteční soubor | Navržený počáteční stav | Agent smí změnit |
 | --- | --- | --- |
-| `package.json` | Přesné verze React/TS, test a kontrola typů; zatím instalované závislosti worktree, vlastní lockfile PENDING | Ne |
+| `package.json` | Přesné verze React/TS, test a kontrola typů; [samostatný lockfile a offline postup](../../tests/support/fixtures/r5-price-card/standalone/README.md) ověřeny mimo worktree | Ne |
 | `tsconfig.json`, `vitest.config.ts`, `index.html` | Funkční konfigurace a vstup stránky | Ne |
 | `src/main.tsx`, `src/style.css` | Připojení Reactu a čitelná kartička | Ne |
 | `src/PriceCard.tsx` | Skutečná React komponenta, pouze základní cena | Ano |
@@ -57,8 +57,9 @@ svázané s týmž během podle FR-CHAT-19–21 / FR-ORCH-11; nezastupují oprá
 
 ## Průchod a shoda živé a záložní varianty
 
-1. Otevřít připravený Git projekt; ukázat čistý výchozí stav přes čtecí nástroj
-   `vcsRead` a zadat uvedený úkol. Git slouží k čtení, bez stage či commitu.
+1. Otevřít připravený Git projekt; ukázat čistý výchozí stav v existujícím Git
+   panelu a zadat uvedený úkol. Model nemá nástroj `vcsRead`; tento krok provádí
+   předvádějící. Git slouží k čtení, bez stage či commitu.
 2. Cíleně přečíst komponentu a výpočet, vyhledat relevantní TS symbol;
    položit a uložit výše uvedenou otázku, pokračovat po odpovědi právě jednou.
 3. Upravit jen povolené soubory. Testovací příkaz vyžádá samostatné oprávnění
