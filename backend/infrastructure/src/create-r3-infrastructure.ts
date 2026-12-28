@@ -180,20 +180,32 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         const scanner=observers.get(projectId);
         if(!scanner)throw new Error('R3_INTERNAL');
         const controller = new AbortController();
-        const deadline = AbortSignal.timeout(5000);
-        const scanSignal = AbortSignal.any([controller.signal, deadline]);
+        const queueDeadline = AbortSignal.timeout(5000);
+        const queueSignal = AbortSignal.any([controller.signal, queueDeadline]);
+        let scanSignal = queueSignal;
         const pending = filesystemEffect(projectId, async () => {
-          const result = await scanner.inspect(scanSignal);
-          scanSignal.throwIfAborted();
-          return result;
-        }, scanSignal).catch(error => {
-          // Git can normalize an expired deadline to a generic cancellation.
-          if (deadline.aborted && scanSignal.reason === deadline.reason) {
-            throw Object.assign(new Error('R3_WORKSPACE_SCAN_TIMEOUT'), { name: 'TimeoutError' });
+          // The queue deadline ends at grant. Only the scan deadline and the
+          // last subscriber's cancellation apply while the lock is held.
+          const scanDeadline = AbortSignal.timeout(5000);
+          scanSignal = AbortSignal.any([controller.signal, scanDeadline]);
+          try {
+            const result = await scanner.inspect(scanSignal);
+            scanSignal.throwIfAborted();
+            return result;
+          } catch (error) {
+            // Git can normalize an expired deadline to a generic cancellation.
+            if (scanDeadline.aborted && scanSignal.reason === scanDeadline.reason) {
+              throw Object.assign(new Error('R3_WORKSPACE_SCAN_TIMEOUT'), { name: 'TimeoutError' });
+            }
+            throw error;
+          }
+        }, queueSignal).catch(error => {
+          if (scanSignal === queueSignal && queueDeadline.aborted && queueSignal.reason === queueDeadline.reason) {
+            throw Object.assign(new Error('R3_WORKSPACE_QUEUE_TIMEOUT'), { name: 'TimeoutError' });
           }
           throw error;
         }).finally(() => scans.delete(projectId));
-        const scan = { pending, controller, signal: scanSignal, subscribers: 0 };
+        const scan = { pending, controller, get signal() { return scanSignal; }, subscribers: 0 };
         scans.set(projectId, scan);
         return joinScan(scan, signal);
       }};

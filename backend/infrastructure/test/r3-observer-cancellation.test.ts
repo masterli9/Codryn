@@ -92,10 +92,67 @@ describe('R3 shared observer cancellation', () => {
     } finally { drain.resolve(); await input.close(); }
   });
 
-  it.each(['late result', 'Git cancellation'])('reports the shared deadline as TimeoutError after %s', async outcome => {
+  it('removes a timed-out queued observation without starting the scanner', async () => {
+    const input = await fixture();
+    const entered = deferred(), release = deferred(), queue = new AbortController();
+    const writer = workspaceAccess.mutate(input.root, new AbortController().signal, async () => {
+      entered.resolve();
+      await release.promise;
+    });
+    const inspect = vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockResolvedValue(observation);
+    try {
+      await entered.promise;
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(queue.signal);
+      const background = input.observer.inspect(new AbortController().signal);
+      const expected = expect(background).rejects.toMatchObject({ name: 'TimeoutError', message: 'R3_WORKSPACE_QUEUE_TIMEOUT' });
+      expect(timeout.mock.calls).toEqual([[5000]]);
+      queue.abort();
+      await expected;
+      release.resolve();
+      await writer;
+      expect(inspect).not.toHaveBeenCalled();
+      await expect(input.observer.inspect(new AbortController().signal)).resolves.toEqual(observation);
+      expect(inspect).toHaveBeenCalledTimes(1);
+    } finally { release.resolve(); await writer; await input.close(); }
+  });
+
+  it('allows the model to share a scan after the writer releases the lock and the queue deadline expires', async () => {
+    const input = await fixture();
+    const entered = deferred(), release = deferred(), started = deferred(), finish = deferred();
+    const queue = new AbortController(), execution = new AbortController();
+    const writer = workspaceAccess.mutate(input.root, new AbortController().signal, async () => {
+      entered.resolve();
+      await release.promise;
+    });
+    const inspect = vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(async signal => {
+      started.resolve();
+      await finish.promise;
+      if (signal.aborted) throw new Error('R2_GIT_CANCELLED');
+      return observation;
+    });
+    try {
+      await entered.promise;
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(queue.signal).mockReturnValueOnce(execution.signal);
+      const background = input.observer.inspect(new AbortController().signal);
+      expect(inspect).not.toHaveBeenCalled();
+      release.resolve();
+      await started.promise;
+      const model = input.observer.inspect(new AbortController().signal);
+      queue.abort();
+      const late = input.observer.inspect(new AbortController().signal);
+      finish.resolve();
+      const results = await Promise.allSettled([background, model, late]);
+      expect(results).toEqual(Array(3).fill({ status: 'fulfilled', value: observation }));
+      expect(timeout.mock.calls).toEqual([[5000], [5000]]);
+      expect(inspect).toHaveBeenCalledTimes(1);
+    } finally { release.resolve(); finish.resolve(); await writer; await input.close(); }
+  });
+
+  it.each(['late result', 'Git cancellation'])('reports the execution deadline as TimeoutError after %s', async outcome => {
     const input = await fixture();
     const deadline = new AbortController(), started = deferred(), release = deferred();
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+      .mockReturnValueOnce(new AbortController().signal).mockReturnValueOnce(deadline.signal);
     vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(async signal => {
       started.resolve();
       await release.promise;
@@ -106,8 +163,9 @@ describe('R3 shared observer cancellation', () => {
     try {
       await started.promise;
       const joined = input.observer.inspect(new AbortController().signal);
-      expect(timeout.mock.calls).toEqual([[5000]]);
+      expect(timeout.mock.calls).toEqual([[5000], [5000]]);
       deadline.abort(new Error('fixture-secret'));
+      await expect(input.observer.inspect(new AbortController().signal)).rejects.toThrow('R3_PROJECT_BUSY');
       release.resolve();
       const expected = { name: 'TimeoutError', message: 'R3_WORKSPACE_SCAN_TIMEOUT' };
       await Promise.all([expect(first).rejects.toMatchObject(expected), expect(joined).rejects.toMatchObject(expected)]);
@@ -156,7 +214,8 @@ describe('R3 shared observer cancellation', () => {
     const input = await fixture();
     const controller = new AbortController(), reason = new Error('owning request deadline');
     const deadline = new AbortController();
-    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
+    vi.spyOn(AbortSignal, 'timeout')
+      .mockReturnValueOnce(new AbortController().signal).mockReturnValueOnce(deadline.signal);
     const created = input.observer.inspect(controller.signal);
     const rejected = expect(created).rejects.toBe(reason);
     let settled = false;
