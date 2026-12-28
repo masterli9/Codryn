@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { r3ModelDescriptor, type ModelAdapter } from '@codryn/core';
+import { typescriptQueryOutputSchema } from '@codryn/shared';
 import type { ModelRequest, ModelStreamEvent } from '@codryn/shared';
 import { readBoundedContextFile } from '../filesystem/read-bounded-context-file.js';
 
@@ -87,6 +88,7 @@ function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
   const history = request.history ?? [];
   requireCondition(history.length === (step - 1) * 2 && request.previousToolResults.length === step - 1);
   let latest: Record<string, unknown> = {};
+  let limitedDefinition = false;
   for (let i = 0; i < step - 1; i++) {
     const role = roles[i]; const assistant = history[i * 2]; const tool = history[i * 2 + 1];
     requireCondition(role && assistant?.kind === 'assistant' && assistant.calls.length === 1 && tool?.kind === 'tool');
@@ -97,7 +99,17 @@ function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
     if (role.tool === 'file.read') {
       requireCondition(output.status === 'stale' || (output.path === role.path && output.contentHash === baseline[role.path ?? '']));
     } else if (role.tool === 'typescript.query') {
-      requireCondition(output.status === 'stale' || (output.status === 'ok' && Array.isArray(output.items) && output.items.length > 0));
+      if (output.status !== 'stale') {
+        const parsed = typescriptQueryOutputSchema.safeParse(output);
+        requireCondition(parsed.success);
+        const query = parsed.data;
+        requireCondition(query.mode === 'configured' && !query.truncated && query.targetHash === baseline['src/price.ts']
+          && query.policyRevision !== null && query.items.length > 0
+          && query.items.every(item => item.path === 'src/price.ts')
+          && query.items.some(item => item.name === 'calculatePrice')
+          && (query.status === 'ok' || (query.status === 'limited' && query.reason === 'dependency_unavailable')));
+        limitedDefinition = query.status === 'limited';
+      }
     } else if (role.tool === 'ask_user') {
       requireCondition(output.kind === 'option' && output.optionId === 'whole');
     } else if (role.tool === 'file.patch') {
@@ -114,7 +126,9 @@ function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
   if (role.tool === 'file.read') args = { path: role.path };
   else if (role.tool === 'typescript.query') args = { kind: 'definition', path: role.path, symbol: 'calculatePrice', maxResults: 20 };
   else if (role.tool === 'ask_user') args = {
-    reason: 'Zaokrouhlení ovlivní výpočet i zobrazení ceny.',
+    reason: limitedDefinition
+      ? 'Definice byla nalezena s omezenými typy závislostí. Samostatná kontrola typů následuje. Zaokrouhlení ovlivní výpočet i zobrazení ceny.'
+      : 'Zaokrouhlení ovlivní výpočet i zobrazení ceny.',
     prompt: 'Jak zaokrouhlit výslednou cenu? Ovlivní to výpočet i zobrazení.',
     options: [{ id: 'whole', label: 'Na celé Kč' }, { id: 'decimal', label: 'Na dvě desetinná místa' }, { id: 'custom', label: 'Vlastní odpověď' }]
   };

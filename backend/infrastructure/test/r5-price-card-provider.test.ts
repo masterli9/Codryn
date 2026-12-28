@@ -6,7 +6,7 @@ import type { JsonValue, ModelRequest, ModelTurn, ToolResult } from '@codryn/sha
 import { createR2Project } from '@codryn/test-support';
 import { expect, it } from 'vitest';
 import { createR3Provider } from '../src/model/r3-provider-factory.js';
-import { isPriceCardDemo } from '../src/model/price-card-demo-scenario.js';
+import { isPriceCardDemo, priceCardDemoModel } from '../src/model/price-card-demo-scenario.js';
 import { ModelTurnFreshness } from '../src/context/model-turn-freshness.js';
 import { ContextPathPolicy } from '../src/filesystem/context-path-policy.js';
 import { FileWorkspaceObserver } from '../src/filesystem/workspace-observer.js';
@@ -61,6 +61,58 @@ it('retains the original sum demo', async () => {
       expect(events).toMatchObject([{ type: 'tool_call', call: { toolId: 'text.search' } }, { type: 'completed' }]);
     } finally { provider.dispose(); }
   } finally { await fixture.close(); }
+});
+
+const priceHash = '3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a';
+const cardHash = '8349acb9c4bb6d8a6939215549581961c975f08758432d000e9da172712a3637';
+const definitionItem = { path: 'src/price.ts', name: 'calculatePrice', line: 1, column: 17, endLine: 1, endColumn: 31 };
+const definition = {
+  status: 'limited', mode: 'configured', reason: 'dependency_unavailable', revision: 1,
+  targetHash: priceHash, policyRevision: 'a'.repeat(64), truncated: false,
+  items: [definitionItem]
+};
+const queryCases: Array<[string, JsonValue, 'tool_call' | 'failed']> = [
+  ['configured limited definition', definition, 'tool_call'],
+  ['complete definition', { ...definition, status: 'ok', reason: null }, 'tool_call'],
+  ['worker failure', { ...definition, reason: 'worker_failed' }, 'failed'],
+  ['worker timeout', { ...definition, reason: 'worker_timeout' }, 'failed'],
+  ['budget exceeded', { ...definition, reason: 'budget_exceeded' }, 'failed'],
+  ['fallback', { ...definition, mode: 'fallback' }, 'failed'],
+  ['empty items', { ...definition, items: [] }, 'failed'],
+  ['wrong target hash', { ...definition, targetHash: 'b'.repeat(64) }, 'failed'],
+  ['foreign path', { ...definition, items: [{ ...definitionItem, path: 'src/other.ts' }] }, 'failed'],
+  ['wrong symbol', { ...definition, items: [{ ...definitionItem, name: 'other' }] }, 'failed'],
+  ['truncated', { ...definition, truncated: true }, 'failed'],
+  ['invalid schema', { ...definition, revision: -1 }, 'failed']
+];
+
+it.each(queryCases)('handles %s before asking the question', async (_name, query, expected) => {
+  const model = priceCardDemoModel('C:/fixture');
+  const signal = AbortSignal.timeout(10000);
+  const history: ModelTurn[] = [];
+  const results: ToolResult[] = [];
+  const request: ModelRequest = { runId: randomUUID(), task: 'Přidej možnost zapnout slevu 10 %, zobraz výslednou cenu a doplň deterministické testy.',
+    project: { id: randomUUID() }, context: [], tools: [], history, previousToolResults: results };
+  for (let step = 1; step <= 4; step++) {
+    const events = [];
+    for await (const event of model.stream({ ...request, stepProgress: { currentStep: step, maxSteps: 16 } }, signal)) events.push(event);
+    const event = events[0];
+    if (step === 4) {
+      expect(event?.type).toBe(expected);
+      if (expected === 'tool_call') expect(event).toMatchObject({ call: { toolId: 'ask_user' } });
+      if (_name === 'configured limited definition') {
+        expect(event).toMatchObject({ call: { arguments: { reason: expect.stringContaining('omezenými typy závislostí') } } });
+        expect(event).toMatchObject({ call: { arguments: { reason: expect.stringContaining('kontrola typů následuje') } } });
+      }
+      return;
+    }
+    if (event?.type !== 'tool_call') throw new Error('Missing tool call');
+    const output: JsonValue = step === 1 ? { path: 'src/PriceCard.tsx', contentHash: cardHash }
+      : step === 2 ? { path: 'src/price.ts', contentHash: priceHash } : query;
+    const result: ToolResult = { ok: true, callId: event.call.callId, output };
+    history.push({ kind: 'assistant', text: '', calls: [event.call] }, { kind: 'tool', result });
+    results.push(result);
+  }
 });
 
 it('continues once after the answer through real history redaction and rejects a different choice', async () => {
@@ -123,7 +175,10 @@ it('continues once after the answer through real history redaction and rejects a
         output = { path, content, contentHash: createHash('sha256').update(content).digest('hex'), truncated: false };
       } else if (call.toolId === 'typescript.query') {
         const snapshot = await observe();
-        output = { status: 'ok', revision: snapshot.revision, policyRevision: await policy.refresh(), items: [{ path: 'src/price.ts' }] };
+        output = { status: 'limited', mode: 'configured', reason: 'dependency_unavailable', revision: snapshot.revision,
+          targetHash: createHash('sha256').update(await readFile(join(root, 'src/price.ts'))).digest('hex'),
+          policyRevision: await policy.refresh(), truncated: false,
+          items: [{ path: 'src/price.ts', name: 'calculatePrice', line: 1, column: 17, endLine: 1, endColumn: 31 }] };
       } else if (call.toolId === 'ask_user') {
         output = { kind: 'option', optionId: 'whole' };
       } else if (call.toolId === 'file.patch') {
