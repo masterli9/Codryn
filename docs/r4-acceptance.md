@@ -1,5 +1,11 @@
 # R4 — ověření návaznosti chatu
 
+Aktuální společný zdroj má [nové ověření z 28. prosince](evals/r5-workspace-scan-budget-2026-12-28.md):
+desktop Git 3/3 a základní packaged sada 4/4, ale finální zdrojová regrese
+1044/2/4 failed. Následná oprava testu má cílených 18/18, bez nového úplného
+běhu. R4 není přijaté; bezpečnostní podmínky a celá desktopová brána zůstávají
+otevřené. Starší úplné úspěchy níže patří historickým identitám.
+
 ## Navazující stabilizace — 20. prosince 2026
 
 [Novější diagnostika](evals/r4-stabilization-followup-2026-12-20.md) doplňuje

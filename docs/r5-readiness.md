@@ -1,6 +1,14 @@
 # R5 — příprava první obhajoby
 
-Nejnovější [navazující ověření](evals/r5-finalization-followup-2026-12-28.md):
+Aktuálně: [oddělení fronty a čtení workspace](evals/r5-workspace-scan-budget-2026-12-28.md)
+má desktop **3/3** včetně návratu, nový package a základní packaged sadu **4/4**.
+Celé typy/lint/hranice vrstev prošly. Finální zdrojová regrese však **selhala
+1044/2/4**; po opravě synchronizace jednoho testu prošly dva dotčené soubory
+**18/18**, celá regrese se znovu neopakovala. Nová instalačka proto nevznikla.
+R4/R5 nejsou přijaté. Tři Git průchody nejsou celé desktopové ověření ani
+cenová kartička 10/10.
+
+Předchozí [navazující ověření](evals/r5-finalization-followup-2026-12-28.md):
 sdílené rušení je opravené a záložní model cenové kartičky zapojený.
 Typy/lint/hranice vrstev prošly; úplná regrese selhala 994/8/4 se třemi chybami
 startu workerů. Následná cílená sada po opravě očekávání migrace prošla 98/0/1

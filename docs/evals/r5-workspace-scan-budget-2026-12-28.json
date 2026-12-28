@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-28T16:04:44.577Z",
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "sourceCommit": "e614638",
+  "budgetsMs": {
+    "queue": 5000,
+    "execution": 5000,
+    "maxSharedBeforeDrain": 10000,
+    "previousMaxSharedBeforeDrain": 5000,
+    "ipc": 10000,
+    "desktopCase": 60000
+  },
+  "targeted": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "success": true
+  },
+  "validation": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T15:33:31.659Z",
+    "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd",
+    "checks": [
+      {
+        "name": "typecheck",
+        "startedAt": "2026-12-28T15:33:31.856Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:34:24.809Z"
+      },
+      {
+        "name": "lint",
+        "startedAt": "2026-12-28T15:34:24.810Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:34:41.842Z"
+      },
+      {
+        "name": "check:deps",
+        "startedAt": "2026-12-28T15:34:41.844Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:34:56.892Z"
+      },
+      {
+        "name": "test",
+        "startedAt": "2026-12-28T15:34:56.894Z",
+        "passed": false,
+        "error": "R3_GATE_EXIT_1",
+        "finishedAt": "2026-12-28T16:00:42.942Z"
+      }
+    ],
+    "finishedAt": "2026-12-28T16:00:42.947Z",
+    "finalSourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd",
+    "sourceUnchanged": true,
+    "passed": false
+  },
+  "fullSource": {
+    "passed": 1044,
+    "failed": 2,
+    "skipped": 4,
+    "success": false,
+    "durationMs": 1546048,
+    "maxWorkers": 1,
+    "fileParallelism": false,
+    "skips": [
+      {
+        "file": "tests/packaged/r0-smoke.test.ts",
+        "name": "packaged R0 smoke writes a valid public report under the supplied userData directory"
+      },
+      {
+        "file": "tests/packaged/r2-smoke.test.ts",
+        "name": "packaged R2 smoke keeps native R2 boundaries operational"
+      },
+      {
+        "file": "tests/packaged/r4-typescript-smoke.test.ts",
+        "name": "runs the fresh packaged Electron TypeScript worker and verifies its report"
+      },
+      {
+        "file": "backend/infrastructure/test/project-filesystem.test.ts",
+        "name": "ProjectFilesystem allows an in-root file symlink and rejects an external file symlink when Windows grants fixture symlink privilege"
+      }
+    ],
+    "failures": [
+      {
+        "file": "apps/desktop/test/webpack-compiler-identity.test.ts",
+        "name": "separates Forge hot-update identities while preserving dependencies between groups"
+      },
+      {
+        "file": "apps/desktop/test/workspace.test.tsx",
+        "name": "reuses the whole submit payload after a lost answer even if provider settings changed"
+      }
+    ],
+    "rawReport": ".r3-artifacts/queue-budget-source-tests.json",
+    "warning": "jsdom selectedcontent warning in UI tests"
+  },
+  "desktop": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T15:28:00.960Z",
+    "source": {
+      "branch": "codex/first-defense-finalization",
+      "commit": "e614638a29068dbf95c72c0a809debe707425043",
+      "baselines": {
+        "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+        "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+        "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+      }
+    },
+    "checks": [
+      {
+        "name": "package",
+        "startedAt": "2026-12-28T15:28:02.023Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:30:12.122Z"
+      },
+      {
+        "name": "git-first-three",
+        "startedAt": "2026-12-28T15:30:13.417Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:32:51.232Z"
+      }
+    ],
+    "build": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+      "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+      "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd"
+    },
+    "finalBuild": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+      "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+      "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd"
+    },
+    "safeFailures": [],
+    "finishedAt": "2026-12-28T15:32:53.756Z",
+    "passed": true,
+    "selected": 3,
+    "passedCases": 3,
+    "failedCases": 0,
+    "filtered": 17,
+    "timings": [
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 1,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 52191,
+        "timings": {
+          "permissionVisibleMs": 26700,
+          "verifiedMs": 35859,
+          "returnedMs": 51690
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 2,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 44519,
+        "timings": {
+          "permissionVisibleMs": 24244,
+          "verifiedMs": 31904,
+          "returnedMs": 44063
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 3,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 38692,
+        "timings": {
+          "permissionVisibleMs": 23283,
+          "verifiedMs": 28849,
+          "returnedMs": 38331
+        }
+      }
+    ],
+    "database": {
+      "runs": [
+        {
+          "state": "completed",
+          "step_count": 5
+        },
+        {
+          "state": "completed",
+          "step_count": 5
+        },
+        {
+          "state": "completed",
+          "step_count": 5
+        }
+      ],
+      "tools": [
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:30:41.920Z",
+          "updated_at": "2026-12-28T15:30:41.974Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:30:45.794Z",
+          "updated_at": "2026-12-28T15:30:45.824Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:30:48.606Z",
+          "updated_at": "2026-12-28T15:30:52.062Z"
+        },
+        {
+          "tool_id": "command.run",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:30:54.935Z",
+          "updated_at": "2026-12-28T15:31:01.931Z"
+        },
+        {
+          "tool_id": "change.revert",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:31:17.318Z",
+          "updated_at": "2026-12-28T15:31:19.176Z"
+        },
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:31:32.551Z",
+          "updated_at": "2026-12-28T15:31:32.587Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:31:36.374Z",
+          "updated_at": "2026-12-28T15:31:36.404Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:31:39.599Z",
+          "updated_at": "2026-12-28T15:31:42.533Z"
+        },
+        {
+          "tool_id": "command.run",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:31:45.068Z",
+          "updated_at": "2026-12-28T15:31:50.200Z"
+        },
+        {
+          "tool_id": "change.revert",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:32:03.090Z",
+          "updated_at": "2026-12-28T15:32:04.425Z"
+        },
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:32:14.832Z",
+          "updated_at": "2026-12-28T15:32:14.870Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:32:19.246Z",
+          "updated_at": "2026-12-28T15:32:19.258Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:32:21.693Z",
+          "updated_at": "2026-12-28T15:32:25.206Z"
+        },
+        {
+          "tool_id": "command.run",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:32:26.677Z",
+          "updated_at": "2026-12-28T15:32:34.252Z"
+        },
+        {
+          "tool_id": "change.revert",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:32:42.997Z",
+          "updated_at": "2026-12-28T15:32:43.747Z"
+        }
+      ]
+    },
+    "fullDesktopGatePassed": false,
+    "originalIntermittentFailureProvenFixed": false
+  },
+  "packaged": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "success": true,
+    "verification": {
+      "schemaVersion": 1,
+      "startedAt": "2026-12-28T15:33:00.471Z",
+      "source": {
+        "branch": "codex/first-defense-finalization",
+        "commit": "e614638a29068dbf95c72c0a809debe707425043",
+        "baselines": {
+          "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+          "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+          "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+        }
+      },
+      "build": {
+        "schemaVersion": 1,
+        "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+        "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+        "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+        "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd"
+      },
+      "checks": [
+        {
+          "name": "basic-packaged",
+          "startedAt": "2026-12-28T15:33:01.332Z",
+          "passed": true,
+          "finishedAt": "2026-12-28T15:33:29.682Z"
+        }
+      ],
+      "finalBuild": {
+        "schemaVersion": 1,
+        "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+        "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+        "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+        "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd"
+      },
+      "finishedAt": "2026-12-28T15:33:31.459Z",
+      "passed": true
+    }
+  },
+  "followupBeforeTestFix": {
+    "passed": 17,
+    "failed": 1,
+    "skipped": 0,
+    "success": false
+  },
+  "followupAfterTestFix": {
+    "passed": 18,
+    "failed": 0,
+    "skipped": 0,
+    "success": true
+  },
+  "testSynchronizationFix": {
+    "file": "apps/desktop/test/workspace.test.tsx",
+    "sha256": "bb8bb65d6fb897ac1b1209d793a06d4d8ae4219e04f5fc9da9ac23b09f611f33",
+    "productionSourceUnchanged": true,
+    "fullSuiteRepeatedAfterFix": false
+  },
+  "candidate": null,
+  "candidateBlockedBy": "final-full-source-regression-failed",
+  "remainingCandidateProcesses": 0,
+  "existingInstallerSourceCommit": "97412f2a2ba66bce21d6c0ce0d0ca98875402bec",
+  "installerCreated": false,
+  "preservedFiles": [
+    {
+      "path": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "bytes": 2116785,
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "actualSha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "unchanged": true
+    },
+    {
+      "path": "output/Codryn-konzultace-prosinec-2026.zip",
+      "bytes": 1050596,
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "actualSha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "unchanged": true
+    }
+  ],
+  "paidModelRequests": 0,
+  "dependencyAuditRepeated": false
+}

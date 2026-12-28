@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Desktop 3/3 po oddělení časových rozpočtů — 28. prosince 2026
+
+- `e614638` odděluje frontu workspace (5 s) od čtení (5 s od rezervace); maximum společné operace před úklidem se mění z 5 na 10 s, vlastní limity volajících, IPC, příkazů a desktopu se nemění. 10/10 cílených testů prošlo. Nad byte hashem `0d20814d…` prošly typy/lint/hranice vrstev, nový package, packaged **4/4** a tři navazující Git desktopové případy **3/3** včetně návratu za 52,191 / 44,519 / 38,692 s. [Důkazy a omezení](docs/evals/r5-workspace-scan-budget-2026-12-28.md).
+- Finální úplná sériová regrese **selhala 1044/2/4**: timeout `webpack-compiler-identity` a synchronizace nastavení ve `workspace`. Samostatné opakování 17/1 potvrdilo druhý problém. Následná oprava pouze testu čeká na načtení a skutečné uložení limitu; dva soubory prošly **18/18**, typy desktopu a lint také. Produkční zdroj se nemění; celá regrese se znovu neopakovala, failed zůstává failed. Starší 1044/0/4 níže patří zdroji před touto backendovou opravou.
+- Nová instalačka nevznikla kvůli failed finální regresi. Starší EXE opravy neobsahuje. R4/R5 nejsou přijaté: bezpečnost A, celá desktopová brána, cenová kartička fake 10/10, živá série, čistý testovací účet a obhajobové důkazy zůstávají otevřené. PDF/ZIP beze změny; žádné nové placené API požadavky ani PR. Další krok je finální regrese po opravě testu, poté nový kandidát a skutečný průchod cenové kartičky.
+
 ## Úspěšná regrese a navazující timeout workspace — 28. prosince 2026
 
 - UI oprava `f549a1a` slučuje 11 načítání diffu při 10 aktualizacích na jedno rozpracované a jedno nejnovější. 16/16 cílených testů prošlo. Nad byte hashem `33ffe301…` prošly celé typy/lint/hranice vrstev i **úplná sériová regrese 1044/0/4** bez chyb workerů. Nový package a základní packaged sada **4/4** prošly. [Důkazy a omezení](docs/evals/r5-diff-coalescing-2026-12-28.md).
