@@ -1,5 +1,13 @@
 # Kontext projektu – maturitní práce
 
+## Diagnostika, záložní scénář a navazující kontrola — 28. prosince 2026
+
+- Společná větev `codex/first-defense-finalization` nyní obsahuje bezpečnou diagnostiku interního selhání, opravu přenosu rušení mezi odběrateli sdíleného čtení a samostatné rozlišení pětisekundového timeoutu. Nový balíček pochází z `9d1c766`, produkční byte hash `1ca8b6b8…`. [Výsledky a omezení](docs/evals/r5-finalization-followup-2026-12-28.md).
+- Celé typy, lint a hranice vrstev prošly (449/1659). Jedna úplná regrese **selhala 994/8/4**, navíc tři workery nenastartovaly. Čtyři chyby byly zastaralá očekávání migrace 18 z UI větve; opravily se pouze testy. Následná sériová sada prošla **98/0/1**, samostatný skutečný test šifrovaného úložiště **2/2**, dodatečné typy/lint také. Tyto výsledky nenahrazují failed full běh.
+- Nový desktop nevyhodil zachycenou interní chybu a agent dokončil ověřenou změnu, ale první Git případ **selhal na 60s limitu při čekání na načtení diffu** (oprávnění 41,803 s, ověřeno 53,668 s). `change.revert` se vůbec nevyžádal. Další dva vybrané případy neběžely, 17 filtrováno. Původní občasná chyba není prokázaně odstraněná; další krok je měřit čekání na čerstvý diff, nikoli naslepo zvyšovat timeout.
+- Cenová kartička má [samostatný offline lockfile](docs/evals/r5-price-card-standalone-2026-12-28.md) a [zapojený záložní model](docs/evals/r5-price-card-provider-2026-12-28.md), který pokračuje po otázce a vydává čtyři omezené patche. Emitované změny prošly typy/buildem a 10 testy v samostatné kopii. Skutečné nástroje/otázka/oprávnění/návrat v desktopu a fake série 10/10 zůstávají neověřené.
+- R4/R5 nejsou přijaté. Bezpečnost A, úspěšná úplná regrese, hlavní živé/fake demo, čistý testovací účet a obhajobové důkazy zůstávají otevřené. Nová instalačka nevznikla; starší kandidát tyto opravy neobsahuje. Původní PDF/ZIP beze změny. Autor výslovně povolil push společné větve; PR ani nové placené modelové požadavky se neprovádějí.
+
 ## Společný kandidát a cílený desktop — 28. prosince 2026
 
 - Ze společné větve codex/first-defense-finalization vznikl nový balíček s UI 96cc68e i R5 opravami; distribuční kandidát EXE/ZIP je svázaný s commitem 97412f2 a produkčním byte hashem 86af6b53.... Guard, ASAR/EXE a hashe artefaktů prošly; instalační EXE nebylo spuštěno. [Výsledek a provenance](docs/evals/first-defense-build-desktop-2026-12-28.md).

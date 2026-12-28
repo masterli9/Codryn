@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-28T14:39:38.786Z",
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "validation": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T09:55:03.025Z",
+    "sourceHash": "1ca8b6b82d8d9213e78360f8708d4ae21b67a49a2515c9fcd24a4393e0357156",
+    "checks": [
+      {
+        "name": "typecheck",
+        "startedAt": "2026-12-28T09:55:03.196Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T09:56:04.774Z"
+      },
+      {
+        "name": "lint",
+        "startedAt": "2026-12-28T09:56:04.776Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T09:56:26.613Z"
+      },
+      {
+        "name": "check:deps",
+        "startedAt": "2026-12-28T09:56:26.615Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T09:56:49.159Z"
+      },
+      {
+        "name": "test",
+        "startedAt": "2026-12-28T09:56:49.161Z",
+        "passed": false,
+        "error": "R3_GATE_EXIT_1",
+        "finishedAt": "2026-12-28T10:21:06.221Z"
+      }
+    ],
+    "finishedAt": "2026-12-28T10:21:06.224Z",
+    "finalSourceHash": "1ca8b6b82d8d9213e78360f8708d4ae21b67a49a2515c9fcd24a4393e0357156",
+    "sourceUnchanged": true,
+    "passed": false
+  },
+  "fullSource": {
+    "passed": 994,
+    "failed": 8,
+    "skipped": 4,
+    "success": false,
+    "durationMs": 1454250,
+    "failures": [
+      {
+        "file": "apps/desktop/test/r3-secret-probe.test.ts",
+        "name": "proves protected persistence across two actual Electron processes without plaintext fallback",
+        "category": "non-JSON-probe-output"
+      },
+      {
+        "file": "tests/architecture/dependency-rules.test.ts",
+        "name": "production dependency boundaries rejects an infrastructure persistence import from the CLI entrypoint",
+        "category": "15000ms-timeout"
+      },
+      {
+        "file": "apps/desktop/test/webpack-compiler-identity.test.ts",
+        "name": "separates Forge hot-update identities while preserving dependencies between groups",
+        "category": "15000ms-timeout"
+      },
+      {
+        "file": "backend/infrastructure/test/project-filesystem.test.ts",
+        "name": "ProjectFilesystem treats exact search file and byte limits as complete and marks only over-limit searches truncated",
+        "category": "15000ms-timeout"
+      },
+      {
+        "file": "backend/infrastructure/test/sqlite.test.ts",
+        "name": "R1 SQLite persistence migrates a version-1 diagnostic session and event without changing their identity or payload",
+        "category": "obsolete-migration-expectation"
+      },
+      {
+        "file": "backend/infrastructure/test/sqlite.test.ts",
+        "name": "R0 SQLite persistence enables WAL, foreign keys, defensive mode and disables extensions",
+        "category": "obsolete-migration-expectation"
+      },
+      {
+        "file": "backend/infrastructure/test/sqlite.test.ts",
+        "name": "R0 SQLite persistence applies migrations exactly once after reopen",
+        "category": "obsolete-migration-expectation"
+      },
+      {
+        "file": "backend/infrastructure/test/sqlite.test.ts",
+        "name": "R0 SQLite persistence fails hard when a stored migration checksum differs",
+        "category": "obsolete-migration-expectation"
+      }
+    ],
+    "unhandledWorkerStartupErrors": [
+      "apps/desktop/test/git-panel.test.tsx",
+      "apps/desktop/test/workspace.test.tsx",
+      "apps/desktop/test/run-detail.test.tsx"
+    ],
+    "rawReport": ".r3-artifacts/final-source-tests-2026-12-28.json"
+  },
+  "targetedRecovery": {
+    "passed": 98,
+    "failed": 0,
+    "skipped": 1,
+    "success": true,
+    "files": 7,
+    "maxWorkers": 1,
+    "rawReport": ".r3-artifacts/final-targeted-recovery-2026-12-28.json"
+  },
+  "secretProbe": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "success": true,
+    "rawReport": ".r3-artifacts/final-secret-probe-2026-12-28.json"
+  },
+  "postchecks": [
+    {
+      "name": "infra-types",
+      "passed": true
+    },
+    {
+      "name": "sqlite-lint",
+      "passed": true
+    },
+    {
+      "name": "secret-probe",
+      "passed": true
+    }
+  ],
+  "desktop": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T14:31:04.326Z",
+    "source": {
+      "branch": "codex/first-defense-finalization",
+      "commit": "9d1c7668753ddcba893e0e527c7fea40c0be954a",
+      "baselines": {
+        "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+        "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+        "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+      }
+    },
+    "checks": [
+      {
+        "name": "package",
+        "startedAt": "2026-12-28T14:31:04.942Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T14:33:22.140Z"
+      },
+      {
+        "name": "git-first-three",
+        "startedAt": "2026-12-28T14:33:23.878Z",
+        "passed": false,
+        "error": "R3_GATE_EXIT_1",
+        "finishedAt": "2026-12-28T14:34:47.262Z"
+      }
+    ],
+    "build": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "77bed9c0b86e5cc7ff454e64f0a3ef257c03c5169e9a51233902854bb2b0cbf0",
+      "asarHash": "13eaf9c0cbf75d77611c89d5d8f50b1301ae4bb9018983d34452a4cf37c47511",
+      "sourceHash": "1ca8b6b82d8d9213e78360f8708d4ae21b67a49a2515c9fcd24a4393e0357156"
+    },
+    "finalBuild": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "77bed9c0b86e5cc7ff454e64f0a3ef257c03c5169e9a51233902854bb2b0cbf0",
+      "asarHash": "13eaf9c0cbf75d77611c89d5d8f50b1301ae4bb9018983d34452a4cf37c47511",
+      "sourceHash": "1ca8b6b82d8d9213e78360f8708d4ae21b67a49a2515c9fcd24a4393e0357156"
+    },
+    "safeFailures": [],
+    "finishedAt": "2026-12-28T14:34:49.261Z",
+    "passed": false,
+    "selected": 3,
+    "passedCases": 0,
+    "failedCases": 1,
+    "selectedNotRun": 2,
+    "filtered": 17,
+    "phase": "return-button-not-loaded",
+    "timings": {
+      "permissionVisibleMs": 41803,
+      "verifiedMs": 53668,
+      "totalMs": 60130
+    },
+    "database": {
+      "runs": [
+        {
+          "state": "completed",
+          "step_count": 5
+        }
+      ],
+      "tools": [
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T14:34:06.522Z",
+          "updated_at": "2026-12-28T14:34:06.576Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T14:34:12.254Z",
+          "updated_at": "2026-12-28T14:34:12.296Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T14:34:16.637Z",
+          "updated_at": "2026-12-28T14:34:22.434Z"
+        },
+        {
+          "tool_id": "command.run",
+          "state": "succeeded",
+          "created_at": "2026-12-28T14:34:26.104Z",
+          "updated_at": "2026-12-28T14:34:36.013Z"
+        }
+      ]
+    },
+    "returnRequested": false,
+    "originalIntermittentFailureProvenFixed": false
+  },
+  "preservedFiles": [
+    {
+      "path": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "bytes": 2116785,
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "actualSha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "unchanged": true
+    },
+    {
+      "path": "output/Codryn-konzultace-prosinec-2026.zip",
+      "bytes": 1050596,
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "actualSha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "unchanged": true
+    }
+  ],
+  "databaseExpectationFixCommit": "2e31b33",
+  "remainingCandidateProcesses": 0,
+  "installerCreated": false,
+  "installerExecuted": false,
+  "paidModelRequests": 0,
+  "dependencyAuditRepeated": false
+}

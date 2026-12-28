@@ -1,5 +1,14 @@
 # R5 — příprava první obhajoby
 
+Nejnovější [navazující ověření](evals/r5-finalization-followup-2026-12-28.md):
+sdílené rušení je opravené a záložní model cenové kartičky zapojený.
+Typy/lint/hranice vrstev prošly; úplná regrese selhala 994/8/4 se třemi chybami
+startu workerů. Následná cílená sada po opravě očekávání migrace prošla 98/0/1
+a skutečný test šifrovaného úložiště 2/2. Nový package z `9d1c766` v desktopu
+dokončil ověřenou změnu, ale Git případ vyčerpal 60 s při načítání diffu ještě
+před vyžádáním návratu. Nová instalačka nevznikla. R4/R5 nejsou přijaté;
+starší důkazy níže zůstávají historií svých konkrétních zdrojů.
+
 Nový [společný kandidát z 28. prosince](evals/first-defense-build-desktop-2026-12-28.md) obsahuje aktuální UI a R5 opravy. Packaged 4/4 a desktop adverse 4/4 prošly; Git série selhala ve třetím běhu na R1_INTERNAL_ERROR s následným timeoutem. Distribuce je pouze kandidát se známou regresí, R4/R5 nejsou přijaté.
 
 Aktuální společný zdroj pro další dokončení: **codex/first-defense-finalization** v hlavní složce projektu. [Pravidla větví](first-defense-source.md), [nová integrační kontrola 199/199](evals/first-defense-consolidation-2026-12-27.md). Níže uvedené dosavadní balíčky bezpečnostní větve nejsou důkaz nově spojeného UI/R5 stromu.
@@ -67,9 +76,12 @@ datovaný důkaz. Release větev ani obhajovací tag zatím nevznikají.
    se zmrazeným počátkem, přesným zadáním a oddělenou referencí. Offline
    ověření je hotové v rozsahu uvedeném výše včetně samostatného lockfile.
    Podklady samy nedokládají průchod Codrynem.
-2. Pro tentýž úkol připravit živý i fake scénář se stejnou očekávanou změnou,
+2. Pro tentýž úkol ověřit živý i fake scénář se stejnou očekávanou změnou,
    relevantní kontrolou, diffem a bezpečným návratem. Fake musí být viditelně
    označen jako připravený model, používat skutečný backend a nevyžadovat API.
+   [Záložní adaptér je implementovaný](evals/r5-price-card-provider-2026-12-28.md);
+   jeho cílený modelový test a samostatná kontrola vydaných patchů nenahrazují
+   průchod desktopovými nástroji a návrat změn.
    Dosavadní R3 demo má vlastní referenční profil; jeho automatická záměna
    za libovolný R4 TypeScript úkol by byla nepodložená.
 3. Na novém buildu provést 10/10 deterministických průchodů bez ručních zásahů

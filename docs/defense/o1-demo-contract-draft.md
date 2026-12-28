@@ -3,6 +3,9 @@
 **PŘÍBĚH ZVOLEN AUTOREM 26. 12. 2026: „Cenová kartička se slevou podle návrhu“.**
 Technická fixture a offline ověřovač jsou připravené; offline běh prošel 11/11 kontrol (typy/build/testy počátku i reference, externí oracle, obnova a úklid).
 Nejde o nový živý/fake důkaz R5 ani přijetí. Viz [příprava](../evals/r5-demo-preparation-2026-12-26.md).
+Nově je připravená [samostatná offline instalace](../evals/r5-price-card-standalone-2026-12-28.md)
+a [záložní model v demonstračním režimu](../evals/r5-price-card-provider-2026-12-28.md).
+Jeho cílené ověření zatím nenahrazuje skutečný desktopový průchod ani sérii 10/10.
 Autorita: [PRD v1.1 §16.1–16.2](../../PRD_v1.1.md#16-plán-demonstrací),
 [kontext](../../PROJECT_CONTEXT.md), [roadmapa R5](../product/ROADMAP.md#9-r5--stabilizace-první-obhajoby)
 a [otevřené brány](../r5-readiness.md). PRD výběr aplikace ponechává přípravě obhajoby.
