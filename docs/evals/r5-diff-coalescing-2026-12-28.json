@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-28T15:24:29.247Z",
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "sourceCommit": "f549a1a",
+  "unit": {
+    "targetedPassed": 16,
+    "cursorUpdates": 10,
+    "beforeRequests": 11,
+    "afterRequests": 2,
+    "sourceFileHash": "d21e42defdca331741f3776f7a08c65b3720dcbfbfeb5315e0a57cbc6f34bbe3",
+    "testFileHash": "ae0893ad10a85d3688f018db838f46e1ea09243b21929faa19f4d3ec45a9561c"
+  },
+  "validation": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T14:50:18.246Z",
+    "sourceHash": "33ffe301fba112ec82ae4ae69269b75e0fcef222966a17efcc7668dd06d02b79",
+    "checks": [
+      {
+        "name": "typecheck",
+        "startedAt": "2026-12-28T14:50:18.404Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T14:51:19.080Z"
+      },
+      {
+        "name": "lint",
+        "startedAt": "2026-12-28T14:51:19.083Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T14:51:31.337Z"
+      },
+      {
+        "name": "check:deps",
+        "startedAt": "2026-12-28T14:51:31.339Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T14:51:48.686Z"
+      },
+      {
+        "name": "test",
+        "startedAt": "2026-12-28T14:51:48.688Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:15:59.475Z"
+      }
+    ],
+    "finishedAt": "2026-12-28T15:15:59.477Z",
+    "finalSourceHash": "33ffe301fba112ec82ae4ae69269b75e0fcef222966a17efcc7668dd06d02b79",
+    "sourceUnchanged": true,
+    "passed": true
+  },
+  "fullSource": {
+    "passed": 1044,
+    "failed": 0,
+    "skipped": 4,
+    "success": true,
+    "testFilesPassed": 159,
+    "testFilesSkipped": 3,
+    "durationMs": 1448350,
+    "maxWorkers": 1,
+    "fileParallelism": false,
+    "unhandledErrors": 0,
+    "rawReport": ".r3-artifacts/diff-coalescing-source-tests.json",
+    "warning": "jsdom does not recognize selectedcontent; tests passed"
+  },
+  "desktop": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T15:16:31.033Z",
+    "source": {
+      "branch": "codex/first-defense-finalization",
+      "commit": "f549a1aa955494423c25a0a1bb0b736c763caab6",
+      "baselines": {
+        "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+        "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+        "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+      }
+    },
+    "checks": [
+      {
+        "name": "package",
+        "startedAt": "2026-12-28T15:16:31.980Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T15:19:18.676Z"
+      },
+      {
+        "name": "git-first-three",
+        "startedAt": "2026-12-28T15:19:20.748Z",
+        "passed": false,
+        "error": "R3_GATE_EXIT_1",
+        "finishedAt": "2026-12-28T15:22:24.136Z"
+      }
+    ],
+    "build": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "2c43ca3dce67412645105ea09d10602eabf80d20c2e61e6c0fa3687721131459",
+      "asarHash": "b13dd487a17a293863602e1a5e5c86bce1867b097f0cade4a8d8ff05c3ee4994",
+      "sourceHash": "33ffe301fba112ec82ae4ae69269b75e0fcef222966a17efcc7668dd06d02b79"
+    },
+    "finalBuild": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "2c43ca3dce67412645105ea09d10602eabf80d20c2e61e6c0fa3687721131459",
+      "asarHash": "b13dd487a17a293863602e1a5e5c86bce1867b097f0cade4a8d8ff05c3ee4994",
+      "sourceHash": "33ffe301fba112ec82ae4ae69269b75e0fcef222966a17efcc7668dd06d02b79"
+    },
+    "safeFailures": [
+      {
+        "profile": "git-Q1JyWl",
+        "level": "error",
+        "event": "r1.agent_run.unknown_failure",
+        "occurredAt": "2026-12-28T15:21:45.220Z",
+        "correlationId": "67f16f33-d7c8-49ae-865a-47f29e09324d",
+        "data": {
+          "code": "R1_INTERNAL_ERROR",
+          "stage": "prepare_model_turn",
+          "kind": "TimeoutError",
+          "source": "bundled_main",
+          "line": 12,
+          "column": 3076235
+        }
+      }
+    ],
+    "finishedAt": "2026-12-28T15:22:26.816Z",
+    "passed": false,
+    "selected": 3,
+    "passedCases": 2,
+    "failedCases": 1,
+    "filtered": 17,
+    "timings": [
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 1,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 57919,
+        "timings": {
+          "permissionVisibleMs": 31809,
+          "verifiedMs": 43104,
+          "returnedMs": 57425
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 2,
+        "outcome": "passed",
+        "phase": "audit",
+        "caseBudgetMs": 60000,
+        "totalMs": 45548,
+        "timings": {
+          "permissionVisibleMs": 25380,
+          "verifiedMs": 33485,
+          "returnedMs": 45046
+        }
+      },
+      {
+        "profile": "R3 desktop workflow",
+        "mode": "git",
+        "attempt": 3,
+        "outcome": "failed",
+        "phase": "permission",
+        "caseBudgetMs": 60000,
+        "totalMs": 60307,
+        "timings": {}
+      }
+    ],
+    "database": {
+      "runs": [
+        {
+          "state": "completed",
+          "step_count": 5
+        },
+        {
+          "state": "completed",
+          "step_count": 5
+        },
+        {
+          "state": "failed",
+          "step_count": 3
+        }
+      ],
+      "tools": [
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:19:53.129Z",
+          "updated_at": "2026-12-28T15:19:53.193Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:19:58.663Z",
+          "updated_at": "2026-12-28T15:19:58.682Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:01.486Z",
+          "updated_at": "2026-12-28T15:20:05.493Z"
+        },
+        {
+          "tool_id": "command.run",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:07.283Z",
+          "updated_at": "2026-12-28T15:20:17.908Z"
+        },
+        {
+          "tool_id": "change.revert",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:32.683Z",
+          "updated_at": "2026-12-28T15:20:34.059Z"
+        },
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:44.416Z",
+          "updated_at": "2026-12-28T15:20:44.464Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:49.624Z",
+          "updated_at": "2026-12-28T15:20:49.648Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:52.961Z",
+          "updated_at": "2026-12-28T15:20:57.247Z"
+        },
+        {
+          "tool_id": "command.run",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:20:58.889Z",
+          "updated_at": "2026-12-28T15:21:06.227Z"
+        },
+        {
+          "tool_id": "change.revert",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:21:17.947Z",
+          "updated_at": "2026-12-28T15:21:19.302Z"
+        },
+        {
+          "tool_id": "text.search",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:21:31.988Z",
+          "updated_at": "2026-12-28T15:21:32.043Z"
+        },
+        {
+          "tool_id": "file.read",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:21:37.146Z",
+          "updated_at": "2026-12-28T15:21:37.169Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "state": "succeeded",
+          "created_at": "2026-12-28T15:21:40.153Z",
+          "updated_at": "2026-12-28T15:21:44.727Z"
+        }
+      ]
+    },
+    "originalIntermittentFailureProvenFixed": false
+  },
+  "packaged": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "success": true,
+    "verification": {
+      "schemaVersion": 1,
+      "startedAt": "2026-12-28T15:23:11.991Z",
+      "source": {
+        "branch": "codex/first-defense-finalization",
+        "commit": "f549a1aa955494423c25a0a1bb0b736c763caab6",
+        "baselines": {
+          "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+          "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+          "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+        }
+      },
+      "build": {
+        "schemaVersion": 1,
+        "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+        "exeHash": "2c43ca3dce67412645105ea09d10602eabf80d20c2e61e6c0fa3687721131459",
+        "asarHash": "b13dd487a17a293863602e1a5e5c86bce1867b097f0cade4a8d8ff05c3ee4994",
+        "sourceHash": "33ffe301fba112ec82ae4ae69269b75e0fcef222966a17efcc7668dd06d02b79"
+      },
+      "checks": [
+        {
+          "name": "basic-packaged",
+          "startedAt": "2026-12-28T15:23:13.131Z",
+          "passed": true,
+          "finishedAt": "2026-12-28T15:23:45.024Z"
+        }
+      ],
+      "finalBuild": {
+        "schemaVersion": 1,
+        "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+        "exeHash": "2c43ca3dce67412645105ea09d10602eabf80d20c2e61e6c0fa3687721131459",
+        "asarHash": "b13dd487a17a293863602e1a5e5c86bce1867b097f0cade4a8d8ff05c3ee4994",
+        "sourceHash": "33ffe301fba112ec82ae4ae69269b75e0fcef222966a17efcc7668dd06d02b79"
+      },
+      "finishedAt": "2026-12-28T15:23:46.754Z",
+      "passed": true
+    }
+  },
+  "installerCreated": false,
+  "paidModelRequests": 0,
+  "dependencyAuditRepeated": false
+}

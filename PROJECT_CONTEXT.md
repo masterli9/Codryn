@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Úspěšná regrese a navazující timeout workspace — 28. prosince 2026
+
+- UI oprava `f549a1a` slučuje 11 načítání diffu při 10 aktualizacích na jedno rozpracované a jedno nejnovější. 16/16 cílených testů prošlo. Nad byte hashem `33ffe301…` prošly celé typy/lint/hranice vrstev i **úplná sériová regrese 1044/0/4** bez chyb workerů. Nový package a základní packaged sada **4/4** prošly. [Důkazy a omezení](docs/evals/r5-diff-coalescing-2026-12-28.md).
+- Desktop stále není zelený: **2/1**, 17 filtrováno. První dva návraty 57,919 s / 45,548 s; třetí vypršel před oprávněním, diagnosticky `TimeoutError` při přípravě modelového tahu. Zápis 4,574 s a chyba 0,493 s po něm odpovídají 5s limitu sdílené kontroly běžícímu už při čekání za zápisem. Přesný enqueue čas nebyl měřen; pokračuje řízený test oddělení fronty a čtení.
+- Původní neúspěšné výsledky zůstávají. R4/R5 nejsou přijaté, instalačka nevznikla, placené modelové běhy neproběhly. Úspěšná zdrojová regrese sama neuzavírá desktop, bezpečnost A ani obhajobové brány.
+
 ## Diagnostika, záložní scénář a navazující kontrola — 28. prosince 2026
 
 - Společná větev `codex/first-defense-finalization` nyní obsahuje bezpečnou diagnostiku interního selhání, opravu přenosu rušení mezi odběrateli sdíleného čtení a samostatné rozlišení pětisekundového timeoutu. Nový balíček pochází z `9d1c766`, produkční byte hash `1ca8b6b8…`. [Výsledky a omezení](docs/evals/r5-finalization-followup-2026-12-28.md).
