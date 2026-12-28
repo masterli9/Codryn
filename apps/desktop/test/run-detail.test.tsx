@@ -9,6 +9,87 @@ afterEach(cleanup);
 beforeAll(()=>{HTMLDialogElement.prototype.showModal=function(){this.open=true;};HTMLDialogElement.prototype.close=function(){this.open=false;};});
 function openActivity(){fireEvent.click(screen.getByRole('tab',{name:'Aktivita'}));}
 function setup(read:()=>Promise<unknown>){const client=new R3Client({invoke:vi.fn(),onUpdate:()=>()=>undefined});vi.spyOn(client,'call').mockImplementation(read as typeof client.call);const show=(value:R3Snapshot)=> <RunDetail client={client} snapshot={value} detail={null} busy={false} refresh={async()=>undefined} close={()=>undefined}/>;return {show,client};}
+const changes = { setId: id(42), entryCount: 1, recoveryRequired: false };
+function changeView(workspaceRevision: number): R3ChangeView {
+  return {
+    summary: changes, observedSetSequence: 1, workspaceRevision,
+    entries: [{ id: id(43), path: 'example.ts', sequence: 1, kind: 'patch', reversesId: null }],
+    diffs: [], baseline: { mode: 'non-git', reason: 'not_repository' }
+  };
+}
+
+it('coalesces a burst of cursors and only enables actions for the latest diff', async () => {
+  const first = Promise.withResolvers<R3ChangeView>(), latest = Promise.withResolvers<R3ChangeView>();
+  const read = vi.fn<() => Promise<unknown>>().mockReturnValueOnce(first.promise).mockReturnValue(latest.promise);
+  const { show } = setup(read), value = { ...snapshot(), changes };
+  const rendered = render(show(value));
+  for (let cursor = 3; cursor <= 12; cursor++) rendered.rerender(show({ ...value, cursor }));
+  expect(read).toHaveBeenCalledTimes(1);
+  await act(async () => first.resolve(changeView(1)));
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('Načítání změn…')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Vrátit změnu' })).toBeNull();
+  await act(async () => latest.resolve(changeView(12)));
+  expect(screen.getByText(/revize 12/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Vrátit změnu' })).toHaveProperty('disabled', false);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it('drops queued reads on unmount', async () => {
+  const first = Promise.withResolvers<R3ChangeView>();
+  const read = vi.fn(() => first.promise);
+  const { show } = setup(read), value = { ...snapshot(), changes };
+  const rendered = render(show(value));
+  rendered.rerender(show({ ...value, cursor: 3 }));
+  rendered.unmount();
+  await act(async () => first.resolve(changeView(1)));
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
+it('ignores a superseded error and reports the latest error', async () => {
+  const first = Promise.withResolvers<R3ChangeView>(), latest = Promise.withResolvers<R3ChangeView>();
+  const read = vi.fn<() => Promise<unknown>>().mockReturnValueOnce(first.promise).mockReturnValue(latest.promise);
+  const { show } = setup(read), value = { ...snapshot(), changes };
+  const rendered = render(show(value));
+  rendered.rerender(show({ ...value, cursor: 3 }));
+  await act(async () => first.reject(new Error('Old read failed')));
+  expect(screen.queryByRole('alert')).toBeNull();
+  await act(async () => latest.reject(new Error('Latest read failed')));
+  expect(screen.getByRole('alert').textContent).toBe('Latest read failed');
+});
+
+it('discards an old manual reload error and queued reads after switching chats', async () => {
+  const old = Promise.withResolvers<R3ChangeView>();
+  const read = vi.fn<() => Promise<unknown>>().mockResolvedValueOnce(changeView(1))
+    .mockReturnValueOnce(old.promise).mockResolvedValue(changeView(3));
+  const { show } = setup(read), value = { ...snapshot(), changes };
+  const rendered = render(show(value));
+  fireEvent.click(await screen.findByRole('button', { name: 'Načíst aktuální detail' }));
+  rendered.rerender(show({ ...value, cursor: 3 }));
+  rendered.rerender(show({ ...snapshot(2), changes }));
+  await screen.findByText(/revize 3/);
+  await act(async () => old.reject(new Error('Old reload failed')));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByText(/revize 3/)).toBeTruthy();
+  expect(read).toHaveBeenCalledTimes(3);
+});
+
+it('reads a new diff after revert even if a cursor refresh is already pending', async () => {
+  const revert = Promise.withResolvers<{ status: string }>(), before = Promise.withResolvers<R3ChangeView>();
+  const read = vi.fn<() => Promise<unknown>>().mockResolvedValueOnce(changeView(1))
+    .mockReturnValueOnce(revert.promise).mockReturnValueOnce(before.promise).mockResolvedValue(changeView(3));
+  const { show } = setup(read), value = { ...snapshot(), changes };
+  const rendered = render(show(value));
+  fireEvent.click(await screen.findByRole('button', { name: 'Vrátit změnu' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Potvrdit návrat' }));
+  rendered.rerender(show({ ...value, cursor: 3 }));
+  await act(async () => revert.resolve({ status: 'reverted' }));
+  expect(read).toHaveBeenCalledTimes(3);
+  await act(async () => before.resolve(changeView(2)));
+  await screen.findByText(/revize 3/);
+  expect(read).toHaveBeenCalledTimes(4);
+});
+
 it('distinguishes a rejected diff from loading and reports a recovered empty diff',async()=>{
   const changes={setId:id(42),entryCount:0,recoveryRequired:false};
   const empty:R3ChangeView={summary:changes,observedSetSequence:0,workspaceRevision:1,entries:[],diffs:[],baseline:{mode:'non-git',reason:'not_repository'}};

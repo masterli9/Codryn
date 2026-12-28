@@ -1,4 +1,4 @@
-import { useEffect,useId,useRef,useState } from 'react';
+import { useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState } from 'react';
 import type { R3ChangeView,R3RunDetail,R3Snapshot,R3OutputPage } from '@codryn/shared';
 import type { R3Client } from '../r3-client.js';
 import { Dialog } from './dialog.js';
@@ -19,9 +19,71 @@ export function RunDetail({client,snapshot,detail,busy,refresh,close}:{client:R3
   useEffect(()=>{++activityEpoch.current;activityScope.current=scope;paging.current=false;loadedPage.current=false;setLoadingOlder(false);setOlder([]);setBefore(null);setOutput(null);setConfirm(null);setError(null);action.current=null;return ()=>{++activityEpoch.current;};},[scope]);
   useEffect(()=>{setOlder(items=>[...new Map([...items,...current.activity].map(item=>[item.eventId,item])).values()].sort((a,b)=>a.sequence-b.sequence));if(!loadedPage.current)setBefore(current.beforeActivitySequence);},[current.activity,current.beforeActivitySequence,scope]);
   const readOlder=async()=>{if(paging.current||before===null||!current.run)return;const epoch=activityEpoch.current,owner=scope;paging.current=true;setLoadingOlder(true);try{const page=await client.call('run.activity',{chatId:snapshot.chat.id,targetRequestId:current.run.requestId,beforeSequence:before});if(epoch!==activityEpoch.current||owner!==activityScope.current)return;loadedPage.current=true;setOlder(items=>[...new Map([...page.items,...items].map(item=>[item.eventId,item])).values()].sort((a,b)=>a.sequence-b.sequence));setBefore(page.beforeSequence);}catch{if(epoch===activityEpoch.current)setError('Starší aktivitu nelze načíst. Zkuste to znovu.');}finally{if(epoch===activityEpoch.current){paging.current=false;setLoadingOlder(false);}}};
-  useEffect(()=>{let mounted=true;setView(null);setDiffError(null);if(setId)void client.call('changes.diff',{chatId:snapshot.chat.id,setId}).then(value=>{if(mounted)setView(value);}).catch(error=>{if(mounted)setDiffError(error instanceof Error?error.message:'Změny nejsou dostupné.');});return ()=>{mounted=false;};},[client,setId,snapshot.chat.id,snapshot.cursor]);
-  const reload=async()=>{if(setId)setView(await client.call('changes.diff',{chatId:snapshot.chat.id,setId}));await refresh();};
-  const revert=async()=>{if(!view||!confirm||pending)return;setPending(true);setError(null);action.current??=crypto.randomUUID();try{const result=await client.call('changes.revert',{requestId:action.current,chatId:snapshot.chat.id,setId:view.summary.setId,expectedSetSequence:view.observedSetSequence,expectedWorkspaceRevision:view.workspaceRevision,...confirm});action.current=null;setConfirm(null);await reload();if(result.status!=='reverted')setError(result.status==='conflicted'?'Novější obsah byl zachován. Návrat je v konfliktu; načtěte aktuální detail.':'Návrat vyžaduje bezpečnou obnovu.');}catch(error){setError(error instanceof Error?error.message:'Návrat selhal.');}finally{setPending(false);}};
+  const chatId=snapshot.chat.id;
+  const reads=useMemo(()=>({active:null as Promise<boolean>|null,dirty:false,disposed:false}),[client,chatId,setId]);
+  useLayoutEffect(()=>{
+    reads.disposed=false;
+    setPending(false);
+    setConfirm(null);
+    return ()=>{reads.disposed=true;};
+  },[reads]);
+  const readDiff=useCallback(()=>{
+    if(reads.disposed)return Promise.resolve(false);
+    setView(null);
+    setDiffError(null);
+    if(!setId)return Promise.resolve(false);
+    if(reads.active){
+      reads.dirty=true;
+      return reads.active;
+    }
+    // A newer cursor or explicit reload supersedes the current result. Drain it
+    // before issuing one fresh read for all requests received in the meantime.
+    const load=async()=>{
+      while(!reads.disposed){
+        reads.dirty=false;
+        try{
+          const value=await client.call('changes.diff',{chatId,setId});
+          if(reads.disposed||reads.dirty)continue;
+          reads.active=null;
+          setView(value);
+          return true;
+        }catch(error){
+          if(reads.disposed||reads.dirty)continue;
+          reads.active=null;
+          setDiffError(error instanceof Error?error.message:'Změny nejsou dostupné.');
+          return false;
+        }
+      }
+      return false;
+    };
+    reads.active=load();
+    return reads.active;
+  },[client,chatId,setId,reads]);
+  useLayoutEffect(()=>{void readDiff();},[readDiff,snapshot.cursor]);
+  const reload=async()=>{
+    if(await readDiff()&&!reads.disposed){
+      try{await refresh();}
+      catch{if(!reads.disposed)setError('Aktuální detail nelze načíst.');}
+    }
+  };
+  const revert=async()=>{
+    if(!view||!confirm||pending)return;
+    setPending(true);
+    setError(null);
+    action.current??=crypto.randomUUID();
+    try{
+      const result=await client.call('changes.revert',{requestId:action.current,chatId,setId:view.summary.setId,expectedSetSequence:view.observedSetSequence,expectedWorkspaceRevision:view.workspaceRevision,...confirm});
+      if(reads.disposed)return;
+      action.current=null;
+      setConfirm(null);
+      await reload();
+      if(!reads.disposed&&result.status!=='reverted')setError(result.status==='conflicted'?'Novější obsah byl zachován. Návrat je v konfliktu; načtěte aktuální detail.':'Návrat vyžaduje bezpečnou obnovu.');
+    }catch(error){
+      if(!reads.disposed)setError(error instanceof Error?error.message:'Návrat selhal.');
+    }finally{
+      if(!reads.disposed)setPending(false);
+    }
+  };
   const askRevert=(entryId?:string)=>{action.current=null;setConfirm(entryId?{entryId}:{});};
   const verification=current.verification;
   return <><aside className="detail" aria-label="Detail běhu"><header><h2>Změny a kontrola</h2><button onClick={close} aria-label="Zavřít detail"><Icon name="close"/></button></header><div className="detail-tabs" role="tablist" aria-label="Obsah detailu běhu" onKeyDown={event=>{
