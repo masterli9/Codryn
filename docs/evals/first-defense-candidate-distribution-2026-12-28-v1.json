@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "scope": "distribution-candidate-with-known-Git-regression",
+  "startedAt": "2026-12-28T08:58:10.442Z",
+  "node": "v24.19.0",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "97412f2a2ba66bce21d6c0ce0d0ca98875402bec",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "buildBefore": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "distributionCreated": true,
+  "functionalAcceptance": false,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "knownFailure": "Third Git workflow run failed with R1_INTERNAL_ERROR; UI test then timed out waiting for permission.",
+  "knownFailureReport": "docs/evals/first-defense-git-timeout-2026-12-28.json",
+  "provenance": "docs/evals/first-defense-candidate-provenance-2026-12-28-v1.json",
+  "artifacts": [
+    {
+      "path": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+      "bytes": 155278336,
+      "sha256": "1d698ff114fab4122748c0faae0084bdbd84a7447339aea45d452d80744b6739"
+    },
+    {
+      "path": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+      "bytes": 154552223,
+      "sha256": "5ba0efed57c36837403e7d8d83c8b01a64dbe8231c388690925bf616c3f16e13"
+    },
+    {
+      "path": "apps/desktop/out/make/squirrel.windows/x64/RELEASES",
+      "bytes": 77,
+      "sha256": "d0b6ad9a7f449d984c9a93bdb0c6c7f68496c91117b79b8ddcbd09dc267fb26c"
+    },
+    {
+      "path": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "bytes": 160260060,
+      "sha256": "df8ad15504b1f1bf9dbfc3c68026b72f0f7677228da7efe28fb68ba0b66f12bc"
+    }
+  ],
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "sourceAfter": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "97412f2a2ba66bce21d6c0ce0d0ca98875402bec",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "buildAndSourceChecksPassed": true,
+  "finishedAt": "2026-12-28T09:01:52.597Z"
+}

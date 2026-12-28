@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "attempt": 3,
+  "scope": "targeted-common-branch-build-and-desktop",
+  "retryReason": "v2 R2 test harness ENOENT corrected in c50772d; same verified v2 package reused without rebuild",
+  "packageReference": "docs/evals/first-defense-targeted-2026-12-27-211843-v2.json",
+  "staticChecksReference": "docs/evals/first-defense-targeted-2026-12-27-211117-v1.json",
+  "startedAt": "2026-12-27T21:25:20.996Z",
+  "node": "v24.19.0",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "c50772d2f51bad4d6432415f3a0f31d3e9864125",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "sourceHashBefore": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+  "build": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617"
+  },
+  "phases": [
+    {
+      "id": "packaged",
+      "timeoutMs": 180000,
+      "startedAt": "2026-12-27T21:25:23.666Z",
+      "passed": true,
+      "rawLog": ".r3-artifacts/first-defense-targeted-2026-12-27-212520-v3/packaged.log",
+      "exitCode": 0,
+      "durationMs": 28709,
+      "finishedAt": "2026-12-27T21:25:52.377Z",
+      "rawReport": ".r3-artifacts/first-defense-targeted-2026-12-27-212520-v3/packaged.json",
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "filtered": 0,
+        "total": 4
+      },
+      "rawReportHash": "c8722ec531649905bc7b690b26d1795f6f337c9d559698c139c34dadc954c9cf",
+      "buildAfter": {
+        "schemaVersion": 1,
+        "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+        "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+        "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+        "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617"
+      }
+    },
+    {
+      "id": "adverse",
+      "timeoutMs": 300000,
+      "startedAt": "2026-12-27T21:25:52.987Z",
+      "passed": false,
+      "rawLog": ".r3-artifacts/first-defense-targeted-2026-12-27-212520-v3/adverse.log",
+      "exitCode": 1,
+      "durationMs": 25176,
+      "finishedAt": "2026-12-27T21:26:18.164Z",
+      "rawReport": ".r3-artifacts/first-defense-targeted-2026-12-27-212520-v3/adverse.json",
+      "counts": {
+        "passed": 0,
+        "failed": 1,
+        "filtered": 0,
+        "total": 4
+      },
+      "rawReportHash": "7aabb78315c7ec21a1b2883bd00723bbd427ffbb670e48e2c69a9c96b62010f6",
+      "error": "UNEXPECTED_TEST_COUNTS",
+      "errorTail": "\n RUN  v4.1.7 C:/Users/andre/Desktop/folders/kodovani/Codryn\n\n ❯ |desktop-e2e| tests/desktop/r3-adverse.test.ts (4 tests | 1 failed) 14461ms\n   × reaches the oldest of 101+ actual events by keyboard, retains it on refresh and isolates another chat 14450ms\n   · recovers after killing only the actual Electron host during stream, without replay\n   · recovers after killing only the actual Electron host during interrupted-model, without replay\n   · streams redacted data across real IPC/preload, persists no secret and exposes truncation after restart\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  |desktop-e2e| tests/desktop/r3-adverse.test.ts > reaches the oldest of 101+ actual events by keyboard, retains it on refresh and isolates another chat\nAssertionError: expected +0 to be 162 // Object.is equality\n\n- Expected\n+ Received\n\n- 162\n+ 0\n\n ❯ tests/desktop/r3-adverse.test.ts:31:178\n\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed (1)\n      Tests  1 failed (4)\n   Start at  22:25:53\n   Duration  24.06s (transform 2.41s, setup 0ms, import 9.25s, tests 14.46s, environment 0ms)\n\nJSON report written to C:/Users/andre/Desktop/folders/kodovani/Codryn/.r3-artifacts/first-defense-targeted-2026-12-27-212520-v3/adverse.json\nfile:///C:/Users/andre/Desktop/folders/kodovani/Codryn/scripts/r3-run-gate.mjs:54\r\n      else finish(code === 0 ? undefined : new Error(`R3_GATE_EXIT_${code}`));\r\n                                           ^\r\n\r\nError: R3_GATE_EXIT_1\r\n    at ChildProcess.<anonymous> (file:///C:/Users/andre/Desktop/folders/kodovani/Codryn/scripts/r3-run-gate.mjs:54:44)\r\n    at Object.onceWrapper (node:events:631:26)\r\n    at ChildProcess.emit (node:events:509:28)\r\n    at ChildProcess._handle.onexit (node:internal/child_process:295:12)\r\n\r\nNode.js v24.19.0\r\n",
+      "buildAfter": {
+        "schemaVersion": 1,
+        "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+        "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+        "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+        "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617"
+      }
+    }
+  ],
+  "passed": false,
+  "excluded": [
+    "full desktop suite",
+    "199 unit integration tests",
+    "live model requests",
+    "R5 price-card 10/10 live/fake",
+    "clean Windows 11 account",
+    "variant A shell security isolation",
+    "R4/R5 acceptance",
+    "installer execution"
+  ],
+  "previousBuild": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617"
+  },
+  "previousBuildVerified": true,
+  "error": "PHASE_FAILED:adverse:UNEXPECTED_TEST_COUNTS",
+  "sourceAfter": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "c50772d2f51bad4d6432415f3a0f31d3e9864125",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "sourceHashAfter": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617"
+  },
+  "preservedFiles": [
+    {
+      "path": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "bytes": 2116785,
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "actualSha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "unchanged": true
+    },
+    {
+      "path": "output/Codryn-konzultace-prosinec-2026.zip",
+      "bytes": 1050596,
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "actualSha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "unchanged": true
+    }
+  ],
+  "remainingOwnCodrynProcesses": [],
+  "finalChecksPassed": true,
+  "finishedAt": "2026-12-27T21:26:21.453Z"
+}

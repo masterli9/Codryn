@@ -1,5 +1,12 @@
 # Kontext projektu – maturitní práce
 
+## Společný kandidát a cílený desktop — 28. prosince 2026
+
+- Ze společné větve codex/first-defense-finalization vznikl nový balíček s UI 96cc68e i R5 opravami; distribuční kandidát EXE/ZIP je svázaný s commitem 97412f2 a produkčním byte hashem 86af6b53.... Guard, ASAR/EXE a hashe artefaktů prošly; instalační EXE nebylo spuštěno. [Výsledek a provenance](docs/evals/first-defense-build-desktop-2026-12-28.md).
+- Typy, lint a hranice vrstev prošly (446 modulů / 1636 vazeb). Nová packaged sada prošla 4/4 a desktop adverse 4/4, včetně pádů hosta a citlivých dat. Úzké testové opravy c50772d a 97412f2 řeší chybějící adresář v čerstvém workspace a navigaci nového UI; nemění produkt ani časové limity. Starší failed pokusy jsou zachované.
+- Git série **selhala**: 2 případy passed, třetí timeout 60 s při čekání na oprávnění; další dva vybrané případy NOT RUN, 15 případů filtrováno. Read-only DB prokazuje dřívější R1_INTERNAL_ERROR po třetím nástroji ve stavu waiting_for_model. Příčina není zjištěná; nestačí zvýšit timeout nebo znovu pustit celé sady. [Snapshot a časování](docs/evals/first-defense-git-timeout-2026-12-28.json).
+- Jde o kandidáta se známou regresí, nikoli přijetí R4/R5. Plná regrese, skutečné/fake R5 demo 10/10, bezpečnost varianty A, čistý testovací účet a obhajobové ověření zůstávají otevřené. Vlastní procesy 0, původní PDF/ZIP beze změny; žádné nové placené API požadavky ani push/PR. Další krok je cíleně zjistit původ R1_INTERNAL_ERROR třetího navazujícího Git běhu.
+
 ## Konsolidace před první obhajobou — 27. prosince 2026
 
 - Autor zastavil další experiment s izolací a požádal o jedinou společnou finalizační linii. Základ je **codex/first-defense-finalization**, aktivní pracovní adresář je hlavní složka projektu. Obsahuje R5 be64b51 a celou dokumentační větev e25592f, tedy i UI 96cc68e a konzultaci ccc1e63. [Závazný zdroj a role starých větví](docs/first-defense-source.md).

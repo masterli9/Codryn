@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-27T21:16:54.944Z",
+  "scope": "narrow-local-runtime-fetch-diagnostic",
+  "noPackageRetry": true,
+  "requests": [
+    {
+      "url": "https://github.com/electron/electron/releases/download/v43.10.1/electron-v43.10.1-win32-x64.zip",
+      "category": "runtime-zip",
+      "method": "HEAD",
+      "startedAt": "2026-12-27T21:16:55.291Z",
+      "error": {
+        "name": "TypeError",
+        "message": "fetch failed",
+        "cause": {
+          "name": "Error",
+          "message": "getaddrinfo ENOTFOUND github.com",
+          "code": "ENOTFOUND"
+        }
+      },
+      "finishedAt": "2026-12-27T21:16:55.359Z"
+    }
+  ],
+  "versions": {
+    "@electron-forge/core": "8.1.2",
+    "@electron/packager": "20.3.1",
+    "@electron/get": "5.1.1"
+  },
+  "runtime": {
+    "url": "https://github.com/electron/electron/releases/download/v43.10.1/electron-v43.10.1-win32-x64.zip",
+    "effectiveCacheFile": "C:/Users/andre/AppData/Local/Packages/openai.codex_2p2nqsd0c76g0/AC/#!sandbox.{24970923-de01-4dfa-9300-9286ca74e467}/electron/Cache/95c2db1259ffd01bdfd130a3dc28afeff6813530500e866f250d9822cc874978/electron-v43.10.1-win32-x64.zip",
+    "effectiveCacheHit": false,
+    "localCacheFile": "C:/Users/andre/AppData/Local/electron/Cache/95c2db1259ffd01bdfd130a3dc28afeff6813530500e866f250d9822cc874978/electron-v43.10.1-win32-x64.zip",
+    "bytes": 151932907,
+    "sha256": "ff9986831bf094c492caa2cfc34c0a8a769841f0973866f23f24388b8041c15a",
+    "zipHeader": "504b0304"
+  },
+  "downloadArtifactError": {
+    "name": "TypeError",
+    "message": "fetch failed",
+    "cause": {
+      "name": "Error",
+      "message": "getaddrinfo ENOTFOUND github.com",
+      "code": "ENOTFOUND"
+    }
+  },
+  "callChain": [
+    "@electron-forge/core package / Copying files",
+    "@electron/packager downloadElectronZip",
+    "@electron/get downloadArtifact effective cache miss in virtualized LOCALAPPDATA",
+    "FetchDownloader.download / global fetch runtime ZIP"
+  ],
+  "sourceAfter": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "6834fad3edc38cc8ae0d1c347391856d4b050fb6",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "sourceHashAfter": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896",
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "apps/desktop/out/Codryn-win32-x64/Codryn.exe",
+    "exeHash": "7c97b7f1fc2d48a77c6105e25d1cb7301b06079593500a3ac13ae8ed3744fc09",
+    "asarHash": "4aece506a09cf4a8e17efea0024fa1f651c958c72761419107d48666baa3ffcd",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "verifyBuildAfter": "R3_BUILD_STALE",
+  "remainingCodrynProcessCount": 0,
+  "rawDependencyLog": ".r3-artifacts/first-defense-targeted-2026-12-27-211117-v1/check-deps.log",
+  "dependencyCounts": {
+    "modules": 446,
+    "dependencies": 1636,
+    "violations": 0
+  },
+  "precisePackageFailure": "TypeError: fetch failed; R3_PACKAGE_FAILED; R3_GATE_EXIT_1",
+  "finishedAt": "2026-12-27T21:16:57.642Z"
+}

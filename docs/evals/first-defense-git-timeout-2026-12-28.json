@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "scope": "read-only-failed-third-Git-job",
+  "checkedAt": "2026-12-28T08:57:03.371Z",
+  "profile": ".r3-artifacts/git-9tsQqH",
+  "jobs": [
+    {
+      "id": "1ac5f4bc-53d8-4039-b0d6-dc8bfde71302",
+      "state": "finished",
+      "run_id": "e0a3c8e5-7171-4e3d-9b89-031e85450394",
+      "created_at": "2026-12-28T08:52:25.893Z",
+      "started_at": "2026-12-28T08:52:30.363Z",
+      "ended_at": "2026-12-28T08:52:58.941Z"
+    },
+    {
+      "id": "74a17384-6a46-4de6-b7e5-e4c81e340769",
+      "state": "finished",
+      "run_id": "fbb028ae-65dd-4f58-ba23-00d495448e0d",
+      "created_at": "2026-12-28T08:53:14.417Z",
+      "started_at": "2026-12-28T08:53:17.307Z",
+      "ended_at": "2026-12-28T08:53:42.930Z"
+    },
+    {
+      "id": "5d526062-278c-4493-81c0-80a25d6c72cc",
+      "state": "finished",
+      "run_id": "caced071-b5fc-48aa-890a-515e62ade172",
+      "created_at": "2026-12-28T08:53:59.093Z",
+      "started_at": "2026-12-28T08:54:01.279Z",
+      "ended_at": "2026-12-28T08:54:19.238Z"
+    }
+  ],
+  "tools": [
+    {
+      "run_id": "caced071-b5fc-48aa-890a-515e62ade172",
+      "state": "succeeded",
+      "count": 3
+    },
+    {
+      "run_id": "e0a3c8e5-7171-4e3d-9b89-031e85450394",
+      "state": "succeeded",
+      "count": 5
+    },
+    {
+      "run_id": "fbb028ae-65dd-4f58-ba23-00d495448e0d",
+      "state": "succeeded",
+      "count": 5
+    }
+  ],
+  "actions": [
+    {
+      "state": "finished",
+      "count": 2
+    }
+  ],
+  "lastRunEvents": [
+    {
+      "event_type": "agent_run.failed",
+      "occurred_at": "2026-12-28T08:54:19.185Z"
+    },
+    {
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-28T08:54:18.010Z"
+    },
+    {
+      "event_type": "tool_call.succeeded",
+      "occurred_at": "2026-12-28T08:54:17.999Z"
+    },
+    {
+      "event_type": "change.mutation_applied",
+      "occurred_at": "2026-12-28T08:54:17.951Z"
+    },
+    {
+      "event_type": "change.mutation_prepared",
+      "occurred_at": "2026-12-28T08:54:17.666Z"
+    },
+    {
+      "event_type": "tool_call.started",
+      "occurred_at": "2026-12-28T08:54:14.136Z"
+    },
+    {
+      "event_type": "tool_call.queued",
+      "occurred_at": "2026-12-28T08:54:14.135Z"
+    },
+    {
+      "event_type": "tool_call.permission_decided",
+      "occurred_at": "2026-12-28T08:54:14.134Z"
+    },
+    {
+      "event_type": "tool_call.schema_validated",
+      "occurred_at": "2026-12-28T08:54:14.132Z"
+    },
+    {
+      "event_type": "tool_call.received",
+      "occurred_at": "2026-12-28T08:54:14.130Z"
+    },
+    {
+      "event_type": "agent_run.state_changed",
+      "occurred_at": "2026-12-28T08:54:14.128Z"
+    },
+    {
+      "event_type": "model.response_received",
+      "occurred_at": "2026-12-28T08:54:14.127Z"
+    }
+  ],
+  "counts": {
+    "passed": 2,
+    "failed": 1,
+    "filtered": 15,
+    "total": 20,
+    "remainingSelectedNotRun": 2
+  },
+  "conclusion": "Third selected case timed out in permission phase; root cause is not established by this snapshot.",
+  "lastFailure": {
+    "runId": "caced071-b5fc-48aa-890a-515e62ade172",
+    "from": "waiting_for_model",
+    "to": "failed",
+    "stepCount": 3,
+    "failureCode": "R1_INTERNAL_ERROR"
+  }
+}

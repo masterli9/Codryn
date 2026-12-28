@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "scope": "four-adverse-desktop-cases-current-UI-tabs",
+  "startedAt": "2026-12-28T08:48:38.881Z",
+  "node": "v24.19.0",
+  "buildBefore": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "testHash": "0ca13b563b5c60602727f35d7a40789418b7ebc5b5b49de3d189a7659adf5ac9",
+  "testOnlyChanges": true,
+  "phases": [
+    {
+      "id": "test-typecheck",
+      "timeoutMs": 120000,
+      "durationMs": 7983,
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "test-lint",
+      "timeoutMs": 60000,
+      "durationMs": 1285,
+      "passed": true,
+      "error": null
+    },
+    {
+      "id": "adverse",
+      "timeoutMs": 300000,
+      "durationMs": 98208,
+      "passed": true,
+      "error": null
+    }
+  ],
+  "passed": true,
+  "fullDesktopPassed": false,
+  "counts": {
+    "passed": 4,
+    "failed": 0,
+    "pending": 0,
+    "total": 4
+  },
+  "testReportHash": "6e3dbf76473de684e8d39131f58188213851099dd21c4eeeec0fae8ddacb9b93",
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "finishedAt": "2026-12-28T08:50:27.170Z"
+}

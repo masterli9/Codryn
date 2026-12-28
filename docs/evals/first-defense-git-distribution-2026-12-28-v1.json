@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "scope": "first-five-Git-desktop-cases-and-guarded-distribution",
+  "startedAt": "2026-12-28T08:52:06.072Z",
+  "node": "v24.19.0",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "97412f2a2ba66bce21d6c0ce0d0ca98875402bec",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "buildBefore": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "phases": [],
+  "passed": false,
+  "fullDesktopPassed": false,
+  "error": {
+    "name": "Error",
+    "message": "R3_GATE_EXIT_1"
+  },
+  "buildAfter": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "2104aee33abfde9c1573299cae4e2261ba18b836eb29dece12eee84b4f46c617",
+    "asarHash": "f629d10e55b271b8507aebb59e58cd73ed42f4864b00b55adb93249db4e69118",
+    "sourceHash": "86af6b53366a804e98df0ae073ad6b3984f609b2749af0fd58560617e2349896"
+  },
+  "sourceAfter": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "97412f2a2ba66bce21d6c0ce0d0ca98875402bec",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "userFilesPreserved": true,
+  "remainingOwnCodrynProcesses": 0,
+  "finalChecksPassed": true,
+  "finishedAt": "2026-12-28T08:55:02.121Z"
+}

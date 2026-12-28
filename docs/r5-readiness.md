@@ -1,8 +1,10 @@
 # R5 — příprava první obhajoby
 
+Nový [společný kandidát z 28. prosince](evals/first-defense-build-desktop-2026-12-28.md) obsahuje aktuální UI a R5 opravy. Packaged 4/4 a desktop adverse 4/4 prošly; Git série selhala ve třetím běhu na R1_INTERNAL_ERROR s následným timeoutem. Distribuce je pouze kandidát se známou regresí, R4/R5 nejsou přijaté.
+
 Aktuální společný zdroj pro další dokončení: **codex/first-defense-finalization** v hlavní složce projektu. [Pravidla větví](first-defense-source.md), [nová integrační kontrola 199/199](evals/first-defense-consolidation-2026-12-27.md). Níže uvedené dosavadní balíčky bezpečnostní větve nejsou důkaz nově spojeného UI/R5 stromu.
 
-Stav k 27. prosinci 2026: **příprava, R4 ani R5 nejsou přijaté**.
+Stav k 28. prosinci 2026: **příprava, R4 ani R5 nejsou přijaté**.
 Historický výchozí main po fetchi: `611bc20edc70fafe99c4323bf2d17e1d5979fd76`.
 Tento dokument nemění [PRD v1.1](../PRD_v1.1.md) ani
 [pořadí roadmapy](product/ROADMAP.md#r4-integration-followup).
@@ -35,7 +37,7 @@ Reinstalace Windows se neprovádí. [Připravená relokace s novými profily](ev
 | Izolace shellu | Autor zvolil A, plný kontrakt zůstává | Tři [kandidátní politiky](evals/r5-appcontainer-protocol.md) celkově neuspěly; [mikrokompatibilita v1/v2](evals/r5-appcontainer-compatibility-2026-12-20.md) má vždy 6/11 a nativní pipe diagnostika není produkční oprava; nutné technické posouzení kompatibility, úplná matice a ověřená produkční integrace. |
 | Zdrojová regrese | Historický v5 prošel 971/0/4; nová regrese v1 po aktualizacích selhala 965/6/4 (975 testů, 150 souborů: 145 passed / 2 failed / 3 skipped); starší v2/v4 zůstávají failed a v3 bez reportu | [Cílená následná diagnostika](evals/r5-native-regression-diagnosis-2026-12-26.md) guarded 13/13 a Git 3/3 prošla; full neúspěch nenahrazuje, úklid po deadline zůstává otevřený. Skipy: tři packaged přepínače a jeden symlink test závislý na Windows oprávnění. Další změna zdrojů nebo lockfile potřebuje nové odpovídající ověření. [Historická diagnostika R4](evals/r4-stabilization-followup-2026-12-20.md). |
 | Bezpečnost závislostí | Kandidát 27. prosince: 26 položek, 0 critical / 10 high / 16 moderate; dřívější audit 68 položek je historický | [Aktuální opravy a audit](evals/r5-critical-dependencies-2026-12-27.md); package/make a základní runtime ověření prošly; úplná regrese a zbývající nálezy zůstávají otevřené. |
-| Aktuální aplikace | 27. prosince package a make prošly; aktuální základní packaged sada 4/4 bez skipů a relokace R0/R3 non-Git prošly. | [Nové důkazy](evals/r5-critical-dependencies-2026-12-27.md). Úplná nová desktopová brána chybí; [neúspěšný v2 z 26. prosince](evals/r5-runtime-desktop-v2-2026-12-26-summary.json) zůstává failed. Cílený Git průchod je samostatný důkaz, nikoli náhrada celé brány. |
+| Aktuální aplikace | Společný kandidát 28. prosince: package/make a identity PASS, packaged 4/4, adverse 4/4. Git 2 passed / 1 failed, 2 vybrané NOT RUN a 15 filtrováno. | [Nové důkazy](evals/first-defense-build-desktop-2026-12-28.md); vyřešit R1_INTERNAL_ERROR třetího navazujícího Git běhu a poté odpovídající regresi. Celá desktopová brána ani R5 demo nejsou doložené. |
 | Povinné požadavky O1 | Matice obsahuje otevřené položky a historické důkazy | Aktualizovat [matici](r4-requirement-matrix.md) po jednotlivých důkazech, zejména FR-CTX-17, FR-LLM-12 a AC-O1-25; uzavřít i vypsané mezery R3. |
 | Osobní přijetí | Dosud nepotvrzené | [Průchod autora](r3-author-checklist.md) na přesně identifikovaném buildu; agent jej nezaškrtává. |
 
