@@ -2,10 +2,12 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cp, lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { Session } from 'node:inspector';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { extractFile } from '@electron/asar';
 import { verificationRecordSchema } from '@codryn/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { gitFixtureEnvironment } from '../support/src/r2-project.js';
@@ -31,6 +33,90 @@ let baseline: HashMap = {};
 let index: Buffer;
 let head = '';
 let status = '';
+const diagnostic = process.env.CODRYN_R5_DIAGNOSTIC === '1';
+const repeat = process.env.CODRYN_R5_REPEAT === '1';
+const total = repeat ? 10 : 1;
+let failed = false;
+let probeActive = false;
+let probe: unknown = null;
+
+function summarize(request: {
+  stepProgress: { currentStep: number; maxSteps: number }; history: unknown[];
+  previousToolResults: { ok: boolean; output?: Record<string, unknown> }[];
+}, hashes: HashMap) {
+  const results = request.previousToolResults;
+  const query = results[2]?.output ?? {};
+  const enumValue = (value: unknown, allowed: string[]) => value === null ? null :
+    typeof value === 'string' && allowed.includes(value) ? value : 'other';
+  const digest = (value: unknown) => value === null ? null :
+    typeof value === 'string' && /^[a-f0-9]{64}$/u.test(value) ? value : 'other';
+  const items = Array.isArray(query.items) ? query.items : [];
+  return {
+    step: request.stepProgress.currentStep, maxSteps: request.stepProgress.maxSteps,
+    historyLength: request.history?.length, resultCount: results.length,
+    reads: ['src/PriceCard.tsx', 'src/price.ts'].map((path, i) => ({
+      ok: results[i]?.ok === true, status: enumValue(results[i]?.output?.status, ['stale', 'ok']),
+      pathMatches: results[i]?.output?.path === path, hashMatches: results[i]?.output?.contentHash === hashes[path]
+    })),
+    query: {
+      ok: results[2]?.ok === true, status: enumValue(query.status, ['ok', 'limited', 'unsupported', 'stale']),
+      mode: enumValue(query.mode, ['configured', 'fallback']),
+      reason: enumValue(query.reason, ['invalid_config', 'target_not_in_config', 'target_unavailable', 'policy_invalid',
+        'dependency_unavailable', 'workspace_incomplete', 'workspace_changed', 'budget_exceeded', 'worker_failed',
+        'worker_timeout', 'cancelled', 'unsupported_extension', 'position_invalid', 'ambiguous_symbol']),
+      revision: Number.isSafeInteger(query.revision) ? query.revision : null,
+      targetHash: digest(query.targetHash), targetMatches: query.targetHash === hashes['src/price.ts'],
+      policyRevision: digest(query.policyRevision), truncated: typeof query.truncated === 'boolean' ? query.truncated : null,
+      itemCount: items.length, pathsMatch: items.every(item => item?.path === 'src/price.ts'),
+      nameMatches: items.some(item => item?.name === 'calculatePrice')
+    }
+  };
+}
+
+async function installProbe(host: NonNullable<typeof desktop>) {
+  const archive = join(dirname(host.executable), 'resources', 'app.asar');
+  const source = extractFile(archive, join('.webpack', 'main', 'index.cjs')).toString('utf8');
+  const marker = 'const n=e.stepProgress?.currentStep;';
+  const offset = source.indexOf(marker);
+  if (offset < 0 || offset !== source.lastIndexOf(marker)) throw new Error('R5_PROBE_MARKER');
+  const condition = `e.stepProgress?.currentStep===4 && (globalThis.r5ProbeData=(${summarize})(e,${JSON.stringify(baseline)}),false)`;
+  const location = {
+    lineNumber: source.slice(0, offset).split('\n').length - 1,
+    columnNumber: offset - source.lastIndexOf('\n', offset) - 1, condition
+  };
+  await host.app.evaluate(async (_, point) => {
+    const inspector = process.getBuiltinModule('node:inspector');
+    if (!inspector?.Session) throw new Error('R5_PROBE_UNAVAILABLE');
+    const session = new inspector.Session();
+    session.connect();
+    try {
+      await new Promise<void>((done, fail) => session.post('Debugger.enable', error => error ? fail(error) : done()));
+      const count = await new Promise<number>((done, fail) => session.post('Debugger.setBreakpointByUrl', {
+        ...point, urlRegex: 'index[.]cjs$'
+      }, (error, result) => error ? fail(error) : done(result.locations.length)));
+      if (count !== 1) throw new Error('R5_PROBE_UNRESOLVED');
+      Reflect.set(globalThis, 'r5ProbeSession', session);
+    } catch (error) {
+      session.disconnect();
+      throw error;
+    }
+  }, location);
+  probeActive = true;
+}
+
+async function finishProbe() {
+  if (!desktop || !probeActive) return;
+  probe = await desktop.app.evaluate(() => {
+    const session = Reflect.get(globalThis, 'r5ProbeSession') as Session;
+    try { return Reflect.get(globalThis, 'r5ProbeData') as unknown; }
+    finally {
+      session.disconnect();
+      Reflect.deleteProperty(globalThis, 'r5ProbeSession');
+      Reflect.deleteProperty(globalThis, 'r5ProbeData');
+    }
+  });
+  probeActive = false;
+}
 
 async function fileHashes(): Promise<HashMap> {
   const hashes: HashMap = {};
@@ -39,6 +125,7 @@ async function fileHashes(): Promise<HashMap> {
 }
 
 beforeAll(async () => {
+  if (repeat && diagnostic) throw new Error('R5_PILOT_REPEAT_DIAGNOSTIC_UNSUPPORTED');
   if (process.version !== 'v24.19.0') throw new Error('R5_PILOT_REQUIRES_NODE_24_19_0');
   process.env.PATH = dirname(process.execPath) + ';' + (originalPath ?? '');
   temporary = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-price-pilot-')));
@@ -79,6 +166,13 @@ beforeAll(async () => {
     profileRoot: profile, projectRoot: project
   });
   const page = desktop.window;
+  if (diagnostic) {
+    try { await installProbe(desktop); }
+    catch (error) {
+      await writeFile(join(profile, 'price-card-pilot.json'), JSON.stringify({ outcome: 'failed', phase: 'probe', probe: null }));
+      throw error;
+    }
+  }
   await page.getByRole('button', { name: 'Otevřít projekt', exact: true }).click();
   await page.getByRole('textbox', { name: 'Název chatu' }).fill('Cenová kartička');
   await page.getByRole('button', { name: 'Uložit chat', exact: true }).click();
@@ -89,7 +183,9 @@ afterAll(async () => {
   let closeFailed = false;
   let closeFailure: unknown;
   try {
-    if (desktop) await desktop.close();
+    if (desktop) {
+      try { await finishProbe(); } finally { await desktop.close(); }
+    }
     else if (launchStarted) terminationUnconfirmed = true;
   } catch (error) {
     terminationUnconfirmed = true;
@@ -108,11 +204,15 @@ afterAll(async () => {
   if (closeFailed) throw closeFailure;
 }, 60000);
 
-it('runs one real price-card demo, verifies it and returns only agent changes', async () => {
-  if (!desktop) throw new Error('R5_PILOT_NOT_STARTED');
+for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${total}: verifies and returns only agent changes`, async context => {
+  if (failed) { context.skip(); return; }
+  if (!desktop) { failed = true; throw new Error('R5_PILOT_NOT_STARTED'); }
   const page = desktop.window;
   const start = Date.now(), deadline = start + 240000;
   let phase = 'submit';
+  let outcome: 'passed' | 'failed' = 'failed';
+  const evidence = repeat ? `price-card-attempt-${attempt}.json` : 'price-card-pilot.json';
+  const screenshot = repeat ? `price-card-attempt-${attempt}-failed.png` : 'price-card-pilot-failed.png';
   const timings: Record<string, number> = {};
   const remaining = () => {
     const ms = deadline - Date.now();
@@ -125,6 +225,11 @@ it('runs one real price-card demo, verifies it and returns only agent changes', 
     await page.getByRole('button', { name: 'Odeslat úkol' }).click({ timeout: remaining() });
     phase = 'question';
     const question = page.locator('[aria-label="Upřesňující otázka"]');
+    const terminal = page.locator('[aria-label="Vysvětlení výsledku"]');
+    await question.or(terminal).first().waitFor({ timeout: remaining() });
+    await finishProbe();
+    if (diagnostic && !probe) throw new Error('R5_PROBE_EMPTY');
+    if (await terminal.isVisible()) throw new Error('R5_PILOT_TERMINAL_BEFORE_QUESTION');
     await question.getByRole('radio', { name: 'Na celé Kč', exact: true }).check({ timeout: remaining() });
     await question.getByRole('button', { name: 'Odpovědět', exact: true }).click({ timeout: remaining() });
     await question.waitFor({ state: 'hidden', timeout: remaining() });
@@ -187,7 +292,20 @@ it('runs one real price-card demo, verifies it and returns only agent changes', 
     phase = 'return';
     await page.getByRole('button', { name: 'Vrátit celou sadu', exact: true }).click({ timeout: remaining() });
     await page.getByRole('button', { name: 'Potvrdit návrat', exact: true }).click({ timeout: remaining() });
-    await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: remaining() });
+    const dialog = page.getByRole('dialog');
+    await Promise.race([
+      dialog.waitFor({ state: 'hidden', timeout: remaining() }),
+      dialog.locator('p.error').waitFor({ state: 'visible', timeout: remaining() }).then(() => {
+        throw new Error('R5_PILOT_RETURN_REJECTED');
+      })
+    ]);
+    await Promise.race([
+      Promise.all(paths.map(path => page.getByRole('heading', { name: path + ' · vráceno', exact: true })
+        .waitFor({ timeout: remaining() }))),
+      page.locator('.detail [role="alert"]').waitFor({ state: 'visible', timeout: remaining() }).then(() => {
+        throw new Error('R5_PILOT_RETURN_DETAIL_UNAVAILABLE');
+      })
+    ]);
     mark('returnedMs');
     phase = 'baseline';
     expect(await fileHashes()).toEqual(baseline);
@@ -205,10 +323,20 @@ it('runs one real price-card demo, verifies it and returns only agent changes', 
       const unknown = returned.prepare("SELECT count(*) AS n FROM mutation_intents m JOIN change_entries e ON e.id=m.entry_id WHERE e.run_id=? AND m.state<>'applied'").get(String(audit.run));
       expect(unknown?.n).toBe(0);
     } finally { returned.close(); }
-    await writeFile(join(profile, 'price-card-pilot.json'), JSON.stringify({ outcome: 'passed', timings, audit, returnedToBaseline: true }, null, 2));
+    await writeFile(join(profile, evidence), JSON.stringify({
+      attempt, total, outcome: 'passed', phase, durationMs: Date.now() - start, timings, audit,
+      returnedToBaseline: true, ...(diagnostic ? { probe } : {})
+    }, null, 2));
+    outcome = 'passed';
   } catch (error) {
-    await page.screenshot({ path: join(profile, 'price-card-pilot-failed.png'), timeout: 5000 }).catch(() => undefined);
-    await writeFile(join(profile, 'price-card-pilot.json'), JSON.stringify({ outcome: 'failed', phase, timings }, null, 2));
+    failed = true;
+    await finishProbe();
+    await page.screenshot({ path: join(profile, screenshot), timeout: 5000 }).catch(() => undefined);
+    await writeFile(join(profile, evidence), JSON.stringify({
+      attempt, total, outcome: 'failed', phase, durationMs: Date.now() - start, timings, ...(diagnostic ? { probe } : {})
+    }, null, 2));
     throw error;
+  } finally {
+    console.info(JSON.stringify({ attempt, total, phase, outcome, durationMs: Date.now() - start }));
   }
 }, 240000);

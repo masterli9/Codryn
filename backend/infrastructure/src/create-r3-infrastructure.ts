@@ -425,7 +425,12 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         if((await ownedCommands.pending(chat.projectId)).length||(await journal.pending(chat.projectId)).length)throw new Error('R3_RECOVERY_REQUIRED');
         const view=await diff(input.chatId,input.setId,signal);if(view.observedSetSequence!==input.expectedSetSequence||view.workspaceRevision!==input.expectedWorkspaceRevision)throw new Error('R3_STALE_VIEW');
         await actions.begin(input,digest);const runtime=await utility(chat.projectId,signal);
-        try {const result=r3RevertResultSchema.parse(await runtime.changes.revert.execute({setId:input.setId,requestId:input.requestId,...(input.entryId?{entryId:input.entryId}:{})},signal));await actions.finish(input.requestId,result);await refresh(chat.projectId,signal);return result;}finally{runtime.close();}
+        try {
+          const result=r3RevertResultSchema.parse(await runtime.changes.revert.execute({setId:input.setId,requestId:input.requestId,...(input.entryId?{entryId:input.entryId}:{})},signal));
+          // The persisted result is authoritative. The next snapshot or diff refreshes the workspace.
+          await actions.finish(input.requestId,result);
+          return result;
+        }finally{runtime.close();}
       }finally{release();}})().finally(()=>reverts.delete(input.requestId));reverts.set(input.requestId,{digest,promise:execute});return execute;
     };
     const answerPermission=async(chatId:string,projectId:string,raw:PermissionDecisionInput)=>{

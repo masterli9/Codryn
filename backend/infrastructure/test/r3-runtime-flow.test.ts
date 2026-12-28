@@ -4,10 +4,11 @@ import { appendFile,readFile,writeFile,readdir } from 'node:fs/promises';
 import { backup } from 'node:sqlite';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { expect,it } from 'vitest';
+import { expect,it,vi } from 'vitest';
 import { createR2Project, gitFixtureEnvironment } from '@codryn/test-support';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { createDesktopRuntimeFactory } from '../src/model/r3-runtime-factory.js';
+import { FileWorkspaceObserver } from '../src/filesystem/workspace-observer.js';
 import { r3ModelDescriptor,type ModelAdapter,type SecretProtector } from '@codryn/core';
 import type { ModelRequest, R3ChangeView } from '@codryn/shared';
 
@@ -134,7 +135,7 @@ it('reopens an interrupted split model stream with only its safe committed prefi
     const reopened=await host.resources.projections.snapshot(chat.id);expect(reopened.messages.at(-1)).toMatchObject({text:'Safe prefix '+'.'.repeat(5000)+'[redacted] safe suffix',state:'interrupted'});expect(JSON.stringify(reopened)).not.toContain(secret);await scanStorage(fixture.userData,secret);
   }finally{release();await host.shutdown(AbortSignal.timeout(10000));host.close();await fixture.close();}
 },30000);
-for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} approval, test, diff and safe return`,async()=>{
+async function exerciseReturn(mode: 'git' | 'non-git', failAfterCommit: boolean) {
   const fixture=await createR2Project(mode),signal=AbortSignal.timeout(50000);
   const host=await createR3Infrastructure({userDataPath:fixture.userData,runtimeFactory:resources=>createDesktopRuntimeFactory({...resources,userDataPath:fixture.userData,nodeExecutable:process.execPath})});
   try {
@@ -175,10 +176,43 @@ for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} ap
       ])).toEqual([expectedBaseline.head, expectedBaseline.branch, expectedRefs]);
     }
     const input={requestId:randomUUID(),chatId:chat.id,setId,expectedSetSequence:diff.observedSetSequence,expectedWorkspaceRevision:diff.workspaceRevision};
-    const [first,duplicate]=await Promise.all([host.revert(input,signal),host.revert(input,signal)]);expect(first).toMatchObject({status:'reverted'});expect(duplicate).toEqual(first);expect(await host.revert(input,signal)).toMatchObject({status:'reverted'});expect(await readFile(join(fixture.root,'sum.mjs'),'utf8')).toContain('a - b');
-    expect(host.resources.database.prepare("SELECT state FROM tool_calls WHERE tool_id='change.revert'").all()).toEqual([{state:'succeeded'}]);
+    const db = host.resources.database;
+    const inspect = FileWorkspaceObserver.prototype.inspect;
+    let observer = failAfterCommit ? vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(function (this: FileWorkspaceObserver, requestSignal) {
+      if (db.prepare("SELECT 1 FROM desktop_actions WHERE request_id=? AND state='finished'").get(input.requestId)) {
+        return Promise.reject(new Error('R3_WORKSPACE_SCAN_TIMEOUT'));
+      }
+      return inspect.call(this, requestSignal);
+    }) : undefined;
+    try {
+      const [first, duplicate] = await Promise.all([host.revert(input, signal), host.revert(input, signal)]);
+      expect(first).toMatchObject({ status: 'reverted' });
+      expect(duplicate).toEqual(first);
+      expect(await host.revert(input, signal)).toEqual(first);
+      expect(await readFile(join(fixture.root,'sum.mjs'),'utf8')).toContain('a - b');
+      if (observer) {
+        expect(db.prepare('SELECT state, result_json FROM desktop_actions WHERE request_id=?').get(input.requestId))
+          .toEqual({ state: 'finished', result_json: JSON.stringify(first) });
+        const current = await host.resources.workspace.current(project.id);
+        expect(current.revision).toBeGreaterThan(diff.workspaceRevision);
+        expect(current.complete).toBe(false);
+        await expect(host.snapshot(chat.id, signal)).rejects.toThrow('R3_WORKSPACE_SCAN_TIMEOUT');
+        observer.mockRestore();
+        observer = undefined;
+        const refreshed = await host.snapshot(chat.id, signal);
+        expect(refreshed.verification?.status).not.toBe('verified');
+        expect(refreshed.verification?.checks[0]?.record.stale).toBe(true);
+        await expect(host.revert({ ...input, requestId: randomUUID(), expectedSetSequence: diff.observedSetSequence + 1 }, signal))
+          .rejects.toThrow('R3_STALE_VIEW');
+        expect(db.prepare('SELECT state FROM mutation_intents ORDER BY confirmed_revision').all())
+          .toEqual([{ state: 'applied' }, { state: 'applied' }]);
+      }
+      expect(db.prepare("SELECT state FROM tool_calls WHERE tool_id='change.revert'").all()).toEqual([{state:'succeeded'}]);
+    } finally { observer?.mockRestore(); }
   }finally{await host.shutdown(AbortSignal.timeout(10000));host.close();await fixture.close();}
-},60000);
+}
+for(const mode of ['git','non-git'] as const)it(`executes the real R3 ${mode} approval, test, diff and safe return`,()=>exerciseReturn(mode,false),60000);
+it('returns the durable R3 result even when a subsequent observation fails',()=>exerciseReturn('non-git',true),60000);
 it('cancels a real waiting harness without executing the approved command',async()=>{
   const fixture=await createR2Project('non-git'),signal=AbortSignal.timeout(50000),host=await createR3Infrastructure({userDataPath:fixture.userData,runtimeFactory:resources=>createDesktopRuntimeFactory({...resources,userDataPath:fixture.userData,nodeExecutable:process.execPath})});
   try {
