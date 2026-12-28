@@ -44,6 +44,77 @@ it('fails closed before context if the desktop link fails',async()=>{
 });
 
 describe('RunAgentLoop', () => {
+  it.each([
+    {
+      error: new TypeError('fixture-secret\n    at forged (C:\\private\\.webpack\\main\\index.cjs:918273645:6789)'),
+      frame: '    at refresh (C:\\private\\.webpack\\main\\index.cjs:42:1234)',
+      expected: { kind: 'TypeError', source: 'bundled_main', line: 42, column: 1234 }
+    },
+    {
+      error: Object.assign(new Error('fixture-secret'), { name: 'private-name', code: 'private-code' }),
+      frame: '    at refresh (C:\\private\\index.cjs:42:1234)',
+      expected: { kind: 'unknown' }
+    },
+    {
+      error: new Error('fixture-secret'),
+      frame: '    at refresh (C:\\private\\.webpack\\main\\index.cjs:42:1234)',
+      customStack: true,
+      expected: { kind: 'Error' }
+    },
+    {
+      error: new Error('fixture-secret'),
+      frame: 'ě'.repeat(4096) + '\n    at refresh (C:\\private\\.webpack\\main\\index.cjs:42:1234)',
+      expected: { kind: 'Error' }
+    }
+  ])('logs only safe R2 preparation diagnostics for $expected.kind', async ({ error, frame, expected, customStack }) => {
+    error.stack = customStack ? frame : `${error.name}: ${error.message}\n${frame}`;
+    const { loop, events, logs } = loopFor();
+    const result = await loop.executeR2(validRequest, new AbortController().signal, {
+      projectId: requestId, changeSetId: null,
+      async prepareModelTurn() { throw error; },
+      async recoveryRequired() { return false; },
+      async completion() { throw new Error('Unexpected completion'); }
+    });
+    expect(result).toMatchObject({ status: 'failed', stepCount: 0, finalText: '', recoveryRequired: false });
+    expect(events.at(-1)).toMatchObject({
+      eventType: 'agent_run.failed', payload: { from: 'waiting_for_model', failureCode: 'R1_INTERNAL_ERROR' }
+    });
+    expect(events.some(event => event.eventType === 'model.requested')).toBe(false);
+    expect(logs).toStrictEqual([{
+      level: 'error', event: 'r1.agent_run.unknown_failure', occurredAt: clock.now(), correlationId: requestId,
+      data: { code: 'R1_INTERNAL_ERROR', stage: 'prepare_model_turn', ...expected }
+    }]);
+  });
+
+  it('clears the R2 preparation stage before a later model failure', async () => {
+    const { loop, logs } = loopFor({
+      model: {
+        descriptor: { adapterId: 'fake', modelId: 'fake', capabilities: capabilities() },
+        stream() { throw new Error('fixture-secret'); }
+      }
+    });
+    const result = await loop.executeR2(validRequest, new AbortController().signal, {
+      projectId: requestId, changeSetId: null,
+      async prepareModelTurn(request) { return request; },
+      async recoveryRequired() { return false; },
+      async completion() { throw new Error('Unexpected completion'); }
+    });
+    expect(result.status).toBe('failed');
+    expect(logs).toMatchObject([{ data: { code: 'R1_INTERNAL_ERROR', stage: 'run', kind: 'Error' } }]);
+  });
+
+  it('preserves the R2 failure when the diagnostic logger rejects', async () => {
+    const { loop, events } = loopFor({ logger: { async write() { throw new Error('logger failed'); } } });
+    const result = await loop.executeR2(validRequest, new AbortController().signal, {
+      projectId: requestId, changeSetId: null,
+      async prepareModelTurn() { throw new Error('fixture-secret'); },
+      async recoveryRequired() { return false; },
+      async completion() { throw new Error('Unexpected completion'); }
+    });
+    expect(result).toMatchObject({ status: 'failed', stepCount: 0, finalText: '', recoveryRequired: false });
+    expect(events.at(-1)?.payload).toMatchObject({ failureCode: 'R1_INTERNAL_ERROR' });
+  });
+
   it('orchestrates one completed adapter response per sequential step and persists only safe event metadata', async () => {
     const requests: ModelRequest[] = [];
     const model: ModelAdapter = {

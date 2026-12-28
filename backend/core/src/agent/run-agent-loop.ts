@@ -64,6 +64,29 @@ function code(error: unknown): AgentRunFailureCode {
   return 'R1_INTERNAL_ERROR';
 }
 
+const diagnosticErrorKinds = new Set(['Error', 'TypeError', 'ZodError', 'AbortError', 'TimeoutError']);
+
+function failureDiagnostics(error: unknown) {
+  if (!(error instanceof Error)) return { kind: 'unknown' };
+  const name = error.name;
+  const kind = diagnosticErrorKinds.has(name) ? name : 'unknown';
+  const stack = error.stack;
+  const header = `${name}: ${error.message}\n`;
+  if (typeof stack !== 'string' || !stack.startsWith(header)) return { kind };
+
+  // Only report numeric coordinates from the packaged Electron main entry.
+  const frame = /^[ \t]+at [^\r\n]*[\\/]\.webpack[\\/]main[\\/]index\.cjs:(\d{1,9}):(\d{1,9})\)?$/m;
+  const limit = 8192;
+  const frames = stack.slice(header.length, header.length + limit);
+  const { read } = new TextEncoder().encodeInto(frames, new Uint8Array(limit));
+  const scanned = frames.slice(0, read);
+  // A truncated final frame could contain only part of the column number.
+  const complete = header.length + read === stack.length ? scanned : scanned.slice(0, scanned.lastIndexOf('\n') + 1);
+  const match = frame.exec(complete);
+  if (!match) return { kind };
+  return { kind, source: 'bundled_main', line: Number(match[1]), column: Number(match[2]) };
+}
+
 function policyFailureMessage(error: unknown, failure: AgentRunFailureCode): string | undefined {
   if (error instanceof Error && error.name === 'ReferencePreparationFailure') return error.message;
   if (failure === 'R4_CONTEXT_POLICY_CHANGED') return messages[failure];
@@ -154,6 +177,7 @@ export class RunAgentLoop {
     if (acceptedAnswer) history[history.length - 1] = acceptedAnswer;
     const observedCallIds = new Set<Uuid>();
     let failedTool = resumed?.failedTool ?? false;
+    let stage: 'run' | 'prepare_model_turn' = 'run';
     for (const turn of history) if (turn.kind === 'assistant') for (const call of turn.calls) observedCallIds.add(call.callId);
     try {
       const timestamp = this.timestamp();
@@ -205,7 +229,9 @@ export class RunAgentLoop {
           ...(projectChecks?.checks.length ? { recommendedChecks: projectChecks.checks } : {})
         };
         if (options.prepareModelTurn) {
+          stage = 'prepare_model_turn';
           modelRequest = await options.prepareModelTurn(modelRequest, signal);
+          stage = 'run';
           history = [...(modelRequest.history ?? [])];
         }
         await this.append(runId, request.requestId, 'model.requested', { step: steps + 1, profile: 'change', toolCount: modelRequest.tools.length, contextSourceCount: modelRequest.context.length, previousToolResultCount: previousToolResults.length });
@@ -250,6 +276,7 @@ export class RunAgentLoop {
       if (error instanceof QuestionSuspended) throw error;
       const cancelled = signal.aborted || code(error) === 'R1_CANCELLED';
       const failureCode = cancelled ? 'R1_CANCELLED' : code(error);
+      if (failureCode === 'R1_INTERNAL_ERROR') await this.logUnknownFailure(request.requestId, { stage, error });
       let recoveryRequired = true;
       try { recoveryRequired = await options.recoveryRequired(); }
       catch { /* An unavailable journal cannot establish that recovery is unnecessary. */ }
@@ -290,8 +317,14 @@ export class RunAgentLoop {
     catch { throw new R1PersistenceFailure('AGENT_RUN_WRITE_FAILED'); }
   }
   private abort(signal: AbortSignal): void { if (signal.aborted) throw { code: 'R1_CANCELLED' }; }
-  private async logUnknownFailure(correlationId: Uuid): Promise<void> {
-    try { await this.dependencies.logger.write({ level: 'error', event: 'r1.agent_run.unknown_failure', occurredAt: this.timestamp(), correlationId, data: { code: 'R1_INTERNAL_ERROR' } }); } catch { /* Logging is never allowed to replace the stable result. */ }
+  private async logUnknownFailure(correlationId: Uuid, diagnostic?: { stage: 'run' | 'prepare_model_turn'; error: unknown }): Promise<void> {
+    try {
+      const details = diagnostic ? { stage: diagnostic.stage, ...failureDiagnostics(diagnostic.error) } : {};
+      await this.dependencies.logger.write({
+        level: 'error', event: 'r1.agent_run.unknown_failure', occurredAt: this.timestamp(),
+        correlationId, data: { code: 'R1_INTERNAL_ERROR', ...details }
+      });
+    } catch { /* Logging is never allowed to replace the stable result. */ }
   }
   private event(runId: Uuid, requestId: Uuid, eventType: string, payload: EventEnvelope['payload']): EventEnvelope { return { eventId: this.dependencies.ids.next(), eventType, eventVersion: 1, correlationId: requestId, occurredAt: this.timestamp(), source: 'core', sessionId: runId, payload }; }
   private timestamp() { return this.dependencies.clock.now() as EventEnvelope['occurredAt']; }

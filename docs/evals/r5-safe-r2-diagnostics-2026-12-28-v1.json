@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "scope": "safe-R2-internal-failure-diagnostics",
+  "startedAt": "2026-12-28T09:34:05.977Z",
+  "node": "v24.19.0",
+  "originalFailureFixed": false,
+  "checks": [
+    {
+      "command": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "backend/core/test/run-agent-loop.test.ts",
+        "--maxWorkers=1",
+        "--no-file-parallelism",
+        "--reporter=json",
+        "--outputFile=.r3-artifacts/r2-diagnostic-unit-tests-2026-12-28.json"
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "C:\\Users\\andre\\AppData\\Local\\Author Software\\nvm\\installs\\v24.19.0\\node_modules\\npm\\bin\\npm-cli.js",
+        "run",
+        "typecheck",
+        "--workspace",
+        "@codryn/core"
+      ],
+      "passed": true,
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "backend/core/src/agent/run-agent-loop.ts",
+        "backend/core/test/run-agent-loop.test.ts",
+        "--max-warnings=0"
+      ],
+      "passed": true,
+      "error": null
+    }
+  ],
+  "counts": {
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0
+  },
+  "passed": true,
+  "finishedAt": "2026-12-28T09:34:45.585Z",
+  "sourceFileHash": "bfc345456be4df32023018e7eeb9887620eeff6b36bfe91489c08bc8eec32b75",
+  "testFileHash": "d69fd69980e76b163676a226752817f7b23ecb9b537bf24c182fbbb11bc5b57c"
+}
