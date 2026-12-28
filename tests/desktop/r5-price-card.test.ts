@@ -34,6 +34,7 @@ let index: Buffer;
 let head = '';
 let status = '';
 const diagnostic = process.env.CODRYN_R5_DIAGNOSTIC === '1';
+const lateProbe = diagnostic && process.env.CODRYN_R5_DIAGNOSTIC_LATE === '1';
 const repeat = process.env.CODRYN_R5_REPEAT === '1';
 const total = repeat ? 10 : 1;
 let failed = false;
@@ -118,6 +119,19 @@ async function finishProbe() {
   probeActive = false;
 }
 
+async function waitForQuery(remaining: () => number) {
+  const db = new DatabaseSync(join(profile, 'codryn.sqlite'), { readOnly: true });
+  try {
+    const query = db.prepare("SELECT 1 FROM tool_calls WHERE tool_id='typescript.query' AND state='succeeded'");
+    const terminal = db.prepare("SELECT 1 FROM agent_runs WHERE state IN ('finished','failed','cancelled','completed')");
+    while (!query.get()) {
+      if (terminal.get()) throw new Error('R5_PROBE_QUERY_NOT_COMPLETED');
+      await new Promise(resolve => setTimeout(resolve, Math.min(30, remaining())));
+    }
+    remaining();
+  } finally { db.close(); }
+}
+
 async function fileHashes(): Promise<HashMap> {
   const hashes: HashMap = {};
   for (const path of Object.keys(baseline)) hashes[path] = hash(await readFile(join(project, path)));
@@ -166,7 +180,7 @@ beforeAll(async () => {
     profileRoot: profile, projectRoot: project
   });
   const page = desktop.window;
-  if (diagnostic) {
+  if (diagnostic && !lateProbe) {
     try { await installProbe(desktop); }
     catch (error) {
       await writeFile(join(profile, 'price-card-pilot.json'), JSON.stringify({ outcome: 'failed', phase: 'probe', probe: null }));
@@ -223,6 +237,13 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
   try {
     await page.getByRole('textbox', { name: 'Zadání úkolu' }).fill(task, { timeout: remaining() });
     await page.getByRole('button', { name: 'Odeslat úkol' }).click({ timeout: remaining() });
+    if (lateProbe) {
+      phase = 'probe';
+      await waitForQuery(remaining);
+      mark('queryPersistedMs');
+      await installProbe(desktop);
+      mark('probeInstalledMs');
+    }
     phase = 'question';
     const question = page.locator('[aria-label="Upřesňující otázka"]');
     const terminal = page.locator('[aria-label="Vysvětlení výsledku"]');

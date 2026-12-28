@@ -83,7 +83,8 @@ const queryCases: Array<[string, JsonValue, 'tool_call' | 'failed']> = [
   ['foreign path', { ...definition, items: [{ ...definitionItem, path: 'src/other.ts' }] }, 'failed'],
   ['wrong symbol', { ...definition, items: [{ ...definitionItem, name: 'other' }] }, 'failed'],
   ['truncated', { ...definition, truncated: true }, 'failed'],
-  ['invalid schema', { ...definition, revision: -1 }, 'failed']
+  ['invalid schema', { ...definition, revision: -1 }, 'failed'],
+  ['unknown reason', { ...definition, reason: 'PRIVATE_CANARY' }, 'failed']
 ];
 
 it.each(queryCases)('handles %s before asking the question', async (_name, query, expected) => {
@@ -98,7 +99,12 @@ it.each(queryCases)('handles %s before asking the question', async (_name, query
     for await (const event of model.stream({ ...request, stepProgress: { currentStep: step, maxSteps: 16 } }, signal)) events.push(event);
     const event = events[0];
     if (step === 4) {
-      expect(event?.type).toBe(expected);
+      expect(events.at(-1)?.type).toBe(expected === 'failed' ? 'failed' : 'completed');
+      if (expected === 'failed') {
+        expect(event).toMatchObject({ type: 'text_delta' });
+        expect(JSON.stringify(events)).not.toContain('PRIVATE_CANARY');
+        if (_name === 'worker timeout') expect(event).toMatchObject({ text: expect.stringContaining('časový limit') });
+      }
       if (expected === 'tool_call') expect(event).toMatchObject({ call: { toolId: 'ask_user' } });
       if (_name === 'configured limited definition') {
         expect(event).toMatchObject({ call: { arguments: { reason: expect.stringContaining('omezenými typy závislostí') } } });

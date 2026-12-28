@@ -152,7 +152,24 @@ export function priceCardDemoModel(root: string): ModelAdapter {
     if (signal.aborted) { yield { type: 'failed', error: { code: 'R1_CANCELLED', message: 'Běh byl zrušen.' } }; return; }
     let events: ModelStreamEvent[];
     try { events = nextEvent(request, root); }
-    catch { events = [{ type: 'failed', error: { code: 'R5_DEMO_SCENARIO_MISMATCH', message: 'Ukázka nepodporuje tento stav nebo odpověď.' } }]; }
+    catch {
+      const failure: ModelStreamEvent = { type: 'failed', error: { code: 'R5_DEMO_SCENARIO_MISMATCH', message: 'Ukázka nepodporuje tento stav nebo odpověď.' } };
+      if (request.stepProgress?.currentStep === 4 && request.previousToolResults.length === 3) {
+        const result = request.previousToolResults[2];
+        const parsed = typescriptQueryOutputSchema.safeParse(result?.ok ? result.output : null);
+        const reasons: Readonly<Record<string, string>> = {
+          worker_timeout: 'Vyhledání definice TypeScriptu překročilo časový limit.',
+          worker_failed: 'Vyhledání definice TypeScriptu selhalo.',
+          dependency_unavailable: 'Vyhledání definice TypeScriptu nemá dostupné závislosti.',
+          budget_exceeded: 'Vyhledání definice TypeScriptu překročilo limit prostředků.',
+          workspace_changed: 'Projekt se během hledání definice změnil.',
+          workspace_incomplete: 'Stav projektu pro hledání definice není úplný.'
+        };
+        const reason = parsed.success ? parsed.data.reason : null;
+        const message = reason ? reasons[reason] : undefined;
+        events = [{ type: 'text_delta', text: message ?? 'Výsledek hledání definice TypeScriptu nelze pro ukázku použít.' }, failure];
+      } else events = [failure];
+    }
     for (const event of events) yield event;
   } };
 }
