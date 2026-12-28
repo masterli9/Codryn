@@ -1,0 +1,167 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { cp, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { JsonValue, ModelRequest, ModelTurn, ToolResult } from '@codryn/shared';
+import { createR2Project } from '@codryn/test-support';
+import { expect, it } from 'vitest';
+import { createR3Provider } from '../src/model/r3-provider-factory.js';
+import { isPriceCardDemo } from '../src/model/price-card-demo-scenario.js';
+import { ModelTurnFreshness } from '../src/context/model-turn-freshness.js';
+import { ContextPathPolicy } from '../src/filesystem/context-path-policy.js';
+import { FileWorkspaceObserver } from '../src/filesystem/workspace-observer.js';
+
+it('selects the frozen price-card demo without reading a provider secret', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-provider-')));
+  try {
+    const fixture = resolve('tests/support/fixtures/r5-price-card');
+    await cp(join(fixture, 'initial'), join(root, 'project'), { recursive: true });
+    await cp(join(fixture, 'standalone', 'package-lock.json'), join(root, 'project', 'package-lock.json'));
+    const secrets = { read: async () => { throw new Error('unexpected secret read'); }, state: async () => 'missing' as const,
+      save: async () => undefined, remove: async () => undefined };
+    const provider = await createR3Provider({ mode: 'demo', secrets, ids: { next: () => randomUUID() }, projectRoot: join(root, 'project') });
+    try {
+      const request: ModelRequest = { runId: randomUUID(), task: 'Přidej možnost zapnout slevu 10 %, zobraz výslednou cenu a doplň deterministické testy.',
+        project: { id: randomUUID() }, context: [], tools: [], previousToolResults: [], history: [], stepProgress: { currentStep: 1, maxSteps: 16 } };
+      const events = [];
+      for await (const event of provider.model.stream(request, AbortSignal.timeout(10000))) events.push(event);
+      expect(events).toMatchObject([{ type: 'tool_call', call: { toolId: 'file.read', arguments: { path: 'src/PriceCard.tsx' } } }, { type: 'completed' }]);
+    } finally { provider.dispose(); }
+    const project = join(root, 'project');
+    await rename(join(project, 'src'), join(project, 'src-original'));
+    let linked = false;
+    try { await symlink(join(project, 'src-original'), join(project, 'src'), 'junction'); linked = true; }
+    catch (error) {
+      if (!['EPERM', 'EACCES', 'ENOTSUP'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+    }
+    if (linked) {
+      expect(await isPriceCardDemo(project)).toBe(false);
+      await rm(join(project, 'src'), { recursive: true });
+    }
+    await rename(join(project, 'src-original'), join(project, 'src'));
+    await writeFile(join(project, 'src', 'price.ts'), 'x'.repeat(128 * 1024 + 1));
+    expect(await isPriceCardDemo(project)).toBe(false);
+    await writeFile(join(root, 'project', 'src', 'price.ts'), 'export const unsupported = true;');
+    await expect(createR3Provider({ mode: 'demo', secrets, ids: { next: () => randomUUID() }, projectRoot: join(root, 'project') }))
+      .rejects.toThrow('R3_DEMO_UNSUPPORTED');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+it('retains the original sum demo', async () => {
+  const fixture = await createR2Project('non-git');
+  try {
+    const secrets = { read: async () => { throw new Error('unexpected secret'); }, state: async () => 'missing' as const,
+      save: async () => undefined, remove: async () => undefined };
+    const provider = await createR3Provider({ mode: 'demo', secrets, ids: { next: () => randomUUID() }, projectRoot: fixture.root });
+    try {
+      const request: ModelRequest = { runId: randomUUID(), task: 'Oprav součet.', project: { id: randomUUID() },
+        context: [], tools: [], previousToolResults: [], history: [] };
+      const events = [];
+      for await (const event of provider.model.stream(request, AbortSignal.timeout(10000))) events.push(event);
+      expect(events).toMatchObject([{ type: 'tool_call', call: { toolId: 'text.search' } }, { type: 'completed' }]);
+    } finally { provider.dispose(); }
+  } finally { await fixture.close(); }
+});
+
+it('continues once after the answer through real history redaction and rejects a different choice', async () => {
+  const temporary = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-history-')));
+  const root = join(temporary, 'project');
+  const fixture = resolve('tests/support/fixtures/r5-price-card');
+  await cp(join(fixture, 'initial'), root, { recursive: true });
+  await cp(join(fixture, 'standalone', 'package-lock.json'), join(root, 'package-lock.json'));
+  const policy = await ContextPathPolicy.fromProjectRoot(root);
+  const observer = new FileWorkspaceObserver(root, { contextPolicy: policy });
+  const signal = AbortSignal.timeout(30000);
+  const observe = async () => ({ ...await observer.inspect(signal), revision: 1 });
+  let freshness = new ModelTurnFreshness(root, policy, observe);
+  const secrets = { read: async () => { throw new Error('unexpected secret'); }, state: async () => 'missing' as const,
+    save: async () => undefined, remove: async () => undefined };
+  const makeProvider = () => createR3Provider({ mode: 'demo', secrets, ids: { next: () => randomUUID() }, projectRoot: root });
+  let provider = await makeProvider();
+  const history: ModelTurn[] = [];
+  const results: ToolResult[] = [];
+  const paths: string[] = [];
+  const command = { executable: process.execPath, args: ['--version'], cwd: root, timeoutMs: 60000, maxOutputBytes: 262144 };
+  const base: ModelRequest = { runId: randomUUID(), task: 'Přidej možnost zapnout slevu 10 %, zobraz výslednou cenu a doplň deterministické testy.',
+    project: { id: randomUUID() }, context: [], tools: [], previousToolResults: [],
+    recommendedChecks: (['typecheck', 'test'] as const).map(kind => ({ kind, available: true, command, reason: 'test' })) };
+  let sawRedaction = false;
+  try {
+    for (let step = 1; step <= 15; step++) {
+      const request = await freshness.refresh({ ...base, history, previousToolResults: results, stepProgress: { currentStep: step, maxSteps: 16 } }, signal);
+      if (request.history?.some(turn => turn.kind === 'assistant' && turn.calls.some(call =>
+        typeof call.arguments === 'object' && call.arguments !== null && !Array.isArray(call.arguments) && call.arguments.historical === true))) sawRedaction = true;
+      if (step === 6 || step === 15) {
+        const last = request.history?.at(-1);
+        if (last?.kind !== 'tool' || !last.result.ok) throw new Error('Missing latest result');
+        for (const badOutput of step === 6 ? [{ status: 'stale' }] : [
+          { status: 'failed', exitCode: 1, treeStopped: true, truncated: false },
+          { status: 'succeeded', exitCode: 0, treeStopped: true, truncated: true }
+        ]) {
+          const invalidHistory: ModelTurn[] = [...(request.history ?? []).slice(0, -1),
+            { kind: 'tool', result: { ...last.result, output: badOutput } }];
+          const rejected = [];
+          for await (const event of provider.model.stream({ ...request, history: invalidHistory,
+            previousToolResults: invalidHistory.flatMap(turn => turn.kind === 'tool' ? [turn.result] : []) }, signal)) rejected.push(event);
+          expect(rejected).toMatchObject([{ type: 'failed' }]);
+        }
+      }
+      const events = [];
+      for await (const event of provider.model.stream(request, signal)) events.push(event);
+      if (step === 15) {
+        expect(events).toMatchObject([{ type: 'text_delta' }, { type: 'completed' }]);
+        break;
+      }
+      const event = events[0];
+      if (event?.type !== 'tool_call') throw new Error('Unexpected demo event at step ' + step);
+      const call = event.call;
+      const args = call.arguments as Record<string, unknown>;
+      let output: JsonValue;
+      if (call.toolId === 'file.read') {
+        const path = String(args.path);
+        const content = await readFile(join(root, path), 'utf8');
+        output = { path, content, contentHash: createHash('sha256').update(content).digest('hex'), truncated: false };
+      } else if (call.toolId === 'typescript.query') {
+        const snapshot = await observe();
+        output = { status: 'ok', revision: snapshot.revision, policyRevision: await policy.refresh(), items: [{ path: 'src/price.ts' }] };
+      } else if (call.toolId === 'ask_user') {
+        output = { kind: 'option', optionId: 'whole' };
+      } else if (call.toolId === 'file.patch') {
+        const path = String(args.path);
+        const edit = (args.edits as Array<{ oldText: string; newText: string }>)[0];
+        if (!edit || await readFile(join(root, path), 'utf8') !== edit.oldText) throw new Error('Invalid patch');
+        await writeFile(join(root, path), edit.newText);
+        paths.push(path);
+        output = { status: 'applied', path };
+      } else {
+        expect(call.toolId).toBe('command.run');
+        output = { status: 'succeeded', exitCode: 0, treeStopped: true, truncated: false };
+      }
+      // The core retains refreshed history and marks old source results stale on question resume.
+      history.splice(0, history.length, ...(request.history ?? []), { kind: 'assistant', text: '', calls: [call] });
+      if (call.toolId === 'ask_user') {
+        for (let i = 0; i < history.length - 1; i++) {
+          const turn = history[i];
+          if (turn?.kind === 'tool' && turn.result.ok) history[i] = { kind: 'tool', result: { ...turn.result, output: { status: 'stale' } } };
+        }
+        provider.dispose();
+        provider = await makeProvider();
+        freshness = new ModelTurnFreshness(root, policy, observe);
+      }
+      const result: ToolResult = { ok: true, callId: call.callId, output };
+      history.push({ kind: 'tool', result });
+      results.splice(0, results.length, ...history.flatMap(turn => turn.kind === 'tool' ? [turn.result] : []));
+      if (call.toolId === 'ask_user') {
+        const wrong = history.map(turn => turn.kind === 'tool' && turn.result.callId === call.callId
+          ? { ...turn, result: { ok: true as const, callId: call.callId, output: { kind: 'option', optionId: 'decimal' } } } : turn);
+        const rejected = [];
+        for await (const item of provider.model.stream({ ...base, history: wrong, previousToolResults: wrong.flatMap(turn => turn.kind === 'tool' ? [turn.result] : []),
+          stepProgress: { currentStep: 5, maxSteps: 16 } }, signal)) rejected.push(item);
+        expect(rejected).toMatchObject([{ type: 'failed' }]);
+      }
+    }
+    expect(sawRedaction).toBe(true);
+    expect(paths).toEqual(['src/PriceCard.tsx', 'src/price.ts', 'src/price.test.ts', 'src/PriceCard.test.tsx']);
+    expect(await readFile(join(root, 'src/price.ts'), 'utf8')).toContain('Math.round(total * 0.9)');
+  } finally { provider.dispose(); observer.close(); await rm(temporary, { recursive: true, force: true }); }
+});

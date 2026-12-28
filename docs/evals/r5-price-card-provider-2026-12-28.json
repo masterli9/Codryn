@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-28",
+  "scope": "targeted provider and discovery checks",
+  "node": "24.19.0",
+  "npm": "11.17.0",
+  "red": [
+    { "test": "r5-price-card-discovery.test.ts", "passed": 0, "failed": 1, "reason": "fixed Vitest config command absent from discovery" },
+    { "test": "r5-price-card-provider.test.ts", "passed": 0, "failed": 1, "reason": "R3_DEMO_UNSUPPORTED for frozen price-card project" }
+  ],
+  "green": {
+    "command": "node node_modules/vitest/vitest.mjs run backend/infrastructure/test/r5-price-card-discovery.test.ts backend/infrastructure/test/r5-price-card-provider.test.ts backend/infrastructure/test/r3-provider-factory.test.ts --maxWorkers=1",
+    "filesPassed": 3,
+    "testsPassed": 6,
+    "durationSeconds": 8.48,
+    "tests": [
+      "discovers the fixed Vitest config command without executing manifest scripts",
+      "selects the frozen price-card demo without reading a provider secret",
+      "retains the original sum demo",
+      "continues once after the answer through real history redaction and rejects a different choice",
+      "sends exactly one bounded synthetic request without project data or tools",
+      "never reads a key in demo mode and rejects an unsupported folder without network or patch"
+    ],
+    "infrastructureTypecheck": "PASS before final bounded-read adjustment",
+    "scopedLint": "PASS before and after final bounded-read adjustment"
+  },
+  "finalBoundedReadAdjustment": {
+    "providerTestsPassed": 3,
+    "durationSeconds": 6.31,
+    "lint": "PASS",
+    "oversizedFile": "rejected",
+    "junction": "EPERM in sandbox; conditional assertion only when junction creation succeeds"
+  },
+  "emittedProject": {
+    "method": "test harness applied four patches emitted by the model to an isolated temporary project",
+    "offlineNpmCi": "PASS, 87 packages, 26s",
+    "typecheck": "PASS",
+    "test": "PASS, 10/10, 4.47s",
+    "build": "PASS, 1.63s",
+    "finalEmittedFileHashes": null,
+    "hashNote": "Final emitted file hashes were not captured before temporary cleanup.",
+    "baselineHashes": {
+      "src/PriceCard.tsx": "8349acb9c4bb6d8a6939215549581961c975f08758432d000e9da172712a3637",
+      "src/price.ts": "3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a",
+      "src/price.test.ts": "8fc2eb06ac9b69bdf0b4ebb45ece1b53a4701f7e7df38168ab18030723a4a41c",
+      "src/PriceCard.test.tsx": "834890508ea3aff754115041a4659acc019a16b3bbfc9d8f74314648fc32dd88"
+    }
+  },
+  "sourceSha256": {
+    "backend/infrastructure/src/model/price-card-demo-scenario.ts": "43dc4b8568803cb28539d56339bc9b108086e93ab81ab8e4edc62a62144e8987",
+    "backend/infrastructure/src/model/r3-provider-factory.ts": "33a7098626211c0e7a994eb52784dbd2fe20e7e424dff59547e4b2e7fb9ffdb2",
+    "backend/infrastructure/src/typescript/project-check-discovery.ts": "72f6567a3e84cd098b910e753b98c715272737447f1aa657d0c72f3d2dda6f63",
+    "backend/infrastructure/test/r5-price-card-discovery.test.ts": "6edc8cf857585cdf8aca1fd4134272e44893aca43d89aea5593b4dd272e30b3a",
+    "backend/infrastructure/test/r5-price-card-provider.test.ts": "46a6fc46878a428fe282850eae721d1310bdd6d761980b1bf567baf2b77e8616"
+  },
+  "codrynEndToEnd": "PENDING",
+  "tenRunSeries": "PENDING",
+  "paidRequests": 0
+}

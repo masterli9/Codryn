@@ -180,15 +180,16 @@ export async function inspectProjectChecks(rootDirectory: string, nodeExecutable
     const cli = await lstat(tscPath).then(stats => stats.isFile() && !stats.isSymbolicLink(), () => false);
     candidate('typecheck', cli ? [tscPath, '--noEmit', '-p', config] : null, cli ? 'Přibalený TypeScript ověří typy bez generování souborů.' : 'Přibalený TypeScript CLI není dostupný.');
     const script = object(manifest.scripts).test;
-    testFiles = [...paths].filter(path => (script === 'vitest run' ? vitestFile : nodeTestFile).test(path)).sort();
+    const vitestScript = script === 'vitest run' || (script === 'vitest run --config vitest.config.ts' && paths.has('vitest.config.ts'));
+    testFiles = [...paths].filter(path => (vitestScript ? vitestFile : nodeTestFile).test(path)).sort();
     const vitestPath = join(root, 'node_modules', 'vitest', 'vitest.mjs');
-    const vitest = script === 'vitest run' && await regularPath(root, vitestPath).then(stats => stats?.isFile() ?? false, () => false);
+    const vitest = vitestScript && await regularPath(root, vitestPath).then(stats => stats?.isFile() ?? false, () => false);
     if (script === 'node --test') {
       testFormat = 'node-tap';
       candidate('test', ['--test', '--test-reporter=tap'], 'Spustí testovací nástroj Node v projektu.');
     } else if (vitest) {
       testFormat = 'vitest-json';
-      candidate('test', [vitestPath, 'run', '--reporter=json'], 'Spustí existující místní Vitest.');
+      candidate('test', [vitestPath, 'run', ...(script === 'vitest run' ? [] : ['--config', 'vitest.config.ts']), '--reporter=json'], 'Spustí existující místní Vitest.');
     } else candidate('test', null, script === 'vitest run' ? 'Místní Vitest není dostupný.' : 'Projekt nenabízí podporovaný příkaz testů.');
     inputPaths = [...new Set([...configPaths, ...includedFiles, ...testFiles, ...[...paths].filter(isProjectCheckInput)])].sort();
     if (await policy.refresh() !== revision) throw new Error('R4_CHECK_DISCOVERY_LIMIT');
