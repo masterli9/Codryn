@@ -180,12 +180,19 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         const scanner=observers.get(projectId);
         if(!scanner)throw new Error('R3_INTERNAL');
         const controller = new AbortController();
-        const scanSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+        const deadline = AbortSignal.timeout(5000);
+        const scanSignal = AbortSignal.any([controller.signal, deadline]);
         const pending = filesystemEffect(projectId, async () => {
           const result = await scanner.inspect(scanSignal);
           scanSignal.throwIfAborted();
           return result;
-        }, scanSignal).finally(() => scans.delete(projectId));
+        }, scanSignal).catch(error => {
+          // Git can normalize an expired deadline to a generic cancellation.
+          if (deadline.aborted && scanSignal.reason === deadline.reason) {
+            throw Object.assign(new Error('R3_WORKSPACE_SCAN_TIMEOUT'), { name: 'TimeoutError' });
+          }
+          throw error;
+        }).finally(() => scans.delete(projectId));
         const scan = { pending, controller, signal: scanSignal, subscribers: 0 };
         scans.set(projectId, scan);
         return joinScan(scan, signal);

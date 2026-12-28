@@ -92,22 +92,25 @@ describe('R3 shared observer cancellation', () => {
     } finally { drain.resolve(); await input.close(); }
   });
 
-  it('does not extend the shared deadline when another caller joins', async () => {
+  it.each(['late result', 'Git cancellation'])('reports the shared deadline as TimeoutError after %s', async outcome => {
     const input = await fixture();
     const deadline = new AbortController(), started = deferred(), release = deferred();
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
-    vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(async () => {
-      started.resolve(); await release.promise; return observation;
+    vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(async signal => {
+      started.resolve();
+      await release.promise;
+      if (outcome === 'Git cancellation' && signal.aborted) throw new Error('R2_GIT_CANCELLED');
+      return observation;
     });
     const first = input.observer.inspect(new AbortController().signal);
     try {
       await started.promise;
       const joined = input.observer.inspect(new AbortController().signal);
       expect(timeout.mock.calls).toEqual([[5000]]);
-      const reason = new Error('scan timeout');
-      deadline.abort(reason);
+      deadline.abort(new Error('fixture-secret'));
       release.resolve();
-      await Promise.all([expect(first).rejects.toBe(reason), expect(joined).rejects.toBe(reason)]);
+      const expected = { name: 'TimeoutError', message: 'R3_WORKSPACE_SCAN_TIMEOUT' };
+      await Promise.all([expect(first).rejects.toMatchObject(expected), expect(joined).rejects.toMatchObject(expected)]);
     } finally { release.resolve(); await input.close(); }
   });
 
@@ -136,7 +139,7 @@ describe('R3 shared observer cancellation', () => {
     } finally { release.resolve(); await created.catch(() => undefined); await input.close(); }
   });
 
-  it.each(['original-reason', 'normalized-observer-error'])('restores the creator reason after owned scan drain and allows another scan (%s)', async failure => {
+  it.each(['original-reason', 'normalized-observer-error', 'deadline-during-drain'])('restores the creator reason after owned scan drain and allows another scan (%s)', async failure => {
     const started = deferred(), drain = deferred();
     let cleaned = 0;
     let scanSignal: AbortSignal | undefined;
@@ -152,6 +155,8 @@ describe('R3 shared observer cancellation', () => {
     }).mockResolvedValue(observation);
     const input = await fixture();
     const controller = new AbortController(), reason = new Error('owning request deadline');
+    const deadline = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
     const created = input.observer.inspect(controller.signal);
     const rejected = expect(created).rejects.toBe(reason);
     let settled = false;
@@ -163,6 +168,7 @@ describe('R3 shared observer cancellation', () => {
       await Promise.resolve();
       expect(settled).toBe(false);
       expect(cleaned).toBe(0);
+      if (failure === 'deadline-during-drain') deadline.abort();
       drain.resolve(); await rejected;
       expect(cleaned).toBe(1);
       await expect(input.observer.inspect(new AbortController().signal)).resolves.toEqual(observation);
