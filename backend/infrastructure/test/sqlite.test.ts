@@ -185,7 +185,8 @@ describe('R1 SQLite persistence', () => {
         { version: 14, name: 'r4_check_inputs', applied_at: secondTimestamp },
         { version: 15, name: 'r4_workspace_git', applied_at: secondTimestamp },
         { version: 16, name: 'r4_durable_questions', applied_at: secondTimestamp },
-        { version: 17, name: 'r4_project_opening_mode', applied_at: secondTimestamp }
+        { version: 17, name: 'r4_project_opening_mode', applied_at: secondTimestamp },
+        { version: 18, name: 'r3_local_chat_drafts', applied_at: secondTimestamp }
       ]);
 
       runMigrations(database, thirdTimestamp);
@@ -705,7 +706,7 @@ describe('R0 SQLite persistence', () => {
         defensiveModeEnabled: true,
         extensionsEnabled: false,
         quickCheck: 'ok',
-        migrationVersions: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+        migrationVersions: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
       });
     } finally {
       database.close();
@@ -787,7 +788,8 @@ describe('R0 SQLite persistence', () => {
         { version: 14, name: 'r4_check_inputs', applied_at: firstTimestamp },
         { version: 15, name: 'r4_workspace_git', applied_at: firstTimestamp },
         { version: 16, name: 'r4_durable_questions', applied_at: firstTimestamp },
-        { version: 17, name: 'r4_project_opening_mode', applied_at: firstTimestamp }
+        { version: 17, name: 'r4_project_opening_mode', applied_at: firstTimestamp },
+        { version: 18, name: 'r3_local_chat_drafts', applied_at: firstTimestamp }
       ]);
       expect(secondConnection.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
       await expect(new SqliteSessionRepository(secondConnection).findById(session.id)).resolves.toEqual(session);
@@ -832,7 +834,8 @@ describe('R0 SQLite persistence', () => {
         expect.objectContaining({ version: 14, applied_at: firstTimestamp }),
         expect.objectContaining({ version: 15, applied_at: firstTimestamp }),
         expect.objectContaining({ version: 16, applied_at: firstTimestamp }),
-        expect.objectContaining({ version: 17, applied_at: firstTimestamp })
+        expect.objectContaining({ version: 17, applied_at: firstTimestamp }),
+        expect.objectContaining({ version: 18, applied_at: firstTimestamp })
       ]);
     } finally {
       database.close();
