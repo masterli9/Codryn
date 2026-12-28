@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Finální regrese v3 a první pilot kartičky — 28. prosince 2026
+
+- Nad `59b5678` / byte hashem `0d20814d…` prošla nová úplná sériová regrese **1046/0/4**, typy/lint/hranice vrstev a nový make EXE/ZIP. Identity odpovídají dřívějším desktop 3/3 a packaged 4/4; tyto sady se neopakovaly. Instalační EXE se nespouštělo. [Důkazy](docs/evals/r5-final-regression-installer-2026-12-28.md).
+- První skutečný fake pilot cenové kartičky **selhal před otázkou**, krok 3, `R1_MODEL_ADAPTER_FAILED`, po dvou čteních a TS dotazu. Samostatná sonda konfigurace prokázala platnou definici s `limited/configured/dependency_unavailable` kvůli explicitním globálním typům, které guarded compiler nenačítá z node_modules. Měření je uložené; test sondy měl chybu úklidu, vlastní TEMP byl následně uklizen, kód archivován bez opakování. Připravuje se úzká oprava adaptéru; ta zneaktuální dosavadní produktové důkazy a musí mít nové ověření i distribuci.
+- R4/R5 nejsou přijaté. Fake 10/10, živé demo, bezpečnost A, celá desktopová brána, čistý účet a obhajobové důkazy zůstávají otevřené. Žádné placené API požadavky.
+
 ## Desktop 3/3 po oddělení časových rozpočtů — 28. prosince 2026
 
 - `e614638` odděluje frontu workspace (5 s) od čtení (5 s od rezervace); maximum společné operace před úklidem se mění z 5 na 10 s, vlastní limity volajících, IPC, příkazů a desktopu se nemění. 10/10 cílených testů prošlo. Nad byte hashem `0d20814d…` prošly typy/lint/hranice vrstev, nový package, packaged **4/4** a tři navazující Git desktopové případy **3/3** včetně návratu za 52,191 / 44,519 / 38,692 s. [Důkazy a omezení](docs/evals/r5-workspace-scan-budget-2026-12-28.md).

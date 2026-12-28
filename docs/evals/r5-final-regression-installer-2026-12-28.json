@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-28T20:04:48.406Z",
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "validation": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T17:48:18.137Z",
+    "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd",
+    "checks": [
+      {
+        "name": "typecheck",
+        "startedAt": "2026-12-28T17:48:18.293Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T17:48:52.901Z"
+      },
+      {
+        "name": "lint",
+        "startedAt": "2026-12-28T17:48:52.903Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T17:49:01.210Z"
+      },
+      {
+        "name": "check:deps",
+        "startedAt": "2026-12-28T17:49:01.211Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T17:49:12.705Z"
+      },
+      {
+        "name": "test",
+        "startedAt": "2026-12-28T17:49:12.707Z",
+        "passed": true,
+        "finishedAt": "2026-12-28T18:12:11.336Z"
+      }
+    ],
+    "finishedAt": "2026-12-28T18:12:11.339Z",
+    "finalSourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd",
+    "sourceUnchanged": true,
+    "passed": true
+  },
+  "fullSource": {
+    "passed": 1046,
+    "failed": 0,
+    "skipped": 4,
+    "success": true
+  },
+  "make": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-28T19:49:17.733Z",
+    "source": {
+      "branch": "codex/first-defense-finalization",
+      "commit": "59b567848ec6c9cecefb339b83d128c9f30f1461",
+      "baselines": {
+        "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+        "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+        "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+      }
+    },
+    "build": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+      "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+      "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd"
+    },
+    "passed": true,
+    "installerExecuted": false,
+    "provenance": {
+      "schemaVersion": 1,
+      "startedAt": "2026-12-28T19:49:19.733Z",
+      "finishedAt": "2026-12-28T19:51:40.816Z",
+      "branch": "codex/first-defense-finalization",
+      "commit": "59b567848ec6c9cecefb339b83d128c9f30f1461",
+      "baselines": {
+        "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+        "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+        "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+      },
+      "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd",
+      "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+      "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+      "artifacts": [
+        {
+          "path": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+          "bytes": 155281920,
+          "sha256": "0c62f1420700745bc3e3f886444b60eba436e8e7023188cec3e70258182724c7"
+        },
+        {
+          "path": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+          "bytes": 154556252,
+          "sha256": "56dfc6fa17d635f91e9e5e5b902b2c66cad8fc427cdcf465a1d8df07a406df64"
+        },
+        {
+          "path": "apps/desktop/out/make/squirrel.windows/x64/RELEASES",
+          "bytes": 77,
+          "sha256": "cb6f30c3a1f9bf7e5dc9d48b6dee56f9171d5e94d32a344a1f5ff06024a430be"
+        },
+        {
+          "path": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+          "bytes": 160263533,
+          "sha256": "a545bb8191c722ce3986a7b185731ee59d415903031d82e8c0deabca2f552e47"
+        }
+      ]
+    },
+    "finalBuild": {
+      "schemaVersion": 1,
+      "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+      "exeHash": "9a43ee2707ef5427970e534cc4fc1b94cde0c53503b51bd5f099310944107958",
+      "asarHash": "69c99cbf1eb76216e92f90cd2fdae443b222151ed305c7e2c8be55e27cb8376b",
+      "sourceHash": "0d20814d495057271091b9b5ec7d2a5a2a412906fa255547db081784dd5e92dd"
+    },
+    "finishedAt": "2026-12-28T19:51:42.648Z"
+  },
+  "pilot": {
+    "result": {
+      "outcome": "failed",
+      "phase": "question",
+      "timings": {}
+    },
+    "runs": [
+      {
+        "state": "failed",
+        "step_count": 3
+      }
+    ],
+    "tools": [
+      {
+        "tool_id": "file.read",
+        "state": "succeeded"
+      },
+      {
+        "tool_id": "file.read",
+        "state": "succeeded"
+      },
+      {
+        "tool_id": "typescript.query",
+        "state": "succeeded"
+      }
+    ],
+    "questions": [],
+    "failureCode": "R1_MODEL_ADAPTER_FAILED",
+    "rawReport": ".r3-artifacts/r5-price-card-pilot-v1.json"
+  },
+  "queryProbe": {
+    "measurements": {
+      "original": {
+        "status": "limited",
+        "mode": "configured",
+        "reason": "dependency_unavailable",
+        "items": 1,
+        "revision": 1,
+        "targetHash": "3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a",
+        "policyRevision": "8906858e996777342acdab472dc5dc77fbf0670a4855d0058d9430fc1e5e1516",
+        "truncated": false
+      },
+      "withoutExplicitTypes": {
+        "status": "ok",
+        "mode": "configured",
+        "reason": null,
+        "items": 1,
+        "revision": 1,
+        "targetHash": "3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a",
+        "policyRevision": "8906858e996777342acdab472dc5dc77fbf0670a4855d0058d9430fc1e5e1516",
+        "truncated": false
+      }
+    },
+    "testRunPassed": false,
+    "cleanupFailure": "missing lstat import in diagnostic probe",
+    "ownTemporaryDirectoryRemoved": true,
+    "cleanupCodeCorrectedWithoutRerun": true
+  },
+  "installerExecuted": false,
+  "paidModelRequests": 0
+}
