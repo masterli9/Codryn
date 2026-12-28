@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceObservation } from '@codryn/core';
 import { createR3Infrastructure } from '../src/create-r3-infrastructure.js';
 import { FileWorkspaceObserver } from '../src/filesystem/workspace-observer.js';
+import { workspaceAccess } from '../src/filesystem/workspace-access.js';
 import { ProjectGitState } from '../src/git/project-git-state.js';
 
 const observation: WorkspaceObservation = { fingerprint: 'initial', gitIdentity: null, complete: true };
@@ -21,11 +22,95 @@ async function fixture() {
   const host = await createR3Infrastructure({ userDataPath: join(directory, 'profile'), runtimeFactory: () => async () => { throw new Error('unused'); } });
   const project = await host.projects.open(root, new AbortController().signal);
   const observer = await host.resources.observer(project.id);
-  return { host, observer, close: async () => { await host.shutdown(AbortSignal.timeout(2000)); host.close(); await rm(directory, { recursive: true, force: true }); } };
+  const close = async () => {
+    const result = await host.shutdown(AbortSignal.timeout(2000));
+    host.close();
+    await rm(directory, { recursive: true, force: true });
+    expect(result.stopped).toBe(true);
+  };
+  return { host, observer, root, close };
 }
 afterEach(() => vi.restoreAllMocks());
 
 describe('R3 shared observer cancellation', () => {
+  it('keeps the active model observation alive when its initial caller cancels', async () => {
+    const input = await fixture();
+    const started = deferred(), release = deferred();
+    const inspect = vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(async signal => {
+      started.resolve();
+      await release.promise;
+      if (signal.aborted) throw new Error('R2_GIT_CANCELLED');
+      return observation;
+    });
+    const creator = new AbortController(), model = new AbortController();
+    const reason = new Error('snapshot deadline');
+    const first = input.observer.inspect(creator.signal);
+    const rejected = expect(first).rejects.toBe(reason);
+    try {
+      await started.promise;
+      const joined = input.observer.inspect(model.signal);
+      creator.abort(reason);
+      release.resolve();
+      await rejected;
+      await expect(joined).resolves.toEqual(observation);
+      expect(inspect).toHaveBeenCalledTimes(1);
+    } finally { release.resolve(); await input.close(); }
+  });
+
+  it('drains the last subscriber before a writer and rejects new joins during cancellation', async () => {
+    const input = await fixture();
+    const started = deferred(), drain = deferred();
+    const inspect = vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementationOnce(async signal => {
+      started.resolve();
+      await drain.promise;
+      signal.throwIfAborted();
+      return observation;
+    }).mockResolvedValue(observation);
+    const creator = new AbortController(), model = new AbortController();
+    const first = input.observer.inspect(creator.signal);
+    const snapshotReason = new Error('snapshot stopped');
+    const rejected = expect(first).rejects.toBe(snapshotReason);
+    try {
+      await started.promise;
+      const joined = input.observer.inspect(model.signal);
+      const reason = new Error('model stopped');
+      let settled = false;
+      const cancelled = expect(joined).rejects.toBe(reason).then(() => { settled = true; });
+      let written = false;
+      const writer = workspaceAccess.mutate(input.root, new AbortController().signal, async () => { written = true; });
+      creator.abort(snapshotReason);
+      expect(inspect.mock.calls[0]?.[0].aborted).toBe(false);
+      model.abort(reason);
+      expect(inspect.mock.calls[0]?.[0].reason).toBe(reason);
+      await expect(input.observer.inspect(new AbortController().signal)).rejects.toThrow('R3_PROJECT_BUSY');
+      expect(settled).toBe(false);
+      expect(written).toBe(false);
+      expect(inspect).toHaveBeenCalledTimes(1);
+      drain.resolve();
+      await Promise.all([cancelled, rejected, writer]);
+      await expect(input.observer.inspect(new AbortController().signal)).resolves.toEqual(observation);
+    } finally { drain.resolve(); await input.close(); }
+  });
+
+  it('does not extend the shared deadline when another caller joins', async () => {
+    const input = await fixture();
+    const deadline = new AbortController(), started = deferred(), release = deferred();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
+    vi.spyOn(FileWorkspaceObserver.prototype, 'inspect').mockImplementation(async () => {
+      started.resolve(); await release.promise; return observation;
+    });
+    const first = input.observer.inspect(new AbortController().signal);
+    try {
+      await started.promise;
+      const joined = input.observer.inspect(new AbortController().signal);
+      expect(timeout.mock.calls).toEqual([[5000]]);
+      const reason = new Error('scan timeout');
+      deadline.abort(reason);
+      release.resolve();
+      await Promise.all([expect(first).rejects.toBe(reason), expect(joined).rejects.toBe(reason)]);
+    } finally { release.resolve(); await input.close(); }
+  });
+
   it('lets an existing scan waiter abort promptly while the creator continues and completes', async () => {
     const started = deferred(), release = deferred();
     let scanSignal: AbortSignal | undefined;

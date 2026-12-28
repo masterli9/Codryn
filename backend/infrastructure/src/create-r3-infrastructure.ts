@@ -60,20 +60,44 @@ export interface R3InfrastructureResources {
     createBranch(projectId: string, callId: string, snapshotId: string, branch: string, signal: AbortSignal): ReturnType<LocalGitOperations['createBranch']>;
   };
 }
-// A joining request can stop waiting without cancelling the scan owned by its creator.
-function joinScan<T>(pending:Promise<T>,signal:AbortSignal):Promise<T> {
+interface SharedScan {
+  readonly pending: Promise<WorkspaceObservation>;
+  readonly controller: AbortController;
+  readonly signal: AbortSignal;
+  subscribers: number;
+}
+
+function joinScan(scan: SharedScan, signal: AbortSignal): Promise<WorkspaceObservation> {
   signal.throwIfAborted();
-  return new Promise<T>((resolve,reject)=>{
-    const abort=()=>{signal.removeEventListener('abort',abort);reject(signal.reason);};
-    signal.addEventListener('abort',abort,{once:true});
-    pending.then(value=>{signal.removeEventListener('abort',abort);resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(error);});
-    if(signal.aborted)abort();
+  if (scan.signal.aborted) throw new Error('R3_PROJECT_BUSY');
+  scan.subscribers++;
+  return new Promise((resolve, reject) => {
+    const leave = () => {
+      signal.removeEventListener('abort', abort);
+      scan.subscribers--;
+    };
+    const abort = () => {
+      leave();
+      // Only the final subscriber cancels the shared operation and waits for its drain.
+      if (scan.subscribers === 0) scan.controller.abort(signal.reason);
+      else reject(signal.reason);
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    scan.pending.then(value => {
+      if (signal.aborted) return reject(signal.reason);
+      leave();
+      resolve(value);
+    }, error => {
+      if (signal.aborted) return reject(signal.reason);
+      leave();
+      reject(error);
+    });
   });
 }
 const unavailableProtector:SecretProtector={available:async()=>false,encrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');},decrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');}};
 export async function createR3Infrastructure(options:{userDataPath:string;runtimeFactory:(resources:R3InfrastructureResources)=>DesktopRuntimeFactory;secretProtector?:SecretProtector;clock?:Clock;ids?:IdGenerator;preflight?:(mode:'demo'|'openai',root:string)=>Promise<void>;repoMapWorker?:MapWorker;commitSuggestion?:(task:string,mode:'demo'|'openai',root:string,secrets:SecretStore,signal:AbortSignal)=>Promise<string>}) {
   const handle=await openDesktopDatabase(options.userDataPath),database=handle.database,clock=options.clock??new SystemClock(),ids=options.ids??new UuidGenerator();
-  const observers=new Map<string,FileWorkspaceObserver>(),scans=new Map<string,Promise<WorkspaceObservation>>(),refreshes=new Map<string,Promise<void>>(),opened=new Set<string>(),locks=new Set<string>();
+  const observers=new Map<string,FileWorkspaceObserver>(),scans=new Map<string,SharedScan>(),refreshes=new Map<string,Promise<void>>(),opened=new Set<string>(),locks=new Set<string>();
   const filesystemOperations=new Set<Promise<unknown>>();
   const gitLocks = new ResourceLocks();
   const filesystemEffect=async<T>(projectId:string,effect:()=>Promise<T>,signal=AbortSignal.timeout(30000)):Promise<T>=>{
@@ -155,19 +179,16 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         if(existing)return joinScan(existing,signal);
         const scanner=observers.get(projectId);
         if(!scanner)throw new Error('R3_INTERNAL');
-        // Only the creator owns cancellation of this shared scan. It waits for drain.
-        const scanSignal=AbortSignal.any([signal,AbortSignal.timeout(5000)]);
-        const pending=filesystemEffect(projectId,()=>scanner.inspect(scanSignal),signal).finally(()=>scans.delete(projectId));
-        scans.set(projectId,pending);
-        try {
-          const result=await pending;
-          signal.throwIfAborted();
+        const controller = new AbortController();
+        const scanSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+        const pending = filesystemEffect(projectId, async () => {
+          const result = await scanner.inspect(scanSignal);
+          scanSignal.throwIfAborted();
           return result;
-        } catch(error) {
-          // Observe the owned scan's completion before restoring the caller's reason.
-          signal.throwIfAborted();
-          throw error;
-        }
+        }, scanSignal).finally(() => scans.delete(projectId));
+        const scan = { pending, controller, signal: scanSignal, subscribers: 0 };
+        scans.set(projectId, scan);
+        return joinScan(scan, signal);
       }};
     };
     const refresh=(projectId:string,signal:AbortSignal):Promise<void>=>{

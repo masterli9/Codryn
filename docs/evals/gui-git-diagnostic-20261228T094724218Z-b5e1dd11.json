@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-28T09:47:26.282Z",
+  "packageLog": ".r3-artifacts/package-diagnostic-20261228T093800407Z-1b528060.log",
+  "guiLog": ".r3-artifacts/gui-git-diagnostic-20261228T094221452Z-40b40474.log",
+  "profile": ".r3-artifacts/git-hmyE7G",
+  "gui": {
+    "passed": 1,
+    "failed": 1,
+    "skippedNonGit": 10,
+    "notRunAfterBail": 8,
+    "caseBudgetMs": 60000,
+    "durationMs": 135070,
+    "failedPhase": "permission"
+  },
+  "safeFailure": {
+    "stage": "prepare_model_turn",
+    "kind": "Error",
+    "source": "bundled_main",
+    "line": 12,
+    "column": 2815696,
+    "frame": "function jd(){return new Error(\"R2_GIT_CANCELLED\")}",
+    "limitation": "Coordinate is first captured error frame, not full stack; owner of cancellation is unconfirmed."
+  },
+  "jobs": [
+    {
+      "state": "finished",
+      "startedAt": "2026-12-28T09:42:53.443Z",
+      "endedAt": "2026-12-28T09:43:22.414Z",
+      "timeline": [
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:42:54.356Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:42:54.387Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:42:56.248Z",
+          "step": 1
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:42:56.252Z",
+          "step": 1
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:42:56.253Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:42:58.056Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:42:59.676Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:02.099Z",
+          "step": 2
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:02.102Z",
+          "step": 2
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:02.104Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:02.127Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:02.148Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:04.742Z",
+          "step": 3
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:04.745Z",
+          "step": 3
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:04.746Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:08.338Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:08.350Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:09.826Z",
+          "step": 4
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:09.829Z",
+          "step": 4
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:09.830Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:09.848Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:14.053Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:14.057Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:18.715Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:18.730Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:20.380Z",
+          "step": 5
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:20.385Z",
+          "step": 5
+        },
+        {
+          "type": "agent_run.completed",
+          "at": "2026-12-28T09:43:21.570Z",
+          "to": "completed"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:33.366Z"
+        }
+      ]
+    },
+    {
+      "state": "finished",
+      "startedAt": "2026-12-28T09:43:42.093Z",
+      "endedAt": "2026-12-28T09:43:59.996Z",
+      "timeline": [
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:42.836Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:42.853Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:45.431Z",
+          "step": 1
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:45.434Z",
+          "step": 1
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:45.435Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:46.631Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:48.531Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:51.699Z",
+          "step": 2
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:51.701Z",
+          "step": 2
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:51.702Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:51.725Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:51.747Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "model.requested",
+          "at": "2026-12-28T09:43:54.855Z",
+          "step": 3
+        },
+        {
+          "type": "model.response_received",
+          "at": "2026-12-28T09:43:54.856Z",
+          "step": 3
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:54.857Z"
+        },
+        {
+          "type": "tool_call.succeeded",
+          "at": "2026-12-28T09:43:58.758Z"
+        },
+        {
+          "type": "agent_run.state_changed",
+          "at": "2026-12-28T09:43:58.765Z",
+          "to": "waiting_for_model"
+        },
+        {
+          "type": "agent_run.failed",
+          "at": "2026-12-28T09:43:59.938Z",
+          "to": "failed",
+          "failureCode": "R1_INTERNAL_ERROR"
+        }
+      ]
+    }
+  ],
+  "preserved": [
+    {
+      "path": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc",
+      "matchesBaseline": true
+    },
+    {
+      "path": "output/Codryn-konzultace-prosinec-2026.zip",
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239",
+      "matchesBaseline": true
+    }
+  ],
+  "guard": {
+    "passed": false,
+    "reason": "tracked changes or source guard failure"
+  },
+  "build": {
+    "passed": false,
+    "currentSourceHash": "698de6821f1ce36489ad3527e6196ea11081e48df3a97b434512a04cc4abedd9"
+  },
+  "artifactHashes": {
+    "asar": "cebf62e2914efa5c9e32c295fdaf1984931854833b0c99fef72ee0a3a2e54a1c",
+    "exe": "24bac6a403497b1bfa69629c4fedc53b859092b5fa7c9c6a7ab95d201da80d7a",
+    "recordedSourceHash": "f0ca4306eb2363ebd590d9ce1e309d091b4ab1895b676362dbf6471c5ec9904a"
+  },
+  "toolTimings": [
+    {
+      "startedAt": "2026-12-28T09:42:53.443Z",
+      "endedAt": "2026-12-28T09:43:22.414Z",
+      "tools": [
+        {
+          "tool_id": "text.search",
+          "created_at": "2026-12-28T09:42:57.975Z",
+          "updated_at": "2026-12-28T09:42:58.055Z"
+        },
+        {
+          "tool_id": "file.read",
+          "created_at": "2026-12-28T09:43:02.106Z",
+          "updated_at": "2026-12-28T09:43:02.127Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "created_at": "2026-12-28T09:43:04.748Z",
+          "updated_at": "2026-12-28T09:43:08.338Z"
+        },
+        {
+          "tool_id": "command.run",
+          "created_at": "2026-12-28T09:43:09.832Z",
+          "updated_at": "2026-12-28T09:43:18.715Z"
+        }
+      ]
+    },
+    {
+      "startedAt": "2026-12-28T09:43:42.093Z",
+      "endedAt": "2026-12-28T09:43:59.996Z",
+      "tools": [
+        {
+          "tool_id": "text.search",
+          "created_at": "2026-12-28T09:43:46.588Z",
+          "updated_at": "2026-12-28T09:43:46.631Z"
+        },
+        {
+          "tool_id": "file.read",
+          "created_at": "2026-12-28T09:43:51.703Z",
+          "updated_at": "2026-12-28T09:43:51.725Z"
+        },
+        {
+          "tool_id": "file.patch",
+          "created_at": "2026-12-28T09:43:54.859Z",
+          "updated_at": "2026-12-28T09:43:58.758Z"
+        }
+      ]
+    }
+  ],
+  "ownCodrynProcessCount": 0,
+  "finalVerificationNote": "Build and source guard passed immediately before GUI. Final verifyBuild and source guard failed because the separate R5 task had tracked source changes; binary hashes remain identical to the tested build."
+}
