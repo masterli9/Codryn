@@ -10,6 +10,7 @@ import { isPriceCardDemo, priceCardDemoModel } from '../src/model/price-card-dem
 import { ModelTurnFreshness } from '../src/context/model-turn-freshness.js';
 import { ContextPathPolicy } from '../src/filesystem/context-path-policy.js';
 import { FileWorkspaceObserver } from '../src/filesystem/workspace-observer.js';
+import { ProjectFilesystem } from '../src/filesystem/project-filesystem.js';
 
 it('selects the frozen price-card demo without reading a provider secret', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-provider-')));
@@ -71,11 +72,14 @@ const definition = {
   targetHash: priceHash, policyRevision: 'a'.repeat(64), truncated: false,
   items: [definitionItem]
 };
+const timeoutQuery = { ...definition, mode: 'fallback', reason: 'worker_timeout', targetHash: null, policyRevision: null, items: [] };
 const queryCases: Array<[string, JsonValue, 'tool_call' | 'failed']> = [
   ['configured limited definition', definition, 'tool_call'],
   ['complete definition', { ...definition, status: 'ok', reason: null }, 'tool_call'],
   ['worker failure', { ...definition, reason: 'worker_failed' }, 'failed'],
-  ['worker timeout', { ...definition, reason: 'worker_timeout' }, 'failed'],
+  ['worker timeout', timeoutQuery, 'tool_call'],
+  ['timeout with invented items', { ...timeoutQuery, items: [definitionItem] }, 'failed'],
+  ['timeout with invented hash', { ...timeoutQuery, targetHash: priceHash }, 'failed'],
   ['budget exceeded', { ...definition, reason: 'budget_exceeded' }, 'failed'],
   ['fallback', { ...definition, mode: 'fallback' }, 'failed'],
   ['empty items', { ...definition, items: [] }, 'failed'],
@@ -105,7 +109,7 @@ it.each(queryCases)('handles %s before asking the question', async (_name, query
         expect(JSON.stringify(events)).not.toContain('PRIVATE_CANARY');
         if (_name === 'worker timeout') expect(event).toMatchObject({ text: expect.stringContaining('časový limit') });
       }
-      if (expected === 'tool_call') expect(event).toMatchObject({ call: { toolId: 'ask_user' } });
+      if (expected === 'tool_call') expect(event).toMatchObject({ call: { toolId: _name === 'worker timeout' ? 'text.search' : 'ask_user' } });
       if (_name === 'configured limited definition') {
         expect(event).toMatchObject({ call: { arguments: { reason: expect.stringContaining('omezenými typy závislostí') } } });
         expect(event).toMatchObject({ call: { arguments: { reason: expect.stringContaining('kontrola typů následuje') } } });
@@ -121,7 +125,7 @@ it.each(queryCases)('handles %s before asking the question', async (_name, query
   }
 });
 
-it('continues once after the answer through real history redaction and rejects a different choice', async () => {
+it.each([false, true])('continues through real history redaction (timeout fallback %s)', async (fallback) => {
   const temporary = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-history-')));
   const root = join(temporary, 'project');
   const fixture = resolve('tests/support/fixtures/r5-price-card');
@@ -145,14 +149,20 @@ it('continues once after the answer through real history redaction and rejects a
     recommendedChecks: (['typecheck', 'test'] as const).map(kind => ({ kind, available: true, command, reason: 'test' })) };
   let sawRedaction = false;
   try {
-    for (let step = 1; step <= 15; step++) {
+    const finalStep = fallback ? 16 : 15;
+    for (let step = 1; step <= finalStep; step++) {
       const request = await freshness.refresh({ ...base, history, previousToolResults: results, stepProgress: { currentStep: step, maxSteps: 16 } }, signal);
       if (request.history?.some(turn => turn.kind === 'assistant' && turn.calls.some(call =>
         typeof call.arguments === 'object' && call.arguments !== null && !Array.isArray(call.arguments) && call.arguments.historical === true))) sawRedaction = true;
-      if (step === 6 || step === 15) {
+      if (step === (fallback ? 7 : 6) || step === finalStep || (fallback && step === 5)) {
         const last = request.history?.at(-1);
         if (last?.kind !== 'tool' || !last.result.ok) throw new Error('Missing latest result');
-        for (const badOutput of step === 6 ? [{ status: 'stale' }] : [
+        for (const badOutput of fallback && step === 5 ? [
+          { matches: [], truncated: false, filesSearched: 1, bytesSearched: 50 },
+          { matches: [{ path: 'src/other.ts', line: 1, column: 1, preview: 'calculatePrice' }], truncated: false, filesSearched: 1, bytesSearched: 50 },
+          { matches: [{ path: 'src/price.ts', line: 1, column: 1, preview: 'calculatePrice' }], truncated: true, filesSearched: 1, bytesSearched: 50 },
+          { matches: [{ path: 'src/price.ts', line: 1, column: 1, preview: 'other' }], truncated: false, filesSearched: 1, bytesSearched: 50 }
+        ] : step === (fallback ? 7 : 6) ? [{ status: 'stale' }] : [
           { status: 'failed', exitCode: 1, treeStopped: true, truncated: false },
           { status: 'succeeded', exitCode: 0, treeStopped: true, truncated: true }
         ]) {
@@ -166,7 +176,7 @@ it('continues once after the answer through real history redaction and rejects a
       }
       const events = [];
       for await (const event of provider.model.stream(request, signal)) events.push(event);
-      if (step === 15) {
+      if (step === finalStep) {
         expect(events).toMatchObject([{ type: 'text_delta' }, { type: 'completed' }]);
         break;
       }
@@ -181,11 +191,17 @@ it('continues once after the answer through real history redaction and rejects a
         output = { path, content, contentHash: createHash('sha256').update(content).digest('hex'), truncated: false };
       } else if (call.toolId === 'typescript.query') {
         const snapshot = await observe();
-        output = { status: 'limited', mode: 'configured', reason: 'dependency_unavailable', revision: snapshot.revision,
+        output = fallback ? { ...timeoutQuery, revision: snapshot.revision } : { status: 'limited', mode: 'configured', reason: 'dependency_unavailable', revision: snapshot.revision,
           targetHash: createHash('sha256').update(await readFile(join(root, 'src/price.ts'))).digest('hex'),
           policyRevision: await policy.refresh(), truncated: false,
           items: [{ path: 'src/price.ts', name: 'calculatePrice', line: 1, column: 17, endLine: 1, endColumn: 31 }] };
+      } else if (call.toolId === 'text.search') {
+        expect(args).toMatchObject({ path: 'src/price.ts', query: 'calculatePrice' });
+        const snapshot = await observe();
+        output = JSON.parse(JSON.stringify(await new ProjectFilesystem(root).searchText({ path: String(args.path), query: String(args.query) }, signal))) as JsonValue;
+        freshness.recordSearch(call.callId, snapshot, await observe());
       } else if (call.toolId === 'ask_user') {
+        if (fallback) expect(args.reason).toContain('časový limit');
         output = { kind: 'option', optionId: 'whole' };
       } else if (call.toolId === 'file.patch') {
         const path = String(args.path);
@@ -217,7 +233,7 @@ it('continues once after the answer through real history redaction and rejects a
           ? { ...turn, result: { ok: true as const, callId: call.callId, output: { kind: 'option', optionId: 'decimal' } } } : turn);
         const rejected = [];
         for await (const item of provider.model.stream({ ...base, history: wrong, previousToolResults: wrong.flatMap(turn => turn.kind === 'tool' ? [turn.result] : []),
-          stepProgress: { currentStep: 5, maxSteps: 16 } }, signal)) rejected.push(item);
+          stepProgress: { currentStep: fallback ? 6 : 5, maxSteps: 16 } }, signal)) rejected.push(item);
         expect(rejected).toMatchObject([{ type: 'failed' }]);
       }
     }

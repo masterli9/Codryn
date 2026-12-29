@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Diagnostika fake scénáře po finální regresi — 29. prosince 2026
+
+- [Následné desktopové pokusy](docs/evals/r5-price-card-desktop-followup-2026-12-28.md) oddělují dvě chyby: návrat již potvrzených změn zastírala chyba dalšího čtení (`cc0e52e`), běžný fake průchod se zastavoval po timeoutu TS definice (V7, `b27471d`, bezpečná pevná hláška v DB). Instrumentovaný V6 prošel 1/1 včetně skutečných kontrol a návratu; běžný V7 selhal 1/1 před otázkou. Série 10/10 zůstává otevřená.
+- Připravovaná úzká oprava přidává při přesně rozpoznaném prázdném timeoutu jedno textové hledání a omezení přiznává v otázce. Nemění timeouty ani povinnost skutečných kontrol, čerstvého čtení před zápisem a návratu čtyř změn. Cílené testy přešly z 2 failed / 17 passed na 19/19 včetně skutečného hledání a obnovení poskytovatele po otázce. Nový desktop a úplná regrese zatím nedoběhly.
+- Poslední úplná regrese 1046/0/4 a instalačka patří staršímu `59b5678` / `0d20814d…`; novější produkční změny nepokrývají. R4/R5 nejsou přijaté. Žádné placené modelové požadavky.
+
 ## Finální regrese v3 a první pilot kartičky — 28. prosince 2026
 
 - Nad `59b5678` / byte hashem `0d20814d…` prošla nová úplná sériová regrese **1046/0/4**, typy/lint/hranice vrstev a nový make EXE/ZIP. Identity odpovídají dřívějším desktop 3/3 a packaged 4/4; tyto sady se neopakovaly. Instalační EXE se nespouštělo. [Důkazy](docs/evals/r5-final-regression-installer-2026-12-28.md).

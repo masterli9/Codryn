@@ -84,13 +84,24 @@ function patched(path: string, source: string): string {
 
 function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
   const step = request.stepProgress?.currentStep;
-  requireCondition(request.task === task && step !== undefined && (request.stepProgress?.maxSteps ?? 0) >= 15 && step <= 15);
   const history = request.history ?? [];
+  const queryResult = request.previousToolResults[2];
+  const parsedQuery = typescriptQueryOutputSchema.safeParse(queryResult?.ok ? queryResult.output : null);
+  const query = parsedQuery.success ? parsedQuery.data : null;
+  const timedOut = query?.status === 'limited' && query.mode === 'fallback' && query.reason === 'worker_timeout'
+    && query.items.length === 0 && query.targetHash === null && query.policyRevision === null && !query.truncated;
+  // The tool identity survives source redaction and a fresh provider after the answer.
+  const fourth = history[6];
+  const searched = fourth?.kind === 'assistant' && fourth.calls[0]?.toolId === 'text.search';
+  const fallback = timedOut || searched;
+  const plan: readonly Role[] = fallback ? [...roles.slice(0, 3), { tool: 'text.search', path: 'src/price.ts' }, ...roles.slice(3)] : roles;
+  const finalStep = plan.length + 1;
+  requireCondition(request.task === task && step !== undefined && (request.stepProgress?.maxSteps ?? 0) >= finalStep && step <= finalStep);
   requireCondition(history.length === (step - 1) * 2 && request.previousToolResults.length === step - 1);
   let latest: Record<string, unknown> = {};
   let limitedDefinition = false;
   for (let i = 0; i < step - 1; i++) {
-    const role = roles[i]; const assistant = history[i * 2]; const tool = history[i * 2 + 1];
+    const role = plan[i]; const assistant = history[i * 2]; const tool = history[i * 2 + 1];
     requireCondition(role && assistant?.kind === 'assistant' && assistant.calls.length === 1 && tool?.kind === 'tool');
     const call = assistant.calls[0]; const result = tool.result;
     requireCondition(call && call.callId === callId(request.runId, i + 1) && call.toolId === role.tool && call.toolVersion === 1
@@ -103,13 +114,19 @@ function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
         const parsed = typescriptQueryOutputSchema.safeParse(output);
         requireCondition(parsed.success);
         const query = parsed.data;
-        requireCondition(query.mode === 'configured' && !query.truncated && query.targetHash === baseline['src/price.ts']
+        requireCondition((fallback && timedOut) || (query.mode === 'configured' && !query.truncated && query.targetHash === baseline['src/price.ts']
           && query.policyRevision !== null && query.items.length > 0
           && query.items.every(item => item.path === 'src/price.ts')
           && query.items.some(item => item.name === 'calculatePrice')
-          && (query.status === 'ok' || (query.status === 'limited' && query.reason === 'dependency_unavailable')));
+          && (query.status === 'ok' || (query.status === 'limited' && query.reason === 'dependency_unavailable'))));
         limitedDefinition = query.status === 'limited';
       }
+    } else if (role.tool === 'text.search') {
+      requireCondition((step > 5 && output.status === 'stale') || (output.truncated === false && output.filesSearched === 1
+        && Array.isArray(output.matches) && output.matches.length === 1
+        && object(output.matches[0]).path === 'src/price.ts' && object(output.matches[0]).line === 1
+        && object(output.matches[0]).column === 17
+        && object(output.matches[0]).preview === 'export function calculatePrice(total: number): number {'));
     } else if (role.tool === 'ask_user') {
       requireCondition(output.kind === 'option' && output.optionId === 'whole');
     } else if (role.tool === 'file.patch') {
@@ -119,14 +136,17 @@ function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
     }
     latest = output;
   }
-  if (step === 15) return [{ type: 'text_delta', text: 'Sleva je zapnutelná. Výpočet, testy a kontrola typů byly ověřeny.' }, { type: 'completed' }];
-  const role = roles[step - 1];
+  if (step === finalStep) return [{ type: 'text_delta', text: 'Sleva je zapnutelná. Výpočet, testy a kontrola typů byly ověřeny.' }, { type: 'completed' }];
+  const role = plan[step - 1];
   requireCondition(role);
   let args: unknown;
   if (role.tool === 'file.read') args = { path: role.path };
   else if (role.tool === 'typescript.query') args = { kind: 'definition', path: role.path, symbol: 'calculatePrice', maxResults: 20 };
+  else if (role.tool === 'text.search') args = { query: 'calculatePrice', path: role.path, maxResults: 20 };
   else if (role.tool === 'ask_user') args = {
-    reason: limitedDefinition
+    reason: fallback
+      ? 'Hledání definice překročilo časový limit. Funkce byla dohledána textově; skutečná kontrola typů a testy následují. Zaokrouhlení ovlivní výpočet i zobrazení ceny.'
+      : limitedDefinition
       ? 'Definice byla nalezena s omezenými typy závislostí. Samostatná kontrola typů následuje. Zaokrouhlení ovlivní výpočet i zobrazení ceny.'
       : 'Zaokrouhlení ovlivní výpočet i zobrazení ceny.',
     prompt: 'Jak zaokrouhlit výslednou cenu? Ovlivní to výpočet i zobrazení.',
@@ -137,7 +157,7 @@ function nextEvent(request: ModelRequest, root: string): ModelStreamEvent[] {
       && latest.contentHash === baseline[role.path] && latest.truncated === false && hash(latest.content) === latest.contentHash);
     args = { path: role.path, expectedHash: latest.contentHash, edits: [{ oldText: latest.content, newText: patched(role.path, latest.content) }] };
   } else {
-    const kind = step === 13 ? 'typecheck' : 'test';
+    const kind = step === finalStep - 2 ? 'typecheck' : 'test';
     const candidate = request.recommendedChecks?.find(check => check.kind === kind && check.available);
     requireCondition(candidate?.command && candidate.command.cwd === root);
     args = { command: candidate.command, reason: kind === 'test' ? 'Ověřit testy cenové kartičky.' : 'Ověřit typy cenové kartičky.',

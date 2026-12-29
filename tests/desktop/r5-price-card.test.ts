@@ -286,8 +286,9 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
       expect(JSON.parse(String(job?.result_json))).toMatchObject({ status: 'completed', verification: { status: 'verified' } });
       const run = String(job?.run_id);
       const tools = db.prepare("SELECT tool_id,state FROM tool_calls WHERE run_id=? AND tool_id<>'change.revert' ORDER BY rowid").all(run);
+      const fallback = tools[3]?.tool_id === 'text.search';
       expect(tools.map(row => row.tool_id)).toEqual([
-        'file.read', 'file.read', 'typescript.query', 'file.read', 'file.patch', 'file.read', 'file.patch',
+        'file.read', 'file.read', 'typescript.query', ...(fallback ? ['text.search'] : []), 'file.read', 'file.patch', 'file.read', 'file.patch',
         'file.read', 'file.patch', 'file.read', 'file.patch', 'command.run', 'command.run'
       ]);
       expect(tools.every(row => row.state === 'succeeded')).toBe(true);

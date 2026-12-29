@@ -1,5 +1,13 @@
 # R5 — příprava první obhajoby
 
+Nejnovější checkpoint (29. prosince): [desktopové pokusy cenové kartičky](evals/r5-price-card-desktop-followup-2026-12-28.md).
+Úplná regrese **1046/0/4** a instalačka prošly na `59b5678`, ale následné
+produkční opravy vyžadují nové ověření. Instrumentovaný fake V6 prošel **1/1**;
+běžný V7 **selhal 1/1** kvůli timeoutu TS definice. Oprava již potvrzeného
+návratu je commitnutá; náhradní textové dohledání při timeoutu má cílených
+**19/19**, nový desktop a úplná regrese ještě chybějí. **Fake 10/10 ani R5
+nejsou hotové.** Následující odstavce jsou historické checkpointy svých zdrojů.
+
 Aktuálně: [oddělení fronty a čtení workspace](evals/r5-workspace-scan-budget-2026-12-28.md)
 má desktop **3/3** včetně návratu, nový package a základní packaged sadu **4/4**.
 Celé typy/lint/hranice vrstev prošly. Finální zdrojová regrese však **selhala
