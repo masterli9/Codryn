@@ -13,6 +13,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { Locator } from 'playwright';
 import { gitFixtureEnvironment } from '../support/src/r2-project.js';
 import { createR3Profile, launchR3Desktop } from '../support/src/r3-desktop.js';
+import { finishWorkspaceProbe, installWorkspaceProbe } from '../support/src/r5-workspace-probe.js';
 
 const exec = promisify(execFile);
 const fixture = resolve('tests/support/fixtures/r5-price-card');
@@ -40,6 +41,8 @@ const repeat = process.env.CODRYN_R5_REPEAT === '1';
 const returnProbeEnabled = process.env.CODRYN_R5_RETURN_PROBE === '1';
 const apiOutage = process.env.CODRYN_R5_API_OUTAGE === '1';
 const visualCapture = process.env.CODRYN_R5_SCREENSHOTS === '1';
+const workspaceProbe = process.env.CODRYN_R5_WORKSPACE_PROBE === '1';
+let workspaceProbeActive = false;
 const visualFrames: { file: string; caption: string; sha256: string; viewport: { width: number; height: number; horizontalOverflow: boolean } }[] = [];
 const total = repeat ? (returnProbeEnabled ? 2 : 10) : 1;
 let returnProbeActive = false;
@@ -269,6 +272,7 @@ async function simulateOutageAndSelectDemo(remaining: () => number) {
 }
 
 beforeAll(async () => {
+  if (workspaceProbe && (repeat || apiOutage || diagnostic || returnProbeEnabled || visualCapture)) throw new Error('R5_WORKSPACE_PROBE_REQUIRES_SINGLE_CASE');
   if (repeat && diagnostic) throw new Error('R5_PILOT_REPEAT_DIAGNOSTIC_UNSUPPORTED');
   if (apiOutage && (repeat || diagnostic || returnProbeEnabled)) throw new Error('R5_OUTAGE_REQUIRES_SINGLE_UNINSTRUMENTED_CASE');
   if (visualCapture && (repeat || apiOutage || diagnostic || returnProbeEnabled)) throw new Error('R5_VISUAL_REQUIRES_SINGLE_DEMO_CASE');
@@ -327,6 +331,10 @@ beforeAll(async () => {
     };
   });
   const page = desktop.window;
+  if (workspaceProbe) {
+    await installWorkspaceProbe(desktop.app, desktop.executable);
+    workspaceProbeActive = true;
+  }
   if (diagnostic && !lateProbe) {
     try { await installProbe(desktop); }
     catch (error) {
@@ -345,7 +353,17 @@ afterAll(async () => {
   let closeFailure: unknown;
   try {
     if (desktop) {
-      try { await finishProbe(); await finishReturnProbe(); } finally { await desktop.close(); }
+      try {
+        await finishProbe(); await finishReturnProbe();
+        if (workspaceProbeActive) {
+          const trace = await finishWorkspaceProbe(desktop.app);
+          workspaceProbeActive = false;
+          await writeFile(join(profile, 'workspace-queue-trace.json'), JSON.stringify(trace, null, 2));
+          expect(trace.overflow).toBe(false);
+          expect(trace.records.length).toBeGreaterThan(0);
+          expect(trace.records.some(record => typeof record === 'object' && record !== null && 'finishedAt' in record)).toBe(true);
+        }
+      } finally { await desktop.close(); }
     }
     else if (launchStarted) terminationUnconfirmed = true;
   } catch (error) {

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolve as resolvePath } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { ChatService,DesktopRunManager,DesktopPermissionBroker,InMemoryProviderAccessGate,R3ProjectService,SubscriptionService,ProviderSettingsService,r3ModelDescriptor } from '@codryn/core';
-import type { Clock,DesktopProjectionStore,DesktopRuntimeFactory,IdGenerator,ProviderAccessGate,SecretProtector,SecretStore,OwnedCommandStore,WorkspaceStore,WorkspaceObserver,WorkspaceObservation,ModelAdapter } from '@codryn/core';
+import type { Clock,DesktopProjectionStore,DesktopRuntimeFactory,IdGenerator,ProviderAccessGate,SecretProtector,SecretStore,OwnedCommandStore,WorkspaceStore,WorkspaceObserver,WorkspaceObservation,ModelAdapter,ProjectBaseline } from '@codryn/core';
 import { r3ChangeViewSchema,r3RevertInputSchema,r3RevertResultSchema,permissionDecisionInputSchema,uuidSchema } from '@codryn/shared';
 import type { R3RevertInput,PermissionDecisionInput } from '@codryn/shared';
 import { openDesktopDatabase } from './persistence/open-desktop-database.js';
@@ -99,12 +99,27 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
   const handle=await openDesktopDatabase(options.userDataPath),database=handle.database,clock=options.clock??new SystemClock(),ids=options.ids??new UuidGenerator();
   const observers=new Map<string,FileWorkspaceObserver>(),scans=new Map<string,SharedRead<WorkspaceObservation>>(),refreshes=new Map<string,SharedRead<void>>(),opened=new Set<string>(),locks=new Set<string>();
   const filesystemOperations=new Set<Promise<unknown>>();
+  const projectInspections=new Map<string,SharedRead<ProjectBaseline>>();
   const gitLocks = new ResourceLocks();
   const filesystemEffect=async<T>(projectId:string,effect:()=>Promise<T>,signal=AbortSignal.timeout(30000)):Promise<T>=>{
     const row=database.prepare('SELECT root FROM desktop_projects WHERE project_id=?').get(projectId);
     const pending=workspaceAccess.observe(String(row?.root??projectId),signal,effect);
     filesystemOperations.add(pending);
     try{return await pending;}finally{filesystemOperations.delete(pending);}
+  };
+  const inspectProjectGit=(root:string,signal:AbortSignal):Promise<ProjectBaseline>=>{
+    signal.throwIfAborted();
+    const existing=projectInspections.get(root);
+    if(existing)return joinRead(existing,signal);
+    // Share only overlapping reads. Never reuse a completed Git snapshot.
+    const controller=new AbortController();
+    const sharedSignal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]);
+    const id=database.prepare('SELECT project_id FROM desktop_projects WHERE root=?').get(root)?.project_id;
+    const pending=filesystemEffect(String(id??root),()=>new ProjectGitState(root).inspect(sharedSignal),sharedSignal)
+      .finally(()=>projectInspections.delete(root));
+    const read={pending,controller,signal:sharedSignal,subscribers:0};
+    projectInspections.set(root,read);
+    return joinRead(read,signal);
   };
   let periodic:ReturnType<typeof setInterval>|undefined,closed=false;
   const repoMap = new RepoMapBuilder(new RepoMapStore(database), options.repoMapWorker ?? (async () => { throw new Error('R4_REPO_MAP_WORKER_UNAVAILABLE'); }));
@@ -125,7 +140,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
     const store=new SqliteDesktopProjectStore(database,clock),workspace=new SqliteWorkspaceStore(database),chatsStore=new SqliteChatStore(database,clock,ids),requests=new SqliteDesktopRequestStore(database,clock,ids),projections=new SqliteDesktopProjectionStore(database,clock,ids,(id,revision)=>{
       const current=currentVerificationInputs.get(id);return current?.revision===revision?current.hashes:{};
     }),actions=new SqliteDesktopActionStore(database),providerAccess=new InMemoryProviderAccessGate(),ownedCommands=new SqliteOwnedCommandStore(database),permissionBroker=new DesktopPermissionBroker();
-    const projects=new R3ProjectService({store,ids,canonicalizeRoot:async(root,signal)=>{signal.throwIfAborted();const canonical=await realpath(root);if(!(await stat(canonical)).isDirectory())throw new Error('R3_PROJECT_UNAVAILABLE');return {root:canonical,identity:process.platform==='win32'?canonical.toLowerCase():canonical};},openWorkspace:async(identity,id)=>workspace.open(identity,id),inspectGit:(root,signal)=>{const id=database.prepare('SELECT project_id FROM desktop_projects WHERE root=?').get(root)?.project_id;return filesystemEffect(String(id??root),()=>new ProjectGitState(root).inspect(signal));},
+    const projects=new R3ProjectService({store,ids,canonicalizeRoot:async(root,signal)=>{signal.throwIfAborted();const canonical=await realpath(root);if(!(await stat(canonical)).isDirectory())throw new Error('R3_PROJECT_UNAVAILABLE');return {root:canonical,identity:process.platform==='win32'?canonical.toLowerCase():canonical};},openWorkspace:async(identity,id)=>workspace.open(identity,id),inspectGit:inspectProjectGit,
       onOpened:(id,root)=>{if(!mapLifetime.signal.aborted){mapSelection++;activateMap(id,root);}}
     });
     const gitResourceCoordinator=new GitResourceCoordinator({profileId:createHash('sha256').update(options.userDataPath).digest('hex')});
