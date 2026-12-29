@@ -1,5 +1,12 @@
 # R4 — ověření návaznosti chatu
 
+Nejnovější [kandidát z 29. prosince](evals/r5-final-candidate-2026-12-29.md)
+má úplnou regresi **1063/0/4**, typy/lint/hranice vrstev, základní packaged
+**4/4** a nový EXE/ZIP ze společné větve. Fake série selhala
+(1 passed / 1 failed / 8 NOT RUN) při načtení přehledu po návratu.
+R4 není přijaté: bezpečnost A, celá desktopová brána a povinné důkazy
+zůstávají otevřené. Níže jsou historické checkpointy.
+
 Aktuální společný zdroj má [nové ověření z 28. prosince](evals/r5-workspace-scan-budget-2026-12-28.md):
 desktop Git 3/3 a základní packaged sada 4/4, ale finální zdrojová regrese
 1044/2/4 failed. Následná oprava testu má cílených 18/18, bez nového úplného

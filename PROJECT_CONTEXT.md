@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Nový ověřený distribuční kandidát — 29. prosince 2026
+
+- Nad společným produktem `28bf2d49…`, zdroj distribuce `59752aa`, prošly celé typy/lint/hranice vrstev, **úplná sériová regrese 1063/0/4** (1310,40 s), nová základní packaged sada **4/4** a `npm run make` s kontrolou shody. Setup SHA-256 `12f1a0ec…`, ZIP `9d2531c7…`. Instalační EXE nebyl spuštěn. [Výsledky, identity a omezení](docs/evals/r5-final-candidate-2026-12-29.md).
+- Fake série na stejném produktu zůstává **failed: 1 passed / 1 failed / 8 NOT RUN**. Druhé načtení přehledu po potvrzeném návratu vrátilo `R3_INTERNAL`; DB potvrzuje dokončené návraty, nikoli bajtovou kontrolu druhého případu. Nový make má výslovný stav kandidáta se známou chybou. R4/R5 nejsou přijaté.
+- Původní full 1062/1/4 zůstává failed. Přesunutí testu čtyř skutečných Webpack kompilátorů z 15s rychlé sady do existující 60s integrační sady má cílený 1/1 a novou úplnou regresi; produktový kód ani limity se nezměnily. Po souhlasu autora spuštěný npm audit nevrátil platný JSON; nové bezpečnostní počty chybějí. Placené modelové požadavky neproběhly.
+
 ## Diagnostika fake scénáře po finální regresi — 29. prosince 2026
 
 - [Následné desktopové pokusy](docs/evals/r5-price-card-desktop-followup-2026-12-28.md) oddělují dvě chyby: návrat již potvrzených změn zastírala chyba dalšího čtení (`cc0e52e`), běžný fake průchod se zastavoval po timeoutu TS definice (V7, `b27471d`, bezpečná pevná hláška v DB). Instrumentovaný V6 prošel 1/1 včetně skutečných kontrol a návratu; běžný V7 selhal 1/1 před otázkou. Série 10/10 zůstává otevřená.

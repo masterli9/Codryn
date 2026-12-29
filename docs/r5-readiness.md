@@ -1,6 +1,13 @@
 # R5 — příprava první obhajoby
 
-Nejnovější checkpoint (29. prosince): [desktopové pokusy cenové kartičky](evals/r5-price-card-desktop-followup-2026-12-28.md).
+Aktuálně (29. prosince): [nový distribuční kandidát](evals/r5-final-candidate-2026-12-29.md)
+ze společné větve má **úplnou regresi 1063/0/4**, celé typy/lint/hranice vrstev,
+novou základní packaged sadu **4/4** a nový ověřený EXE/ZIP. Instalátor se
+nespouštěl. Fake série **selhala 1 passed / 1 failed / 8 NOT RUN** při načtení
+přehledu po potvrzeném návratu; 10/10 chybí. Nový audit po souhlasu autora
+nevrátil platný JSON. **R4/R5 nejsou přijaté.** Následují historické checkpointy.
+
+Předchozí checkpoint (29. prosince): [desktopové pokusy cenové kartičky](evals/r5-price-card-desktop-followup-2026-12-28.md).
 Úplná regrese **1046/0/4** a instalačka prošly na `59b5678`, ale následné
 produkční opravy vyžadují nové ověření. Instrumentovaný fake V6 prošel **1/1**;
 běžný V7 **selhal 1/1** kvůli timeoutu TS definice. Oprava již potvrzeného

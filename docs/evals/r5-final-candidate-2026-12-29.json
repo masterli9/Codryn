@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-29",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "59752aa75d0078f4d693b6cfc4c8259f77bbd28b",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "c52f5c54cae25c6e3e43e9358de915b67ab492b03e1f56c014f39468610c3aa7",
+    "asarHash": "605c14e726ba8a109b5d62f559026c66c19674e2321822cfa8cc89b7c46b8a3b",
+    "sourceHash": "28bf2d493e374430b515535138a24b500e4c868dd45615854b642e74b6ae2e86"
+  },
+  "sourceValidation": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-29T10:03:24.735Z",
+    "sourceHash": "28bf2d493e374430b515535138a24b500e4c868dd45615854b642e74b6ae2e86",
+    "checks": [
+      {
+        "name": "typecheck",
+        "startedAt": "2026-12-29T10:03:24.79Z",
+        "passed": true,
+        "finishedAt": "2026-12-29T10:04:09.551Z"
+      },
+      {
+        "name": "lint",
+        "startedAt": "2026-12-29T10:04:09.552Z",
+        "passed": true,
+        "finishedAt": "2026-12-29T10:04:17.734Z"
+      },
+      {
+        "name": "check:deps",
+        "startedAt": "2026-12-29T10:04:17.737Z",
+        "passed": true,
+        "finishedAt": "2026-12-29T10:04:43.796Z"
+      },
+      {
+        "name": "test",
+        "startedAt": "2026-12-29T10:04:43.797Z",
+        "passed": true,
+        "finishedAt": "2026-12-29T10:26:35.402Z"
+      }
+    ],
+    "finishedAt": "2026-12-29T10:26:35.405Z",
+    "finalSourceHash": "28bf2d493e374430b515535138a24b500e4c868dd45615854b642e74b6ae2e86",
+    "sourceUnchanged": true,
+    "passed": true
+  },
+  "sourceTests": {
+    "passed": 1063,
+    "failed": 0,
+    "skipped": 4,
+    "success": true
+  },
+  "sourceDurationSeconds": 1310.4,
+  "packaged": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "success": true
+  },
+  "provenance": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-29T10:27:17.666Z",
+    "finishedAt": "2026-12-29T10:30:21.293Z",
+    "branch": "codex/first-defense-finalization",
+    "commit": "59752aa75d0078f4d693b6cfc4c8259f77bbd28b",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    },
+    "sourceHash": "28bf2d493e374430b515535138a24b500e4c868dd45615854b642e74b6ae2e86",
+    "exeHash": "c52f5c54cae25c6e3e43e9358de915b67ab492b03e1f56c014f39468610c3aa7",
+    "asarHash": "605c14e726ba8a109b5d62f559026c66c19674e2321822cfa8cc89b7c46b8a3b",
+    "artifacts": [
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+        "bytes": 155282944,
+        "sha256": "12f1a0ec2afbb596994d7b62a26013dc91365969782ab3e82cef4f858da2186f"
+      },
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+        "bytes": 154556869,
+        "sha256": "28e644248d21d161ee06f712a6b93b693eb673a14b1294982e41453ef4f10709"
+      },
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/RELEASES",
+        "bytes": 77,
+        "sha256": "1e01a102262e25468b7aba9a453ee8b5096b83af481cb46646a09a552b46c7a5"
+      },
+      {
+        "path": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+        "bytes": 160264451,
+        "sha256": "9d2531c706bea215179c86547e59f845fc02aa9e6bdaa9f14a71bfef1961b8ff"
+      }
+    ]
+  },
+  "fake": {
+    "passed": 1,
+    "failed": 1,
+    "notRun": 8,
+    "profile": "r5-price-pilot-yNVIYi",
+    "debugger": false,
+    "error": "R5_PILOT_RETURN_DETAIL_UNAVAILABLE",
+    "durableReturnConfirmedInDatabase": true,
+    "secondBaselineBytesChecked": false
+  },
+  "audit": {
+    "explicitConsent": true,
+    "validReport": false,
+    "reason": "stdout_could_not_be_parsed_as_json",
+    "newCounts": null
+  },
+  "installerExecuted": false,
+  "paidModelRequests": 0,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "rawReports": [
+    ".r3-artifacts/r5-final-candidate-v4.json",
+    ".r3-artifacts/final-price-v5-source-tests.json",
+    ".r3-artifacts/final-price-v5-packaged-tests.json",
+    ".r3-artifacts/r5-final-pipeline-v2.json",
+    ".r3-artifacts/r5-price-card-v2-durable-return-audit.json",
+    ".r3-artifacts/r5-final-audit-v1-status.json"
+  ]
+}
