@@ -1,0 +1,54 @@
+# Předání pro další dokončení obhajoby
+
+Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
+`PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
+
+## Společná finalizace
+
+- Jediná distribuční větev: `codex/first-defense-finalization` v
+  `C:/Users/andre/Desktop/folders/kodovani/Codryn`. Před prací ověřit aktuální
+  HEAD, diff a stav; nevycházet ze starého mainu ani dílčí UI/R5 větve.
+- Aktuální ověřený produkt má hash `35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f`.
+  Obsahuje UI `96cc68e` a runtime opravu `08c1a82`.
+- Nová instalačka/ZIP vznikly přes `npm run make` z distribučního commitu
+  `9f0264d`. [Identity a důkazy](../evals/r5-repack-desktop-2026-12-29.md).
+  Pozdější změny jsou testy a dokumentace, nikoli nová aplikace.
+- [Fake kartička 10/10](../evals/r5-fake-ten-2026-12-29.md),
+  [řízený HTTP 503 → Demo 1/1](../evals/r5-api-outage-2026-12-29.md)
+  a desktopové pokrytí 37 případů v 11 souborech jsou svázané se stejným
+  produktem. Desktopové pokrytí vzniklo z více ověřených reportů;
+  původní failed invokace se nepřeznačují. Neopakovat hotové sady bez nové příčiny.
+- Poslední úplná regrese 1063/0/4 je historická pro `28bf2d49…`.
+  Poslední změna produktu má cílené testy a nové desktopové důkazy.
+  Instalační EXE se nespouštěl; čistý účet Windows 11 není ověřený.
+
+## Oddělené dokončení R4
+
+- Worktree: `C:/Users/andre/.codex/worktrees/r4-final-security/Codryn`.
+  Větev `codex/r4-final-security`, základ `9f0264d`, audit `ac91e5c`.
+  Zkontrolovat vlastní stav a rozdíly proti aktuální finalizační větvi.
+- [Audit aktuálního kódu](<C:/Users/andre/.codex/worktrees/r4-final-security/Codryn/docs/evals/r4-final-security-current-review-2026-12-29.md>)
+  je pouze čtení. V tomto worktree dosud nebyly instalované závislosti ani
+  ověřené procesní testy. Nezaměnit jej za testovaný distribuční strom.
+- Nejbližší úzký úkol: řízeně nahradit pomocný Git index po zaznamenání jeho
+  fyzické identity; ověřit odmítnutí cizího souboru a zachování jeho bajtů,
+  včetně nepodvrženého průchodu. Nejdřív prokázat skutečný stav kódu,
+  teprve potom úzká oprava. Handoff z 12./20. prosince je částečně historický.
+- Dále zbývá okno výměny metadat před otevřením Gitem, bezpečné ukončení
+  agentních potomků a obnova registrace, nepřímý Git ze schváleného shellu.
+  Autor zvolil **A — zachovat plnou záruku a ověřit izolaci**. Nepřepínat
+  na zúženou variantu B ani neprohlašovat dílčí AppContainer pokusy za sandbox.
+- Žádná nová riziková schopnost bez projednání. Žádné automatické sloučení,
+  distribuce z vedlejšího worktree ani push této R4 větve. Finální změna musí
+  projít kontrolou a integrací do společné linie před novou distribucí.
+
+## Co vyžaduje autora nebo další důkaz
+
+Živá modelová série potřebuje konkrétní rozpočet a nový souhlas. Aktuální
+HTTP 503 důkaz nevolá službu a nenahrazuje živou akceptaci. Zbývá čistý
+testovací účet (ne reinstalace OS), povinná matice důkazů, osobní přijetí,
+projektor, video a generální zkoušky. Účet, cloudová synchronizace a lokální
+model nejsou automatickou součástí tohoto úkolu.
+
+Uživatelovy neversionované PDF v `docs/example/` a ZIP v `output/` zachovat.
+Do `Dokumentace příklady/` a starých cizích worktree nezasahovat.

@@ -1,5 +1,11 @@
 # R4 — ověření návaznosti chatu
 
+Nově: [desktopové pokrytí a aktuální distribuce](evals/r5-repack-desktop-2026-12-29.md)
+pro `35c79ed3…`: 37 úspěšných případů v 11 souborech z ověřených reportů;
+nejde o jeden nepřerušený zelený běh brány. Původní failed výsledky zůstávají.
+Bezpečnostní dokončení R4 má samostatný worktree a pouze zdrojový audit,
+bez nových runtime důkazů. R4 není přijaté.
+
 Nově: [oprava načítání a fake 10/10](evals/r5-fake-ten-2026-12-29.md)
 na produktu `35c79ed3…`. Cílené testy 12/12, skutečné návraty 3/3,
 typy/lint/hranice závislostí prošly. Úplná regrese se neopakovala.

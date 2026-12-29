@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-29",
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "a6514fabaee448fb6e43d2c6bc06d2d6d2eaadb2dc7ba91a930a47722d0c22af",
+    "asarHash": "f34aa2754f89ad352e896d167ab515d670a21951993e1651200bc1774c550000",
+    "sourceHash": "35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f"
+  },
+  "provenance": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-29T13:02:03.586Z",
+    "finishedAt": "2026-12-29T13:04:26.970Z",
+    "branch": "codex/first-defense-finalization",
+    "commit": "9f0264daca4a9858ed8a6e2bd8f3106b5ab1a839",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    },
+    "sourceHash": "35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f",
+    "exeHash": "a6514fabaee448fb6e43d2c6bc06d2d6d2eaadb2dc7ba91a930a47722d0c22af",
+    "asarHash": "f34aa2754f89ad352e896d167ab515d670a21951993e1651200bc1774c550000",
+    "artifacts": [
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+        "bytes": 155282432,
+        "sha256": "b75a845ab7a28bec8fe0b75e358882c122f6c5dd326e587647af193f1fc28b57"
+      },
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+        "bytes": 154556908,
+        "sha256": "bfa7eec496c1bebc313e960a3598f7b54ac6079d6eee829013b006bcad845dec"
+      },
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/RELEASES",
+        "bytes": 77,
+        "sha256": "ba86ed6ce98cfb6e7ac160342138f2e27db4df500f0934f8aa7c773d4c8cd660"
+      },
+      {
+        "path": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+        "bytes": 160264500,
+        "sha256": "89f7566675333295b109502e6063ad057caa3a1e8e9f61021347299851562dd9"
+      }
+    ]
+  },
+  "payloadChecks": [
+    {
+      "archive": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "entry": "Codryn.exe",
+      "sha256": "a6514fabaee448fb6e43d2c6bc06d2d6d2eaadb2dc7ba91a930a47722d0c22af",
+      "matchesPackage": true
+    },
+    {
+      "archive": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "entry": "resources\\app.asar",
+      "sha256": "f34aa2754f89ad352e896d167ab515d670a21951993e1651200bc1774c550000",
+      "matchesPackage": true
+    },
+    {
+      "archive": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+      "entry": "lib/net45/Codryn.exe",
+      "sha256": "a6514fabaee448fb6e43d2c6bc06d2d6d2eaadb2dc7ba91a930a47722d0c22af",
+      "matchesPackage": true
+    },
+    {
+      "archive": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+      "entry": "lib/net45/resources/app.asar",
+      "sha256": "f34aa2754f89ad352e896d167ab515d670a21951993e1651200bc1774c550000",
+      "matchesPackage": true
+    }
+  ],
+  "desktop": {
+    "scope": "complete_file_coverage_from_explicit_same_build_reports",
+    "passed": true,
+    "singleUninterruptedGatePassed": false,
+    "files": 11,
+    "passedCases": 37,
+    "failedCases": 0,
+    "skippedCases": 0,
+    "results": [
+      {
+        "file": "tests/desktop/r3-adverse.test.ts",
+        "testFileHash": "0ca13b563b5c60602727f35d7a40789418b7ebc5b5b49de3d189a7659adf5ac9",
+        "reportFile": ".r3-artifacts/desktop-gate-uiKzuM/r3-adverse.json",
+        "reportHash": "a070b1e980f382e914faea8bb098f828c61c020d5d840d43718822bf3b684da3",
+        "origin": "validated_previous_phase",
+        "counts": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r3-lifecycle.test.ts",
+        "testFileHash": "d4b75427530563f84ad013c15b968c1cfa954d6b97d7d7631488a49c34c9246a",
+        "reportFile": ".r3-artifacts/desktop-gate-uiKzuM/r3-lifecycle.json",
+        "reportHash": "6a43e91235a487907b55c2d687ac436e578d93f3a803c12c6318b134f93c5e8c",
+        "origin": "validated_previous_phase",
+        "counts": {
+          "passed": 4,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r3-secrets.test.ts",
+        "testFileHash": "ff655bf9d4e0dab4449cfadaac3a683ff41149d5cc267ccc9661e8b478b67db4",
+        "reportFile": ".r3-artifacts/r5-desktop-secrets-target-v1.json",
+        "reportHash": "5145ec25a1f2fbf875f0164192f2065037fe7f5fa65c9e33f89acb3a55859a7b",
+        "origin": "validated_previous_phase",
+        "counts": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r3-workflow.test.ts",
+        "testFileHash": "e231f169e28b11f8be190b8bd379497d40fde44fe9cf1b46cdcb8301aebae163",
+        "reportFile": ".r3-artifacts\\desktop-continuation-v1\\r3-workflow.json",
+        "reportHash": "66b4de1b8688369d7a728925e7b49381f976e0a44371e407c12af4d62bdd6685",
+        "origin": "continuation",
+        "counts": {
+          "passed": 20,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r4-git-history.test.ts",
+        "testFileHash": "5db2368b2ff55d24e1d4b81b61e9395fbe1d5f9bc4767102190b53e133e6c910",
+        "reportFile": ".r3-artifacts\\desktop-continuation-v1\\r4-git-history.json",
+        "reportHash": "2f996cea35ae2930a477f58ee2c664243519443b5ee5ebac00a293eddbb939b6",
+        "origin": "continuation",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r4-git-switch.test.ts",
+        "testFileHash": "6ffe1539ec6439177da53478512eed6c80b434c6a18a3b9700224e74e29c1e14",
+        "reportFile": ".r3-artifacts\\desktop-continuation-v1\\r4-git-switch.json",
+        "reportHash": "9d645fe6aa5f5ace235affabb0d2eefa7829cc37ff13b46dd45e83db694b7b3d",
+        "origin": "continuation",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r4-git.test.ts",
+        "testFileHash": "e1f53ff5794ef891abb9f693355a74b5b4a3aab47009a8682b30f84a1804fa35",
+        "reportFile": ".r3-artifacts\\desktop-continuation-v1\\r4-git.json",
+        "reportHash": "9d1471371c703f7af9991e202d1fcd1a454e0269f2a758a84b4b364454f1e7f2",
+        "origin": "continuation",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r4-questions.test.ts",
+        "testFileHash": "3f2769bcde87cf2b1e6cf518de6986afb38d48cf68bec645d9f565a7bc0ce89b",
+        "reportFile": ".r3-artifacts\\desktop-continuation-v1\\r4-questions.json",
+        "reportHash": "db05b389d4a85a6f01599c75f12492badfc1d0eae0dc091c68de9087f76b2f2d",
+        "origin": "continuation",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r4-references.test.ts",
+        "testFileHash": "0b6060720831cd17096ada855277a3f453f61adf06fa09b0d597650faa3725b3",
+        "reportFile": ".r3-artifacts\\desktop-continuation-v1\\r4-references.json",
+        "reportHash": "d5a9e902e0f73147b59de988f3979e55d265a4a891ddce9c8bcd0118f93e7577",
+        "origin": "continuation",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r4-repo-map.test.ts",
+        "testFileHash": "10f883653647d9cc0920ea65a0abf269861b6e61cffacaa4e829676bafb78db6",
+        "reportFile": ".r3-artifacts/r5-desktop-map-target-v1.json",
+        "reportHash": "6235466157f0491f1c92289657cee06a036eaaf30975b6d06b4086b8f4585040",
+        "origin": "corrected_targeted_map",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "file": "tests/desktop/r5-price-card.test.ts",
+        "testFileHash": "5347dab1217aa97c1271f7be0b4ada5ca59f10dac6d87188b5ce2ca883cf2621",
+        "reportFile": ".r3-artifacts/r5-api-outage-v2.json",
+        "reportHash": "a1d83622b4fcebcda55fbb76cf5e65c2245ac121b28e2d2bd8fbf0dfdf245310",
+        "origin": "prior_api_outage_and_demo_same_build",
+        "counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    ],
+    "priorFailedReports": [
+      ".r3-artifacts/desktop-gate-uiKzuM/report.json",
+      ".r3-artifacts/desktop-continuation-v1/report.json"
+    ]
+  },
+  "sourceRegressionRepeated": false,
+  "installerExecuted": false,
+  "paidModelRequests": 0,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "targetedChecks": {
+    "desktopPlanner": {
+      "passed": 5,
+      "failed": 0
+    },
+    "verifierSyntax": true,
+    "secretTestTypecheck": true,
+    "secretTestLint": true,
+    "mapTestTypecheck": true,
+    "mapTestLint": true,
+    "dependencyBoundaries": {
+      "passed": true,
+      "modules": 451,
+      "dependencies": 1670
+    }
+  },
+  "parallelR4": {
+    "worktree": "C:/Users/andre/.codex/worktrees/r4-final-security/Codryn",
+    "branch": "codex/r4-final-security",
+    "base": "9f0264d",
+    "auditCommit": "ac91e5c",
+    "runtimeEvidence": false,
+    "dependenciesInstalled": false,
+    "merged": false,
+    "pushed": false
+  }
+}

@@ -1,5 +1,12 @@
 # Kontext projektu – maturitní práce
 
+## Přebalení a aktuální desktopové pokrytí — 29. prosince 2026
+
+- Nový EXE/ZIP z `npm run make`, distribuční commit `9f0264d`, nyní obsahují produkt `35c79ed3…` včetně opravy `08c1a82`. Setup SHA-256 `b75a845a…`, ZIP `89f75666…`; EXE/ASAR v obou distribučních archivech odpovídají ověřené aplikaci (4/4). Instalační EXE se nespouštěl. [Identity a výsledky](docs/evals/r5-repack-desktop-2026-12-29.md).
+- Desktopové pokrytí má **37 úspěšných případů v 11 souborech** z výslovně ověřených reportů stejného produktu, včetně převzatého R5 API/fake důkazu. Není to jeden nepřerušený zelený běh. Původní brána selhala na čtení zamčených Cookies za běhu; pokračování selhalo na skrytém panelu mapy. Opravy pouze testů mají nové 2/2 a 1/1, cílené typy/lint a zachované celé kontroly. R3 workflow nově prošlo Git 10/10 i non-Git 10/10. Úspěšné sady se neopakovaly, původní failed reporty zůstávají.
+- Vznikl oddělený worktree `C:/Users/andre/.codex/worktrees/r4-final-security/Codryn`, větev `codex/r4-final-security`, základ `9f0264d`, lokální audit `ac91e5c`. Audit je pouze čtení; žádné nové runtime důkazy, instalace závislostí ani sloučení R4. [Předání další session](docs/defense/next-session-handoff.md).
+- Úplná zdrojová regrese se neopakovala; starší 1063/0/4 je pro `28bf2d49…`. R4/R5 nejsou přijaté: bezpečnost A, živá série, čistý testovací účet a obhajobové důkazy zůstávají otevřené. Placené požadavky neproběhly.
+
 ## Simulace výpadku API a přechod na Demo — 29. prosince 2026
 
 - Na hotovém produktu `35c79ed3…` prošla **1/1** řízená simulace HTTP 503 přes skutečný OpenAI adaptér a transport. Místní náhrada fetch zachytila jeden pokus a žádný nepředala síti; použil se pouze syntetický klíč. Po viditelném selhání bez zápisů test přes UI přepnul na Demo a stejný úkol ve stejném projektu/chatu dokončil včetně kontrol a přesného návratu. [Důkaz a hranice](docs/evals/r5-api-outage-2026-12-29.md).

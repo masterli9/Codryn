@@ -4,6 +4,15 @@ Závazná finalizační větev: **codex/first-defense-finalization**.
 Závazný pracovní adresář: **C:/Users/andre/Desktop/folders/kodovani/Codryn**.
 Main 611bc20 je historický integrační základ R4, nikoli aktuální verze pro finální sestavení.
 
+## Nové oddělené dokončování R4
+
+Od 29. prosince existuje `codex/r4-final-security` v
+`C:/Users/andre/.codex/worktrees/r4-final-security/Codryn`, založená z `9f0264d`.
+Lokální `ac91e5c` obsahuje pouze audit zdrojového kódu, bez procesních důkazů.
+Tento worktree slouží bezpečnostnímu dokončení R4; není distribuční základ
+a neslučuje se automaticky. Hlavní složka zůstává na společné finalizační
+větvi. [Stav a pravidla předání](defense/next-session-handoff.md).
+
 ## Co je sjednoceno
 
 | Původní větev / bod | Role po konsolidaci |

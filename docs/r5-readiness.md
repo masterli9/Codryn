@@ -1,5 +1,13 @@
 # R5 — příprava první obhajoby
 
+Aktuálně: [přebalení a desktopové pokrytí](evals/r5-repack-desktop-2026-12-29.md).
+Nový EXE/ZIP obsahuje `35c79ed3…`; obsah archivů souhlasí s balíčkem.
+Desktopové pokrytí má **37 úspěšných případů v 11 souborech**, složených
+z ověřených reportů stejného produktu; původní failed brány zůstávají failed.
+Fake 10/10 a řízený HTTP 503 → Demo 1/1 se neopakovaly. Úplná zdrojová regrese
+se neopakovala a instalátor se nespouštěl. R4/R5 nejsou přijaté.
+Bezpečnost R4 je oddělená v novém worktree; [předání](defense/next-session-handoff.md).
+
 Nejnověji: [simulace HTTP 503 → Demo](evals/r5-api-outage-2026-12-29.md)
 prošla **1/1** nad stejným produktem `35c79ed3…`: skutečný API adaptér dostal
 místní chybovou odpověď, bez předání požadavku síti; po ručním přepnutí
