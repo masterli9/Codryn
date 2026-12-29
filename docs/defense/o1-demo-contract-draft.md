@@ -12,6 +12,10 @@ Autorita: [PRD v1.1 §16.1–16.2](../../PRD_v1.1.md#16-plán-demonstrací),
 a [otevřené brány](../r5-readiness.md). PRD výběr aplikace ponechává přípravě obhajoby.
 Tento návrh nemění volbu bezpečnostní varianty A ani podmínky přijetí R4/R5.
 
+Novější oprava `c9b92bf` má [vlastní package `f00015fb…` a běžný fake 1/1](../evals/r5-project-inspection-2026-12-29.md).
+Výše uvedené 10/10, HTTP 503 a sedm snímků patří `35c79ed3…` a na tento
+novější produkt se automaticky nepřenášejí. Historický timeout není uzavřený.
+
 ## Jediný navržený příběh
 
 Malá React aplikace zobrazí cenovou kartičku „Ukázkový produkt — 100 Kč“.

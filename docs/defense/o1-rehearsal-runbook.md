@@ -4,6 +4,10 @@ Stav 29. prosince 2026. Schválený příběh: cenová kartička, sleva 10 %,
 zaokrouhlení na celé Kč. Tento postup připravuje zkoušku autora;
 automatizovaný průchod ji nenahrazuje. R4/R5 nejsou přijaté.
 
+Aktualizace: oprava `c9b92bf` má [vlastní aplikační balíček a ověření](../evals/r5-project-inspection-2026-12-29.md).
+Starší instalační EXE/ZIP `35c79ed3…` ji neobsahují. Před finálním
+instalačním ověřením je potřeba nová distribuce ze společné linie.
+
 ## Příprava před prezentací
 
 1. Použít společný distribuční kandidát produktu `35c79ed3…` z

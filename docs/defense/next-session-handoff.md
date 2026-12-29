@@ -3,6 +3,13 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Novější společný zdroj `c9b92bf` opravuje sdílení a rušení Git kontrol.
+[Cílené důkazy a nový aplikační balíček](../evals/r5-project-inspection-2026-12-29.md)
+mají vlastní stav: package `f00015fb…` a běžný fake 1/1 PASS, cílené 19/19.
+Starý installer `35c79ed3…` tuto opravu neobsahuje.
+R4 session musí porovnat svůj strom s aktuální společnou linií, ne integrovat
+naslepo. Historické důkazy níže zůstávají svázané se svými produkty.
+
 Pozdější R5 práce: [vizuální V1 FAILED / V2 PASS](../evals/r5-visual-2026-12-29.md).
 V1 nově dokládá `R3_WORKSPACE_QUEUE_TIMEOUT` po prvním patchi; příčina není
 ověřená ani opravená. Neopakovat celé sady místo cílené diagnostiky.

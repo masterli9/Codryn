@@ -1,5 +1,12 @@
 # Kontext projektu – maturitní práce
 
+## Fronta workspace — cílená oprava 29. prosince 2026
+
+- Nový aplikační balíček `f00015fb…` z `c9b92bf` prošel; jediný běžný fake průchod bez sondy **1/1**, případ 88,057 s, včetně obou kontrol a přesného návratu. Identita před/po souhlasí. Tento důkaz není nová série 10/10 ani přijetí historické chyby.
+- `c9b92bf` sdílí pouze rozpracované Git kontroly stejného projektu a ruší jejich čekání po odchodu posledního odběratele. Zrušení se již nevydává za nedostupnou složku. Platný red 0/3 → green 3/3, související sada 19/19, celé typy, cílený lint a hranice závislostí 453/1679 prošly. [Měření, oprava a aktuální aplikační balíček](docs/evals/r5-project-inspection-2026-12-29.md).
+- Jediná sonda starého produktu `35c79ed3…` zaznamenala 216 požadavků a čekání skenu 4,58 s za patchem a duplicitními kontrolami Gitu. Sama prošla 1/1; historický vizuální V1 tím není vysvětlený ani vyřešený. Limity se nezvyšují. Starší 10/10, HTTP 503, desktop 37 a snímky se nepřenášejí na novější produkt.
+- Instalační EXE/ZIP z `9f0264d` zůstávají staré a `c9b92bf` neobsahují. Nový balíček a jeho jediný běžný fake průchod mají vlastní identity/výsledek v odkázaném reportu. Úplná regrese, nové 10/10 a celá desktopová brána se neopakovaly; R4/R5 nejsou přijaté. Žádné placené požadavky ani zásah do R4 worktree.
+
 ## Vizuální záloha obhajoby a otevřený timeout — 29. prosince 2026
 
 - [Sedm skutečných snímků a oba pokusy](docs/evals/r5-visual-2026-12-29.md): V1 FAILED po prvním patchi na `R3_WORKSPACE_QUEUE_TIMEOUT` při přípravě modelového tahu; příčina čekání fronty není ověřená ani opravená. V2 PASS 1/1 včetně skutečných kontrol a přesného návratu. Úspěšné opakování neuzavírá nový stabilizační nález; dřívější 10/10 zůstává svým datovaným důkazem.

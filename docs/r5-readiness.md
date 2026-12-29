@@ -1,5 +1,14 @@
 # R5 — příprava první obhajoby
 
+Nejnovější oprava: [sdílení a rušení Git kontrol](evals/r5-project-inspection-2026-12-29.md),
+commit `c9b92bf`. Prokázaný red 0/3 → green 3/3, navazující sada 19/19,
+typy/lint/hranice závislostí prošly. Nový aplikační balíček a jediný běžný
+fake průchod **1/1** nad produktem `f00015fb…` prošly bez sondy a s přesným
+návratem. Staré 10/10 a desktopové
+pokrytí 37 patří `35c79ed3…`, nikoli automaticky této opravě. Instalační
+EXE/ZIP opravu neobsahují. Příčina historického vizuálního timeoutu není
+definitivně prokázaná. **R4/R5 nejsou přijaté.**
+
 Nejnovější stav: [vizuální pokusy V1/V2](evals/r5-visual-2026-12-29.md).
 V1 FAILED na `R3_WORKSPACE_QUEUE_TIMEOUT` po prvním patchi; příčina čekání
 není ověřená ani opravená. V2 PASS 1/1 včetně skutečných kontrol, přesného

@@ -1,8 +1,13 @@
 # O1 — index aktuálních důkazů
 
-Stav 29. prosince 2026. **R4/R5 nejsou přijaté.** Produkt `35c79ed3…`,
-společná finalizační větev. Jde o dílčí index demonstračních kritérií,
+Stav 29. prosince 2026. **R4/R5 nejsou přijaté.** Společná finalizační větev.
+Tabulka níže eviduje starší produkt `35c79ed3…`. Jde o dílčí index demonstračních kritérií,
 nikoli úplné přijetí všech povinných AC nebo bezpečnosti R4.
+
+Novější zdroj `c9b92bf` má [cílenou opravu a vlastní balíček/důkazy](../evals/r5-project-inspection-2026-12-29.md).
+Package `f00015fb…` a jediný běžný fake 1/1 prošly; související testy 19/19.
+Níže uvedené 10/10, HTTP 503, galerie a distribuce zůstávají důkazy starého
+produktu `35c79ed3…`. Nová oprava nemá automaticky jejich pokrytí.
 
 | Kritérium PRD v1.1 | Doložený rozsah | Otevřený důkaz |
 | --- | --- | --- |
