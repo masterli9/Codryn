@@ -55,6 +55,7 @@ it('keeps chat input usable during the quick map and replaces outdated map evide
     expect(await composer.inputValue()).toBe('Rozpracované zadání');
     const afterDraft = await readStatus();
     const afterDraftMs = elapsed();
+    await page.locator('details.map-disclosure > summary').click();
     const ready = page.getByText('Mapa projektu je připravená', { exact: true });
     await ready.waitFor();
     const quickReadyMs = elapsed();
