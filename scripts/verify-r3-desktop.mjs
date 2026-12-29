@@ -37,8 +37,10 @@ export async function verifyR3Desktop() {
     let code = null;
     try {
       await runGate(process.execPath, ['node_modules/vitest/vitest.mjs','run','--project','desktop-e2e',
-        ...phase.files,'--maxWorkers=1','--no-file-parallelism','--reporter=default','--reporter=json',`--outputFile=${reportFile}`],
-      { timeoutMs, env: { CODRYN_DESKTOP_E2E:'1', CODRYN_PACKAGED_EXE:build.executable, ELECTRON_RUN_AS_NODE:undefined } });
+        ...phase.files,'--maxWorkers=1','--no-file-parallelism','--bail=1','--reporter=default','--reporter=json',`--outputFile=${reportFile}`],
+      { timeoutMs, env: { CODRYN_DESKTOP_E2E:'1', CODRYN_PACKAGED_EXE:build.executable, ELECTRON_RUN_AS_NODE:undefined,
+        CODRYN_R5_REPEAT:undefined, CODRYN_R5_API_OUTAGE:undefined, CODRYN_R5_DIAGNOSTIC:undefined,
+        CODRYN_R5_DIAGNOSTIC_LATE:undefined, CODRYN_R5_RETURN_PROBE:undefined } });
     } catch (error) { code = error instanceof Error && /^R3_[A-Z0-9_]+$/u.test(error.message) ? error.message : 'R3_DESKTOP_INVOCATION_FAILED'; }
     const result = { id:phase.id, release:phase.release, files:phase.files, timeoutMs, durationMs:Date.now()-startedAt, passed:false, code };
     const raw = await readFile(reportFile).catch(() => null);
@@ -60,7 +62,7 @@ export async function verifyR3Desktop() {
   }
   const passed = results.length === phases.length && results.every(result => result.passed);
   const filename = join(directory, 'report.json');
-  await writeFile(filename, JSON.stringify({ schemaVersion:1, scope:'complete-desktop-r3-r4', passed,totalTimeoutMs,
+  await writeFile(filename, JSON.stringify({ schemaVersion:1, scope:groups.some(group=>group.id==='r5')?'complete-desktop-r3-r4-r5':'complete-desktop-r3-r4', passed,totalTimeoutMs,
     verificationScriptHash:createHash('sha256').update(await readFile(fileURLToPath(import.meta.url))).digest('hex'),
     build:{sourceHash:build.sourceHash,asarHash:build.asarHash,exeHash:build.exeHash}, results },null,2)+'\n',{flag:'wx'});
   console.log(filename);
