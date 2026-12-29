@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Oprava sdíleného načítání a fake 10/10 — 29. prosince 2026
+
+- `08c1a82` opravuje prokázaný přenos rušení prvního požadavku do dalších odběratelů celého `refresh`. Cílené testy **12/12**, skutečné návraty **3/3** (6 filtrováno), celé typy/lint/hranice závislostí a typy desktopového testu prošly. Produkční limity zůstávají stejné. Původní konkrétní R3_INTERNAL se sondou nezachytil, proto jej nelze kategoricky připsat tomuto mechanismu.
+- Nový package `35c79ed3…` prošel běžnou fake sérií cenové kartičky **10/10**, bez skipů, sondy a náhradních pokusů. Každý běh ověřil skutečné kontroly, přehled, návrat, všechny původní bajty a Git index. Identita zůstala shodná. [Důkazy a omezení](docs/evals/r5-fake-ten-2026-12-29.md).
+- Úplná regrese se podle zadání neopakovala; starší 1063/0/4 patří `28bf2d49…`. Instalační EXE/ZIP se nepřebalovaly a novou opravu zatím neobsahují. R4/R5 nejsou přijaté: bezpečnost A, celá desktopová brána, živý model/výpadek API, čistý testovací účet a obhajobové důkazy zůstávají otevřené. Placené požadavky neproběhly.
+
 ## Nový ověřený distribuční kandidát — 29. prosince 2026
 
 - Nad společným produktem `28bf2d49…`, zdroj distribuce `59752aa`, prošly celé typy/lint/hranice vrstev, **úplná sériová regrese 1063/0/4** (1310,40 s), nová základní packaged sada **4/4** a `npm run make` s kontrolou shody. Setup SHA-256 `12f1a0ec…`, ZIP `9d2531c7…`. Instalační EXE nebyl spuštěn. [Výsledky, identity a omezení](docs/evals/r5-final-candidate-2026-12-29.md).

@@ -2,10 +2,11 @@
 
 **PŘÍBĚH ZVOLEN AUTOREM 26. 12. 2026: „Cenová kartička se slevou podle návrhu“.**
 Technická fixture a offline ověřovač jsou připravené; offline běh prošel 11/11 kontrol (typy/build/testy počátku i reference, externí oracle, obnova a úklid).
-Nejde o nový živý/fake důkaz R5 ani přijetí. Viz [příprava](../evals/r5-demo-preparation-2026-12-26.md).
+Samotný offline výsledek neprokazuje průchod Codrynem ani přijetí R5. Viz [příprava](../evals/r5-demo-preparation-2026-12-26.md).
 Nově je připravená [samostatná offline instalace](../evals/r5-price-card-standalone-2026-12-28.md)
 a [záložní model v demonstračním režimu](../evals/r5-price-card-provider-2026-12-28.md).
-Jeho cílené ověření zatím nenahrazuje skutečný desktopový průchod ani sérii 10/10.
+Nová [běžná desktopová série](../evals/r5-fake-ten-2026-12-29.md) prošla **10/10**
+včetně skutečných kontrol a přesného návratu. Živý model a výpadek API zůstávají otevřené.
 Autorita: [PRD v1.1 §16.1–16.2](../../PRD_v1.1.md#16-plán-demonstrací),
 [kontext](../../PROJECT_CONTEXT.md), [roadmapa R5](../product/ROADMAP.md#9-r5--stabilizace-první-obhajoby)
 a [otevřené brány](../r5-readiness.md). PRD výběr aplikace ponechává přípravě obhajoby.
@@ -28,7 +29,7 @@ Codryn ukazuje zadání, aktivitu, otázku, oprávnění, testy, diff a návrat.
 
 Umístění: `tests/support/fixtures/r5-price-card/initial/`.
 Přesné počáteční obsahy jsou zmrazené v sousedním `baseline-sha256.json`;
-`scenario.json` ukládá zadání, odpověď a povolené cesty. Offline běh prošel; skutečný live/fake scénář Codrynu zůstává PENDING.
+`scenario.json` ukládá zadání, odpověď a povolené cesty. Offline běh i skutečný fake scénář Codrynu prošly; živý scénář zůstává PENDING.
 
 | Počáteční soubor | Navržený počáteční stav | Agent smí změnit |
 | --- | --- | --- |
@@ -85,15 +86,17 @@ Existující [R4 Price](../../tests/support/fixtures/r4-ts-project/src/Price.tsx
 vrací řetězec, není vykreslovaná aplikace; test slevy 100 → 90 je mechanismový
 základ. Produkční [fake scénář](../../backend/infrastructure/src/model/change-verify-return-scenario.ts)
 se zde neupravuje. Jeho dosavadní úkol není důkazem shody s tímto návrhem.
+Schválený příběh nyní obsluhuje samostatný [model cenové kartičky](../../backend/infrastructure/src/model/price-card-demo-scenario.ts).
 Pro obnovu dalšího pokusu uložit výchozí otisk a ruční postup mimo sadu změn
 agenta; ruční obnova nesmí být vydávána za úspěšný návrat přes Codryn.
 
-## Dosud prázdná evidence
+## Stav evidence
 
 | Povinný důkaz | Stav | Odkaz na skutečný důkaz |
 | --- | --- | --- |
-| Zmrazená fixture, otisky, build a scénář | Offline příprava PASS; Codryn scénář PENDING | [Omezený report](../evals/r5-demo-preparation-2026-12-26.md) |
-| Shodný fake 10/10 a simulovaný výpadek API | PENDING | |
+| Zmrazená fixture, otisky, build a scénář | Offline příprava PASS; skutečný fake scénář PASS | [Příprava](../evals/r5-demo-preparation-2026-12-26.md), [desktop 10/10](../evals/r5-fake-ten-2026-12-29.md) |
+| Shodný fake 10/10 | PASS | [Běžná série bez sondy](../evals/r5-fake-ten-2026-12-29.md) |
+| Simulovaný výpadek API a přechod na fake | PENDING | |
 | Živá série pěti pokusů, chyby, latence a spotřeba | PENDING | |
 | Čisté Windows 11, instalace a otevření do 2 minut | PENDING | |
 | Projektor, čas 4–6 minut, video a generální zkouška autora | PENDING | |

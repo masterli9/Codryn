@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-29",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "08c1a8257d64dffa3c404caa39c9642e4bd61ada",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "a6514fabaee448fb6e43d2c6bc06d2d6d2eaadb2dc7ba91a930a47722d0c22af",
+    "asarHash": "f34aa2754f89ad352e896d167ab515d670a21951993e1651200bc1774c550000",
+    "sourceHash": "35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f"
+  },
+  "sourceUnchanged": true,
+  "diagnosticProbe": false,
+  "fake": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "success": true
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "durationMs": 100108,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 5,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 5,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 2,
+      "durationMs": 87724,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 13,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 13,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 3,
+      "durationMs": 83599,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 21,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 21,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 4,
+      "durationMs": 98180,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 29,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 29,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 5,
+      "durationMs": 92271,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 37,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 37,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 6,
+      "durationMs": 81422,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 45,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 45,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 7,
+      "durationMs": 83664,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 53,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 53,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 8,
+      "durationMs": 91493,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 61,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 61,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 9,
+      "durationMs": 83530,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 69,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 69,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    },
+    {
+      "attempt": 10,
+      "durationMs": 114017,
+      "returnedToBaseline": true,
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 77,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 77,
+          "result": "passed"
+        }
+      ],
+      "permissions": 2
+    }
+  ],
+  "focusedTests": {
+    "passed": 12,
+    "failed": 0
+  },
+  "runtimeTests": {
+    "passed": 3,
+    "failed": 0,
+    "filtered": 6
+  },
+  "typecheck": true,
+  "desktopTestTypecheck": true,
+  "lint": true,
+  "dependencyBoundaries": {
+    "passed": true,
+    "modules": 451,
+    "dependencies": 1670
+  },
+  "fullRegressionRepeated": false,
+  "previousFullRegression": {
+    "sourceHash": "28bf2d493e374430b515535138a24b500e4c868dd45615854b642e74b6ae2e86",
+    "passed": 1063,
+    "failed": 0,
+    "skipped": 4
+  },
+  "installerRebuilt": false,
+  "paidModelRequests": 0,
+  "profile": "r5-price-pilot-gSnSVw",
+  "rawReports": [
+    ".r3-artifacts/r5-refresh-ten-v1.json",
+    ".r3-artifacts/r5-refresh-price-ten-v1.json",
+    ".r3-artifacts/r5-refresh-fix-focused-v1.json",
+    ".r3-artifacts/r5-refresh-runtime-target.json",
+    ".r3-artifacts/r5-refresh-fix-checks-v1.log"
+  ],
+  "r4Accepted": false,
+  "r5Accepted": false
+}

@@ -1,5 +1,11 @@
 # R4 — ověření návaznosti chatu
 
+Nově: [oprava načítání a fake 10/10](evals/r5-fake-ten-2026-12-29.md)
+na produktu `35c79ed3…`. Cílené testy 12/12, skutečné návraty 3/3,
+typy/lint/hranice závislostí prošly. Úplná regrese se neopakovala.
+R4 není přijaté; bezpečnostní podmínky a celá desktopová brána zůstávají
+otevřené. Následující distribuční checkpoint je před touto opravou.
+
 Nejnovější [kandidát z 29. prosince](evals/r5-final-candidate-2026-12-29.md)
 má úplnou regresi **1063/0/4**, typy/lint/hranice vrstev, základní packaged
 **4/4** a nový EXE/ZIP ze společné větve. Fake série selhala

@@ -1,5 +1,13 @@
 # R5 — příprava první obhajoby
 
+Nejnovější ověření: [fake cenová kartička 10/10](evals/r5-fake-ten-2026-12-29.md)
+na `08c1a82` / produktu `35c79ed3…`, bez sondy, skipů a náhradních pokusů.
+Každý průchod ověřil kontroly, přehled a přesný návrat původních bajtů a indexu.
+Oprava sdíleného načítání má cílených **12/12**, skutečné návraty **3/3**
+a prošlé typy/lint/hranice závislostí. Úplná regrese se neopakovala a nový
+instalátor se nevytvářel. **R4/R5 nejsou přijaté**; výpadek API a živé demo
+zůstávají otevřené. Níže jsou historické checkpointy svých produktů.
+
 Aktuálně (29. prosince): [nový distribuční kandidát](evals/r5-final-candidate-2026-12-29.md)
 ze společné větve má **úplnou regresi 1063/0/4**, celé typy/lint/hranice vrstev,
 novou základní packaged sadu **4/4** a nový ověřený EXE/ZIP. Instalátor se
