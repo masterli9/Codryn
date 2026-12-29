@@ -26,6 +26,9 @@ const hostIntegrationTests = [
   'backend/infrastructure/test/r4-ts-workflow.test.ts',
   'backend/infrastructure/test/r3-command-stream.test.ts',
   'apps/desktop/test/r3-secret-probe.test.ts',
+  // Four real webpack compilers have a measurable cold-start cost; use the
+  // existing serialized integration budget rather than the 15 s unit budget.
+  'apps/desktop/test/webpack-compiler-identity.test.ts',
   // Real ACL subprocesses belong with the serialized Windows integration tests.
   'backend/infrastructure/test/r3-secret-store.test.ts',
   'backend/infrastructure/test/r3-run-manager.test.ts',
