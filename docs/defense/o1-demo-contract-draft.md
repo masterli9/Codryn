@@ -96,6 +96,7 @@ agenta; ruční obnova nesmí být vydávána za úspěšný návrat přes Codry
 | --- | --- | --- |
 | Zmrazená fixture, otisky, build a scénář | Offline příprava PASS; skutečný fake scénář PASS | [Příprava](../evals/r5-demo-preparation-2026-12-26.md), [desktop 10/10](../evals/r5-fake-ten-2026-12-29.md) |
 | Shodný fake 10/10 | PASS | [Běžná série bez sondy](../evals/r5-fake-ten-2026-12-29.md) |
+| Lokální snímky hlavního fake toku | V1 FAILED na timeoutu fronty, V2 PASS se sedmi snímky; stabilita zůstává otevřená | [Galerie a oba pokusy](../evals/r5-visual-2026-12-29.md), [postup prezentace](o1-rehearsal-runbook.md) |
 | Simulovaný výpadek API a přechod na fake | PASS pro řízený HTTP 503 a ruční přepnutí | [Desktopový důkaz 1/1](../evals/r5-api-outage-2026-12-29.md) |
 | Živá série pěti pokusů, chyby, latence a spotřeba | PENDING | |
 | Čisté Windows 11, instalace a otevření do 2 minut | PENDING | |

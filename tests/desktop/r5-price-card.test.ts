@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import type { Session } from 'node:inspector';
 import { dirname, join, resolve } from 'node:path';
@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { extractFile } from '@electron/asar';
 import { verificationRecordSchema } from '@codryn/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import type { Locator } from 'playwright';
 import { gitFixtureEnvironment } from '../support/src/r2-project.js';
 import { createR3Profile, launchR3Desktop } from '../support/src/r3-desktop.js';
 
@@ -38,6 +39,8 @@ const lateProbe = diagnostic && process.env.CODRYN_R5_DIAGNOSTIC_LATE === '1';
 const repeat = process.env.CODRYN_R5_REPEAT === '1';
 const returnProbeEnabled = process.env.CODRYN_R5_RETURN_PROBE === '1';
 const apiOutage = process.env.CODRYN_R5_API_OUTAGE === '1';
+const visualCapture = process.env.CODRYN_R5_SCREENSHOTS === '1';
+const visualFrames: { file: string; caption: string; sha256: string; viewport: { width: number; height: number; horizontalOverflow: boolean } }[] = [];
 const total = repeat ? (returnProbeEnabled ? 2 : 10) : 1;
 let returnProbeActive = false;
 let returnProbe: unknown = null;
@@ -181,6 +184,32 @@ async function fileHashes(): Promise<HashMap> {
   return hashes;
 }
 
+async function captureVisual(file: string, caption: string, target: Locator) {
+  if (!visualCapture || !desktop) return;
+  await target.scrollIntoViewIfNeeded({ timeout: 5000 });
+  await desktop.window.locator('.bottom').getByText('Demo · připravený scénář', { exact: true }).waitFor();
+  const viewport = await desktop.window.evaluate(() => ({
+    width: innerWidth, height: innerHeight, horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+  }));
+  expect(viewport).toEqual({ width: 1280, height: 720, horizontalOverflow: false });
+  const path = join(profile, 'visual', file);
+  await desktop.window.screenshot({ path, scale: 'css', timeout: 5000 });
+  visualFrames.push({ file, caption, sha256: hash(await readFile(path)), viewport });
+}
+
+async function writeVisualGallery(closedCleanly: boolean) {
+  if (!visualCapture) return;
+  const savedBuild = JSON.parse(await readFile(resolve('.r3-artifacts/build.json'), 'utf8')) as { sourceHash: string };
+  if (!/^[a-f0-9]{64}$/u.test(savedBuild.sourceHash)) throw new Error('R5_VISUAL_BUILD_IDENTITY');
+  const report = { schemaVersion: 1, mode: 'demo', complete: !failed && !terminationUnconfirmed && closedCleanly && visualFrames.length === 7,
+    sourceHash: savedBuild.sourceHash, paidModelRequests: 0, actualProjectorVerified: false,
+    liveModelVerified: false, videoRecorded: false, frames: visualFrames };
+  await writeFile(join(profile, 'visual', 'manifest.json'), JSON.stringify(report, null, 2));
+  // Captions and filenames are fixed test literals; no project text is interpolated.
+  const figures = visualFrames.map(frame => `<figure><figcaption>${frame.caption}</figcaption><a href="${frame.file}"><img src="${frame.file}" alt="${frame.caption}" width="1280" height="720"></a></figure>`).join('\n');
+  await writeFile(join(profile, 'visual', 'index.html'), `<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Codryn — záložní fake ukázka</title><style>body{font:18px/1.5 system-ui,sans-serif;max-width:1280px;margin:2rem auto;padding:0 1rem;color:#172c25;background:#f4f6f1}h1{font-size:2rem}.notice{padding:1rem;border:2px solid #356952;border-radius:12px}figure{margin:2rem 0}figcaption{font-weight:700;margin-bottom:.5rem}img{display:block;width:100%;height:auto;border:1px solid #9faea4}code{overflow-wrap:anywhere}@media print{figure{break-inside:avoid}}</style><h1>Codryn — záložní fake ukázka</h1><p class="notice">Připravené odpovědi modelu; skutečný backend, soubory, oprávnění a kontroly. Jde o snímky automatizovaného průchodu, nikoli živý model, video nebo generální zkoušku autora.</p><p>Logický rozměr 1280 × 720. Stav průchodu: ${report.complete ? 'dokončený' : 'neúplný'}. Produkt: <code>${report.sourceHash}</code>.</p>${figures}</html>`);
+}
+
 async function outageCounters() {
   if (!desktop) throw new Error('R5_PILOT_NOT_STARTED');
   return desktop.app.evaluate(() => Reflect.get(globalThis, 'r5ApiOutageCounters') as {
@@ -242,6 +271,7 @@ async function simulateOutageAndSelectDemo(remaining: () => number) {
 beforeAll(async () => {
   if (repeat && diagnostic) throw new Error('R5_PILOT_REPEAT_DIAGNOSTIC_UNSUPPORTED');
   if (apiOutage && (repeat || diagnostic || returnProbeEnabled)) throw new Error('R5_OUTAGE_REQUIRES_SINGLE_UNINSTRUMENTED_CASE');
+  if (visualCapture && (repeat || apiOutage || diagnostic || returnProbeEnabled)) throw new Error('R5_VISUAL_REQUIRES_SINGLE_DEMO_CASE');
   if (process.version !== 'v24.19.0') throw new Error('R5_PILOT_REQUIRES_NODE_24_19_0');
   process.env.PATH = dirname(process.execPath) + ';' + (originalPath ?? '');
   temporary = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-price-pilot-')));
@@ -281,6 +311,10 @@ beforeAll(async () => {
     executable: process.env.CODRYN_PACKAGED_EXE ?? 'apps/desktop/out/Codryn-win32-x64/Codryn.exe',
     profileRoot: profile, projectRoot: project
   });
+  if (visualCapture) {
+    await mkdir(join(profile, 'visual'));
+    await desktop.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0]?.setContentSize(1280, 720); });
+  }
   if (apiOutage) await desktop.app.evaluate(() => {
     const counters = { intercepted: 0, expectedEndpointOnly: true, postOnly: true };
     Reflect.set(globalThis, 'r5ApiOutageCounters', counters);
@@ -328,6 +362,7 @@ afterAll(async () => {
       || !stat.isDirectory() || stat.isSymbolicLink()) throw new Error('R5_PILOT_CLEANUP_BOUNDARY');
     await rm(target, { recursive: true });
   }
+  await writeVisualGallery(!closeFailed);
   if (closeFailed) throw closeFailure;
 }, 60000);
 
@@ -367,6 +402,7 @@ for (let attempt = 1; attempt <= total; attempt++) it(`${apiOutage ? 'API outage
     await finishProbe();
     if (diagnostic && !probe) throw new Error('R5_PROBE_EMPTY');
     if (await terminal.isVisible()) throw new Error('R5_PILOT_TERMINAL_BEFORE_QUESTION');
+    await captureVisual('01-question.png', '1. Upřesňující otázka a volba zaokrouhlení', question);
     await question.getByRole('radio', { name: 'Na celé Kč', exact: true }).check({ timeout: remaining() });
     await question.getByRole('button', { name: 'Odpovědět', exact: true }).click({ timeout: remaining() });
     await question.waitFor({ state: 'hidden', timeout: remaining() });
@@ -377,6 +413,10 @@ for (let attempt = 1; attempt <= total; attempt++) it(`${apiOutage ? 'API outage
     ] as const) {
       phase = name;
       const permission = page.locator('section.permission').filter({ hasText: label });
+      await permission.getByRole('button', { name: 'Povolit jednou', exact: true }).or(terminal).first().waitFor({ timeout: remaining() });
+      if (await terminal.isVisible()) throw new Error('R5_PILOT_TERMINAL_BEFORE_PERMISSION');
+      await captureVisual(name === 'typePermission' ? '02-typecheck-permission.png' : '03-test-permission.png',
+        name === 'typePermission' ? '2. Samostatné oprávnění kontroly typů' : '3. Samostatné oprávnění testů', permission);
       await permission.getByRole('button', { name: 'Povolit jednou', exact: true }).click({ timeout: remaining() });
       await permission.waitFor({ state: 'hidden', timeout: remaining() });
       mark(name);
@@ -428,6 +468,17 @@ for (let attempt = 1; attempt <= total; attempt++) it(`${apiOutage ? 'API outage
         checks: records.map(record => ({ kind: record.kind, revision: record.revision, result: record.result })) };
     } finally { db.close(); }
 
+    if (visualCapture) {
+      await captureVisual('04-verified-diff.png', '4. Aktuální ověření a změny tohoto běhu', page.locator('.detail [data-verification="verified"]'));
+      await page.getByRole('tab', { name: 'Aktivita', exact: true }).click();
+      const commands = page.locator('.detail section').filter({ has: page.getByRole('heading', { name: 'Příkazy', exact: true }) });
+      const lastCommand = commands.locator('details').last();
+      if (await lastCommand.getAttribute('open') === null) await lastCommand.locator('summary').click();
+      await captureVisual('05-test-result.png', '5. Skutečný výsledek testovacího příkazu', lastCommand.locator('summary'));
+      await captureVisual('06-activity.png', '6. Události a průběh běhu', page.getByRole('heading', { name: 'Průběh běhu', exact: true }));
+      await page.getByRole('tab', { name: 'Změny', exact: true }).click();
+    }
+
     phase = 'return';
     if (returnProbeEnabled) await installReturnProbe(desktop);
     await page.getByRole('button', { name: 'Vrátit celou sadu', exact: true }).click({ timeout: remaining() });
@@ -463,12 +514,19 @@ for (let attempt = 1; attempt <= total; attempt++) it(`${apiOutage ? 'API outage
       const unknown = returned.prepare("SELECT count(*) AS n FROM mutation_intents m JOIN change_entries e ON e.id=m.entry_id WHERE e.run_id=? AND m.state<>'applied'").get(String(audit.run));
       expect(unknown?.n).toBe(0);
     } finally { returned.close(); }
+    if (visualCapture) {
+      const currentVerification = page.locator('.detail [data-verification]:not([data-verification="verified"])');
+      await currentVerification.waitFor({ timeout: remaining() });
+      await captureVisual('07-returned.png', '7. Vrácené změny; původní bajty a Git index ověřeny', currentVerification);
+      expect(visualFrames).toHaveLength(7);
+    }
     if (apiOutage) expect(await outageCounters()).toEqual({ intercepted: 1, expectedEndpointOnly: true, postOnly: true });
     await finishReturnProbe();
     await writeFile(join(profile, evidence), JSON.stringify({
       attempt, total, outcome: 'passed', phase, durationMs: Date.now() - start, timings, audit,
       returnedToBaseline: true, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {}),
-      ...(outage ? { outage: { ...outage, providerRequestsIntercepted: 1, forwardedProviderRequests: 0, fallbackProviderRequests: 0 } } : {})
+      ...(outage ? { outage: { ...outage, providerRequestsIntercepted: 1, forwardedProviderRequests: 0, fallbackProviderRequests: 0 } } : {}),
+      ...(visualCapture ? { visualFrames } : {})
     }, null, 2));
     outcome = 'passed';
   } catch (error) {

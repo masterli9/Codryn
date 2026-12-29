@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Vizuální záloha obhajoby a otevřený timeout — 29. prosince 2026
+
+- [Sedm skutečných snímků a oba pokusy](docs/evals/r5-visual-2026-12-29.md): V1 FAILED po prvním patchi na `R3_WORKSPACE_QUEUE_TIMEOUT` při přípravě modelového tahu; příčina čekání fronty není ověřená ani opravená. V2 PASS 1/1 včetně skutečných kontrol a přesného návratu. Úspěšné opakování neuzavírá nový stabilizační nález; dřívější 10/10 zůstává svým datovaným důkazem.
+- Připravená lokální galerie 1280 × 720, [postup prezentace](docs/defense/o1-rehearsal-runbook.md), [dílčí index důkazů O1](docs/defense/o1-evidence-index.md) a [prompt pro oddělenou R4 session](docs/defense/r4-new-session-prompt.md). Snímky nenahrazují projektor, živé video ani zkoušku autora; dlouhý JSON testů se obtížně čte, diff má vlastní vodorovný posun.
+- Produkt `35c79ed3…` a instalačka se nemění. Žádné nové placené požadavky ani opakování celé regrese. R4/R5 nejsou přijaté. Další runtime krok: cílená diagnostika vlastníka a uvolnění rezervace workspace, nikoli naslepo větší timeout nebo další celé série. Do R4 worktree tato práce nezasahuje.
+
 ## Přebalení a aktuální desktopové pokrytí — 29. prosince 2026
 
 - Nový EXE/ZIP z `npm run make`, distribuční commit `9f0264d`, nyní obsahují produkt `35c79ed3…` včetně opravy `08c1a82`. Setup SHA-256 `b75a845a…`, ZIP `89f75666…`; EXE/ASAR v obou distribučních archivech odpovídají ověřené aplikaci (4/4). Instalační EXE se nespouštěl. [Identity a výsledky](docs/evals/r5-repack-desktop-2026-12-29.md).

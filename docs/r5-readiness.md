@@ -1,5 +1,16 @@
 # R5 — příprava první obhajoby
 
+Nejnovější stav: [vizuální pokusy V1/V2](evals/r5-visual-2026-12-29.md).
+V1 FAILED na `R3_WORKSPACE_QUEUE_TIMEOUT` po prvním patchi; příčina čekání
+není ověřená ani opravená. V2 PASS 1/1 včetně skutečných kontrol, přesného
+návratu a sedmi snímků 1280 × 720. Úspěšné opakování neuzavírá tuto závadu.
+Připravené jsou [galerie a postup prezentace](defense/o1-rehearsal-runbook.md),
+[dílčí index důkazů](defense/o1-evidence-index.md) a
+[prompt pro R4 session](defense/r4-new-session-prompt.md). Projektor, live,
+video, čistý testovací účet a tři zkoušky autora zůstávají neověřené.
+Produkt a distribuce `35c79ed3…` se nemění. **R4/R5 nejsou přijaté.**
+Následující checkpointy zachovávají výsledky v době jejich vzniku.
+
 Aktuálně: [přebalení a desktopové pokrytí](evals/r5-repack-desktop-2026-12-29.md).
 Nový EXE/ZIP obsahuje `35c79ed3…`; obsah archivů souhlasí s balíčkem.
 Desktopové pokrytí má **37 úspěšných případů v 11 souborech**, složených

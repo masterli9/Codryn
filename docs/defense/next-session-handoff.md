@@ -3,6 +3,12 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Pozdější R5 práce: [vizuální V1 FAILED / V2 PASS](../evals/r5-visual-2026-12-29.md).
+V1 nově dokládá `R3_WORKSPACE_QUEUE_TIMEOUT` po prvním patchi; příčina není
+ověřená ani opravená. Neopakovat celé sady místo cílené diagnostiky.
+Připravený [prompt pro R4 session](r4-new-session-prompt.md) popisuje oddělení
+práce; jeho úvodní stav worktree je nutné znovu ověřit.
+
 ## Společná finalizace
 
 - Jediná distribuční větev: `codex/first-defense-finalization` v

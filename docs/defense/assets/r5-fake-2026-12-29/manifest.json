@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "mode": "demo",
+  "complete": true,
+  "sourceHash": "35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f",
+  "paidModelRequests": 0,
+  "actualProjectorVerified": false,
+  "liveModelVerified": false,
+  "videoRecorded": false,
+  "frames": [
+    {
+      "file": "01-question.png",
+      "caption": "1. Upřesňující otázka a volba zaokrouhlení",
+      "sha256": "a359f1f96e84a8acedf573c2d2d80161bff4d1e7730a9105ffdad2e2f3ec3b77",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "file": "02-typecheck-permission.png",
+      "caption": "2. Samostatné oprávnění kontroly typů",
+      "sha256": "ba6e29a7057cfc89fb24b5cfce5861efdc9d8bd000eda8f40c35fdc6e5a0fea8",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "file": "03-test-permission.png",
+      "caption": "3. Samostatné oprávnění testů",
+      "sha256": "5bce977d68f80a3e0f13949147d059841277996fb95bb77d7b5e4bb55b6c3ee8",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "file": "04-verified-diff.png",
+      "caption": "4. Aktuální ověření a změny tohoto běhu",
+      "sha256": "8b27b896f0109fe62556df325e25e6fe3c6fd944e68a36ecfc6185cb9248a656",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "file": "05-test-result.png",
+      "caption": "5. Skutečný výsledek testovacího příkazu",
+      "sha256": "0c6e298617dd16b8053f24225653bb75a3c9b041b54bf1f50f6c57018a76aa6d",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "file": "06-activity.png",
+      "caption": "6. Události a průběh běhu",
+      "sha256": "cc967c11d91c9a1db60435696713542c5170103f4a4458e556bd176b34e59dda",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "file": "07-returned.png",
+      "caption": "7. Vrácené změny; původní bajty a Git index ověřeny",
+      "sha256": "f6e251071609fe11d1ee1ff3575f01ce8c56262862eb3ad4abfbaddc82c7c6a0",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "horizontalOverflow": false
+      }
+    }
+  ]
+}
