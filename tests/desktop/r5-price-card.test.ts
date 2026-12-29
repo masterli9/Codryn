@@ -36,7 +36,10 @@ let status = '';
 const diagnostic = process.env.CODRYN_R5_DIAGNOSTIC === '1';
 const lateProbe = diagnostic && process.env.CODRYN_R5_DIAGNOSTIC_LATE === '1';
 const repeat = process.env.CODRYN_R5_REPEAT === '1';
-const total = repeat ? 10 : 1;
+const returnProbeEnabled = process.env.CODRYN_R5_RETURN_PROBE === '1';
+const total = repeat ? (returnProbeEnabled ? 2 : 10) : 1;
+let returnProbeActive = false;
+let returnProbe: unknown = null;
 let failed = false;
 let probeActive = false;
 let probe: unknown = null;
@@ -119,6 +122,45 @@ async function finishProbe() {
   probeActive = false;
 }
 
+// Diagnostic only: a non-pausing breakpoint records fixed error categories.
+// It is installed after model verification, without altering the packaged code.
+async function installReturnProbe(host: NonNullable<typeof desktop>) {
+  const source = extractFile(join(dirname(host.executable), 'resources', 'app.asar'), join('.webpack', 'main', 'index.cjs')).toString('utf8');
+  const marker = 'if(e instanceof Error&&["R4_GIT_MUTATION_INDETERMINATE","R4_GIT_RECOVERY_REQUIRED"]';
+  const offset = source.indexOf(marker);
+  if (offset < 0 || offset !== source.lastIndexOf(marker)) throw new Error('R5_RETURN_PROBE_MARKER');
+  const condition = `(globalThis.r5ReturnFailures??=[]).push({name:['Error','TypeError','RangeError','AbortError','TimeoutError','ZodError'].includes(e?.name)?e.name:'other',code:['R3_WORKSPACE_SCAN_TIMEOUT','R3_WORKSPACE_QUEUE_TIMEOUT','R2_WORKSPACE_CANCELLED','R2_GIT_CANCELLED','R3_STALE_VIEW','R3_PROJECT_BUSY','R3_NOT_FOUND','R3_INTERNAL'].includes(e?.message)?e.message:'other'}),false`;
+  await host.app.evaluate(async (_, point) => {
+    const inspector = process.getBuiltinModule('node:inspector');
+    if (!inspector?.Session) throw new Error('R5_RETURN_PROBE_UNAVAILABLE');
+    const session = new inspector.Session(); session.connect();
+    try {
+      await new Promise<void>((done, fail) => session.post('Debugger.enable', error => error ? fail(error) : done()));
+      const count = await new Promise<number>((done, fail) => session.post('Debugger.setBreakpointByUrl', {
+        ...point, urlRegex: 'index[.]cjs$'
+      }, (error, result) => error ? fail(error) : done(result.locations.length)));
+      if (count !== 1) throw new Error('R5_RETURN_PROBE_UNRESOLVED');
+      Reflect.set(globalThis, 'r5ReturnProbeSession', session);
+    } catch (error) { session.disconnect(); throw error; }
+  }, { lineNumber: source.slice(0, offset).split('\n').length - 1,
+    columnNumber: offset - source.lastIndexOf('\n', offset) - 1, condition });
+  returnProbeActive = true;
+}
+
+async function finishReturnProbe() {
+  if (!desktop || !returnProbeActive) return;
+  returnProbe = await desktop.app.evaluate(() => {
+    const session = Reflect.get(globalThis, 'r5ReturnProbeSession') as Session;
+    try { return Reflect.get(globalThis, 'r5ReturnFailures') as unknown ?? []; }
+    finally {
+      session.disconnect();
+      Reflect.deleteProperty(globalThis, 'r5ReturnProbeSession');
+      Reflect.deleteProperty(globalThis, 'r5ReturnFailures');
+    }
+  });
+  returnProbeActive = false;
+}
+
 async function waitForQuery(remaining: () => number) {
   const db = new DatabaseSync(join(profile, 'codryn.sqlite'), { readOnly: true });
   try {
@@ -198,7 +240,7 @@ afterAll(async () => {
   let closeFailure: unknown;
   try {
     if (desktop) {
-      try { await finishProbe(); } finally { await desktop.close(); }
+      try { await finishProbe(); await finishReturnProbe(); } finally { await desktop.close(); }
     }
     else if (launchStarted) terminationUnconfirmed = true;
   } catch (error) {
@@ -312,6 +354,7 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
     } finally { db.close(); }
 
     phase = 'return';
+    if (returnProbeEnabled) await installReturnProbe(desktop);
     await page.getByRole('button', { name: 'Vrátit celou sadu', exact: true }).click({ timeout: remaining() });
     await page.getByRole('button', { name: 'Potvrdit návrat', exact: true }).click({ timeout: remaining() });
     const dialog = page.getByRole('dialog');
@@ -345,17 +388,19 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
       const unknown = returned.prepare("SELECT count(*) AS n FROM mutation_intents m JOIN change_entries e ON e.id=m.entry_id WHERE e.run_id=? AND m.state<>'applied'").get(String(audit.run));
       expect(unknown?.n).toBe(0);
     } finally { returned.close(); }
+    await finishReturnProbe();
     await writeFile(join(profile, evidence), JSON.stringify({
       attempt, total, outcome: 'passed', phase, durationMs: Date.now() - start, timings, audit,
-      returnedToBaseline: true, ...(diagnostic ? { probe } : {})
+      returnedToBaseline: true, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {})
     }, null, 2));
     outcome = 'passed';
   } catch (error) {
     failed = true;
     await finishProbe();
+    await finishReturnProbe();
     await page.screenshot({ path: join(profile, screenshot), timeout: 5000 }).catch(() => undefined);
     await writeFile(join(profile, evidence), JSON.stringify({
-      attempt, total, outcome: 'failed', phase, durationMs: Date.now() - start, timings, ...(diagnostic ? { probe } : {})
+      attempt, total, outcome: 'failed', phase, durationMs: Date.now() - start, timings, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {})
     }, null, 2));
     throw error;
   } finally {

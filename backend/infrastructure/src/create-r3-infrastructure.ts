@@ -60,14 +60,14 @@ export interface R3InfrastructureResources {
     createBranch(projectId: string, callId: string, snapshotId: string, branch: string, signal: AbortSignal): ReturnType<LocalGitOperations['createBranch']>;
   };
 }
-interface SharedScan {
-  readonly pending: Promise<WorkspaceObservation>;
+interface SharedRead<T> {
+  readonly pending: Promise<T>;
   readonly controller: AbortController;
   readonly signal: AbortSignal;
   subscribers: number;
 }
 
-function joinScan(scan: SharedScan, signal: AbortSignal): Promise<WorkspaceObservation> {
+function joinRead<T>(scan: SharedRead<T>, signal: AbortSignal): Promise<T> {
   signal.throwIfAborted();
   if (scan.signal.aborted) throw new Error('R3_PROJECT_BUSY');
   scan.subscribers++;
@@ -97,7 +97,7 @@ function joinScan(scan: SharedScan, signal: AbortSignal): Promise<WorkspaceObser
 const unavailableProtector:SecretProtector={available:async()=>false,encrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');},decrypt:async()=>{throw new Error('R3_SECRET_UNAVAILABLE');}};
 export async function createR3Infrastructure(options:{userDataPath:string;runtimeFactory:(resources:R3InfrastructureResources)=>DesktopRuntimeFactory;secretProtector?:SecretProtector;clock?:Clock;ids?:IdGenerator;preflight?:(mode:'demo'|'openai',root:string)=>Promise<void>;repoMapWorker?:MapWorker;commitSuggestion?:(task:string,mode:'demo'|'openai',root:string,secrets:SecretStore,signal:AbortSignal)=>Promise<string>}) {
   const handle=await openDesktopDatabase(options.userDataPath),database=handle.database,clock=options.clock??new SystemClock(),ids=options.ids??new UuidGenerator();
-  const observers=new Map<string,FileWorkspaceObserver>(),scans=new Map<string,SharedScan>(),refreshes=new Map<string,Promise<void>>(),opened=new Set<string>(),locks=new Set<string>();
+  const observers=new Map<string,FileWorkspaceObserver>(),scans=new Map<string,SharedRead<WorkspaceObservation>>(),refreshes=new Map<string,SharedRead<void>>(),opened=new Set<string>(),locks=new Set<string>();
   const filesystemOperations=new Set<Promise<unknown>>();
   const gitLocks = new ResourceLocks();
   const filesystemEffect=async<T>(projectId:string,effect:()=>Promise<T>,signal=AbortSignal.timeout(30000)):Promise<T>=>{
@@ -176,7 +176,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         if(closed)throw new Error('R3_PROJECT_BUSY');
         signal.throwIfAborted();
         const existing=scans.get(projectId);
-        if(existing)return joinScan(existing,signal);
+        if(existing)return joinRead(existing,signal);
         const scanner=observers.get(projectId);
         if(!scanner)throw new Error('R3_INTERNAL');
         const controller = new AbortController();
@@ -207,15 +207,19 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         }).finally(() => scans.delete(projectId));
         const scan = { pending, controller, get signal() { return scanSignal; }, subscribers: 0 };
         scans.set(projectId, scan);
-        return joinScan(scan, signal);
+        return joinRead(scan, signal);
       }};
     };
     const refresh=(projectId:string,signal:AbortSignal):Promise<void>=>{
-      if(closed)return Promise.reject(new Error('R3_PROJECT_BUSY'));const previous=refreshes.get(projectId);if(previous)return previous;
-      const pending=(async()=>{const project=await projects.get(projectId,signal);if(!project)throw new Error('R3_NOT_FOUND');
+      signal.throwIfAborted();
+      if(closed)return Promise.reject(new Error('R3_PROJECT_BUSY'));const previous=refreshes.get(projectId);if(previous)return joinRead(previous,signal);
+      // Snapshot, diff and background refresh own independent subscriptions.
+      // One expired request must not cancel the work still needed by another.
+      const controller=new AbortController(),sharedSignal=controller.signal;
+      const pending=(async()=>{const project=await projects.get(projectId,sharedSignal);if(!project)throw new Error('R3_NOT_FOUND');
         if(!project.available){const current=await workspace.current(projectId);await workspace.observe(projectId,{...current,complete:false});currentVerificationInputs.delete(projectId);observers.get(projectId)?.close();observers.delete(projectId);return;}
         try {
-          const observation=await (await observer(projectId)).inspect(signal);
+          const observation=await (await observer(projectId)).inspect(sharedSignal);
           if(!closed){
             const snapshot=await workspace.observe(projectId,observation);
             const hashes=await currentCheckInputs(verificationStore,projectId,snapshot);
@@ -226,7 +230,9 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
           currentVerificationInputs.delete(projectId);
           const current=await workspace.current(projectId);if(!closed)await workspace.observe(projectId,{...current,complete:false});
         }
-      })().finally(()=>refreshes.delete(projectId));refreshes.set(projectId,pending);return pending;
+      })().finally(()=>refreshes.delete(projectId));
+      const read={pending,controller,signal:sharedSignal,subscribers:0};
+      refreshes.set(projectId,read);return joinRead(read,signal);
     };
     const lease=(projectId:string)=>{if(closed||locks.has(projectId))throw new Error('R3_PROJECT_BUSY');locks.add(projectId);return ()=>locks.delete(projectId);};
     const readOnlyModel:ModelAdapter={descriptor:r3ModelDescriptor('demo'),async *stream(){throw new Error('R3_INTERNAL');yield {type:'completed'};}};
@@ -331,8 +337,8 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
       }
       return {status};
     };
-    const snapshot=async(chatId:string,signal:AbortSignal=AbortSignal.timeout(6000))=>{const chat=await chatOwner(chatId);await refresh(chat.projectId,signal);const result=await projections.snapshot(chatId);return {...result,project:await projects.get(chat.projectId,signal)??result.project};};
-    const inspectRun=async(chatId:string,targetRequestId:string,signal:AbortSignal=AbortSignal.timeout(6000))=>{const chat=await chatOwner(chatId);await refresh(chat.projectId,signal);return projections.inspectRun(chatId,targetRequestId);};
+    const snapshot=async(chatId:string,signal:AbortSignal=AbortSignal.timeout(6000))=>{const chat=await chatOwner(chatId);await refresh(chat.projectId,signal);signal.throwIfAborted();const result=await projections.snapshot(chatId);return {...result,project:await projects.get(chat.projectId,signal)??result.project};};
+    const inspectRun=async(chatId:string,targetRequestId:string,signal:AbortSignal=AbortSignal.timeout(6000))=>{const chat=await chatOwner(chatId);await refresh(chat.projectId,signal);signal.throwIfAborted();return projections.inspectRun(chatId,targetRequestId);};
     const subscriptions=new SubscriptionService({snapshot,updates:(...args)=>projections.updates(...args)},ids);
     const setOwner=async(chatId:string,setId:string)=>{const chat=await chatOwner(chatId),set=database.prepare('SELECT s.* FROM change_sets s JOIN desktop_jobs j ON j.run_id=s.run_id WHERE s.id=? AND j.chat_id=?').get(uuidSchema.parse(setId),chatId);if(!set){if(database.prepare('SELECT 1 FROM change_sets WHERE id=?').get(setId))throw new Error('R3_CHAT_PROJECT_MISMATCH');throw new Error('R3_NOT_FOUND');}if(set.project_id!==chat.projectId)throw new Error('R3_CHAT_PROJECT_MISMATCH');return {chat,set};};
     const safeText=async()=>{const known=await secrets.state('openai')==='stored'?[await secrets.read('openai')]:[];return (text:string)=>{const redactor=new StreamRedactor({secrets:known});const result=redactor.push('model',text)+redactor.finish('model');redactor.dispose();return result;};};
@@ -410,7 +416,7 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
       }
     };
     const diff=async(chatId:string,setId:string,signal:AbortSignal)=>{
-      const {chat}=await setOwner(chatId,setId);await refresh(chat.projectId,signal);const runtime=await utility(chat.projectId,signal);
+      const {chat}=await setOwner(chatId,setId);await refresh(chat.projectId,signal);signal.throwIfAborted();const runtime=await utility(chat.projectId,signal);
       try {const diffs=await filesystemEffect(chat.projectId,()=>runtime.changes.diff.execute(setId,signal)),entries=await journal.entries(setId),baseline=await new SqliteProjectBaselineStore(database).get(setId),safe=await safeText(),set=database.prepare('SELECT state,next_sequence FROM change_sets WHERE id=?').get(setId);if(!set)throw new Error('R3_NOT_FOUND');
         return r3ChangeViewSchema.parse({summary:{setId,entryCount:entries.length,recoveryRequired:set.state==='recovery_required'},observedSetSequence:Number(set.next_sequence)-1,workspaceRevision:(await workspace.current(chat.projectId)).revision,entries:entries.map(e=>({id:e.id,path:safe(e.path),sequence:e.sequence,kind:e.kind,reversesId:e.reversesId})),diffs:diffs.map(file=>({...file,path:safe(file.path),lines:file.lines.map(line=>({...line,text:safe(line.text)}))})),baseline:baseline.mode==='non-git'?baseline:{mode:'git',head:baseline.head,branch:baseline.branch,status:baseline.status,conflicts:baseline.conflicts}});
       }finally{runtime.close();}
