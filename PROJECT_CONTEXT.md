@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Simulace výpadku API a přechod na Demo — 29. prosince 2026
+
+- Na hotovém produktu `35c79ed3…` prošla **1/1** řízená simulace HTTP 503 přes skutečný OpenAI adaptér a transport. Místní náhrada fetch zachytila jeden pokus a žádný nepředala síti; použil se pouze syntetický klíč. Po viditelném selhání bez zápisů test přes UI přepnul na Demo a stejný úkol ve stejném projektu/chatu dokončil včetně kontrol a přesného návratu. [Důkaz a hranice](docs/evals/r5-api-outage-2026-12-29.md).
+- První test byl přerušen kvůli čekání na skrytou záložku; opravený V2 má vlastní PASS report. Cílené typy/lint a hranice závislostí prošly. Produkce se neměnila, build/full/fake 10/10 se neopakovaly, placené požadavky nevznikly. Jde o výslovné ruční přepnutí, nikoli automatický fallback nebo živý důkaz služby.
+- R4/R5 zůstávají otevřené: bezpečnost A, celá desktopová brána, živá série, čistý testovací účet a obhajobové důkazy. Instalační EXE/ZIP stále neobsahují poslední runtime opravu; aktuální je ověřený aplikační package.
+
 ## Oprava sdíleného načítání a fake 10/10 — 29. prosince 2026
 
 - `08c1a82` opravuje prokázaný přenos rušení prvního požadavku do dalších odběratelů celého `refresh`. Cílené testy **12/12**, skutečné návraty **3/3** (6 filtrováno), celé typy/lint/hranice závislostí a typy desktopového testu prošly. Produkční limity zůstávají stejné. Původní konkrétní R3_INTERNAL se sondou nezachytil, proto jej nelze kategoricky připsat tomuto mechanismu.

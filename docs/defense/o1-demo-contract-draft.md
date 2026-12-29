@@ -6,7 +6,7 @@ Samotný offline výsledek neprokazuje průchod Codrynem ani přijetí R5. Viz [
 Nově je připravená [samostatná offline instalace](../evals/r5-price-card-standalone-2026-12-28.md)
 a [záložní model v demonstračním režimu](../evals/r5-price-card-provider-2026-12-28.md).
 Nová [běžná desktopová série](../evals/r5-fake-ten-2026-12-29.md) prošla **10/10**
-včetně skutečných kontrol a přesného návratu. Živý model a výpadek API zůstávají otevřené.
+včetně skutečných kontrol a přesného návratu. Řízený [výpadek HTTP 503 a ruční přechod na Demo](../evals/r5-api-outage-2026-12-29.md) prošel 1/1 bez síťových požadavků. Živý model zůstává otevřený.
 Autorita: [PRD v1.1 §16.1–16.2](../../PRD_v1.1.md#16-plán-demonstrací),
 [kontext](../../PROJECT_CONTEXT.md), [roadmapa R5](../product/ROADMAP.md#9-r5--stabilizace-první-obhajoby)
 a [otevřené brány](../r5-readiness.md). PRD výběr aplikace ponechává přípravě obhajoby.
@@ -96,7 +96,7 @@ agenta; ruční obnova nesmí být vydávána za úspěšný návrat přes Codry
 | --- | --- | --- |
 | Zmrazená fixture, otisky, build a scénář | Offline příprava PASS; skutečný fake scénář PASS | [Příprava](../evals/r5-demo-preparation-2026-12-26.md), [desktop 10/10](../evals/r5-fake-ten-2026-12-29.md) |
 | Shodný fake 10/10 | PASS | [Běžná série bez sondy](../evals/r5-fake-ten-2026-12-29.md) |
-| Simulovaný výpadek API a přechod na fake | PENDING | |
+| Simulovaný výpadek API a přechod na fake | PASS pro řízený HTTP 503 a ruční přepnutí | [Desktopový důkaz 1/1](../evals/r5-api-outage-2026-12-29.md) |
 | Živá série pěti pokusů, chyby, latence a spotřeba | PENDING | |
 | Čisté Windows 11, instalace a otevření do 2 minut | PENDING | |
 | Projektor, čas 4–6 minut, video a generální zkouška autora | PENDING | |

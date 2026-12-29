@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-29",
+  "startingCommit": "6bfe32a",
+  "productionCommit": "08c1a82",
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "a6514fabaee448fb6e43d2c6bc06d2d6d2eaadb2dc7ba91a930a47722d0c22af",
+    "asarHash": "f34aa2754f89ad352e896d167ab515d670a21951993e1651200bc1774c550000",
+    "sourceHash": "35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f"
+  },
+  "productionChanged": false,
+  "simulation": {
+    "boundary": "Electron_main_global_fetch",
+    "responseHttpStatus": 503,
+    "realProviderAdapter": true,
+    "realProviderTransport": true,
+    "syntheticKeyOnly": true,
+    "keyRemovedBeforeFake": true,
+    "providerAttemptsIntercepted": 1,
+    "forwardedProviderRequests": 0,
+    "fakeProviderRequests": 0,
+    "manualSwitchThroughSettings": true,
+    "sameProjectChatAndTask": true,
+    "explicitRetryLinkVerified": true
+  },
+  "checks": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "caseDurationMs": 101092,
+    "invocationDurationSeconds": 124.04,
+    "unchangedAfterFailure": true,
+    "returnedToBaseline": true,
+    "fakeToolCalls": 13,
+    "commandPermissions": 2,
+    "realChecks": [
+      {
+        "kind": "typecheck",
+        "revision": 5,
+        "result": "passed"
+      },
+      {
+        "kind": "test",
+        "revision": 5,
+        "result": "passed"
+      }
+    ],
+    "typecheck": true,
+    "lint": true,
+    "dependencyBoundaries": {
+      "passed": true,
+      "modules": 451,
+      "dependencies": 1670
+    }
+  },
+  "previousAttempt": {
+    "outcome": "interrupted",
+    "reason": "test_awaited_hidden_context_tab",
+    "profile": "r5-price-pilot-9RdzUg",
+    "reportAvailable": false,
+    "temporaryCleaned": true
+  },
+  "profile": "r5-price-pilot-XT8D2D",
+  "rawReports": [
+    ".r3-artifacts/r5-api-outage-v2.json",
+    ".r3-artifacts/r5-api-outage-v2.log",
+    ".r3-artifacts/r5-outage-target-checks-v2.log",
+    ".r3-artifacts/r5-api-outage-v1-status.json"
+  ],
+  "repeated": {
+    "build": false,
+    "fullRegression": false,
+    "fakeTen": false
+  },
+  "paidModelRequests": 0,
+  "realProviderAvailabilityTested": false,
+  "r4Accepted": false,
+  "r5Accepted": false
+}

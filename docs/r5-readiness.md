@@ -1,5 +1,12 @@
 # R5 — příprava první obhajoby
 
+Nejnověji: [simulace HTTP 503 → Demo](evals/r5-api-outage-2026-12-29.md)
+prošla **1/1** nad stejným produktem `35c79ed3…`: skutečný API adaptér dostal
+místní chybovou odpověď, bez předání požadavku síti; po ručním přepnutí
+stejný úkol dokončil fake včetně kontrol a návratu. Produkce se neměnila,
+build/full/fake 10/10 se neopakovaly a žádný placený požadavek nevznikl.
+Jde o řízený HTTP 503 důkaz; živá série a ostatní brány R4/R5 zůstávají otevřené.
+
 Nejnovější ověření: [fake cenová kartička 10/10](evals/r5-fake-ten-2026-12-29.md)
 na `08c1a82` / produktu `35c79ed3…`, bez sondy, skipů a náhradních pokusů.
 Každý průchod ověřil kontroly, přehled a přesný návrat původních bajtů a indexu.

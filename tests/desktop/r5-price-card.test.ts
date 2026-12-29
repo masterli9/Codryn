@@ -37,6 +37,7 @@ const diagnostic = process.env.CODRYN_R5_DIAGNOSTIC === '1';
 const lateProbe = diagnostic && process.env.CODRYN_R5_DIAGNOSTIC_LATE === '1';
 const repeat = process.env.CODRYN_R5_REPEAT === '1';
 const returnProbeEnabled = process.env.CODRYN_R5_RETURN_PROBE === '1';
+const apiOutage = process.env.CODRYN_R5_API_OUTAGE === '1';
 const total = repeat ? (returnProbeEnabled ? 2 : 10) : 1;
 let returnProbeActive = false;
 let returnProbe: unknown = null;
@@ -180,8 +181,67 @@ async function fileHashes(): Promise<HashMap> {
   return hashes;
 }
 
+async function outageCounters() {
+  if (!desktop) throw new Error('R5_PILOT_NOT_STARTED');
+  return desktop.app.evaluate(() => Reflect.get(globalThis, 'r5ApiOutageCounters') as {
+    intercepted: number; expectedEndpointOnly: boolean; postOnly: boolean;
+  });
+}
+
+async function simulateOutageAndSelectDemo(remaining: () => number) {
+  if (!desktop) throw new Error('R5_PILOT_NOT_STARTED');
+  const page = desktop.window;
+  await page.getByRole('button', { name: 'Nastavení', exact: true }).click();
+  await page.getByText('Klíč není uložen', { exact: false }).waitFor({ timeout: remaining() });
+  // Synthetic marker only. No real account or key is used and no key test is run.
+  await page.getByLabel('Nový API klíč', { exact: true }).fill('r5-offline-only-not-a-real-openai-key');
+  await page.getByRole('button', { name: 'Uložit klíč', exact: true }).click();
+  await page.getByText('Klíč je uložen chráněně', { exact: false }).waitFor({ timeout: remaining() });
+  await page.getByRole('button', { name: 'Rozumím a povoluji odeslání projektových dat', exact: true }).click();
+  await page.getByRole('button', { name: 'Potvrzeno', exact: true }).waitFor();
+  await page.getByRole('combobox', { name: 'Režim modelu', exact: true }).selectOption('openai');
+  await page.getByRole('button', { name: 'Zavřít dialog', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Zadání úkolu' }).fill(task);
+  await page.getByRole('button', { name: 'Odeslat úkol' }).click();
+  await page.locator('[aria-label="Vysvětlení výsledku"]').waitFor({ timeout: remaining() });
+  await page.getByRole('button', { name: 'Nový pokus', exact: true }).waitFor({ timeout: remaining() });
+  await page.getByRole('button', { name: 'Zobrazit detail', exact: true }).click();
+  await page.getByRole('tab', { name: 'Kontext', exact: true }).click();
+  await page.getByText('Chyba služby: Chyba poskytovatele', { exact: true }).waitFor({ timeout: remaining() });
+  expect(await outageCounters()).toEqual({ intercepted: 1, expectedEndpointOnly: true, postOnly: true });
+  const db = new DatabaseSync(join(profile, 'codryn.sqlite'), { readOnly: true });
+  let origin: { requestId: string; projectId: string; chatId: string };
+  try {
+    const jobs = db.prepare('SELECT * FROM desktop_jobs ORDER BY rowid').all();
+    expect(jobs).toHaveLength(1);
+    const job = jobs[0];
+    expect(job?.state).toBe('finished');
+    expect(JSON.parse(String(job?.input_json))).toMatchObject({ mode: 'openai', task });
+    expect(JSON.parse(String(job?.result_json))).toMatchObject({ status: 'failed' });
+    expect(JSON.parse(String(job?.provider_error_json))).toEqual({ category: 'provider', retryAfterMs: null });
+    for (const table of ['tool_calls', 'change_entries', 'verification_records']) {
+      expect(db.prepare('SELECT count(*) AS n FROM ' + table + ' WHERE run_id=?').get(String(job?.run_id))?.n).toBe(0);
+    }
+    origin = { requestId: String(job?.request_id), projectId: String(job?.project_id), chatId: String(job?.chat_id) };
+  } finally { db.close(); }
+  expect(await fileHashes()).toEqual(baseline);
+  expect(await readFile(join(project, '.git', 'index'))).toEqual(index);
+  expect(await git(['rev-parse', 'HEAD'])).toBe(head);
+  expect(await git(['status', '--porcelain=v1', '-z'])).toBe(status);
+  await page.getByRole('button', { name: 'Nastavení', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Režim modelu', exact: true }).selectOption('demo');
+  await page.getByRole('button', { name: 'Odstranit klíč', exact: true }).click();
+  await page.getByText('Klíč není uložen', { exact: false }).waitFor({ timeout: remaining() });
+  await page.getByRole('button', { name: 'Zavřít dialog', exact: true }).click();
+  await page.getByRole('button', { name: 'Nový pokus', exact: true }).click();
+  await page.getByRole('tab', { name: 'Změny', exact: true }).click();
+  expect(await page.getByRole('textbox', { name: 'Zadání úkolu' }).inputValue()).toBe(task);
+  return { ...origin, simulatedHttpStatus: 503, unchangedAfterFailure: true, syntheticKeyRemoved: true };
+}
+
 beforeAll(async () => {
   if (repeat && diagnostic) throw new Error('R5_PILOT_REPEAT_DIAGNOSTIC_UNSUPPORTED');
+  if (apiOutage && (repeat || diagnostic || returnProbeEnabled)) throw new Error('R5_OUTAGE_REQUIRES_SINGLE_UNINSTRUMENTED_CASE');
   if (process.version !== 'v24.19.0') throw new Error('R5_PILOT_REQUIRES_NODE_24_19_0');
   process.env.PATH = dirname(process.execPath) + ';' + (originalPath ?? '');
   temporary = await realpath(await mkdtemp(join(tmpdir(), 'codryn-r5-price-pilot-')));
@@ -220,6 +280,17 @@ beforeAll(async () => {
   desktop = await launchR3Desktop({
     executable: process.env.CODRYN_PACKAGED_EXE ?? 'apps/desktop/out/Codryn-win32-x64/Codryn.exe',
     profileRoot: profile, projectRoot: project
+  });
+  if (apiOutage) await desktop.app.evaluate(() => {
+    const counters = { intercepted: 0, expectedEndpointOnly: true, postOnly: true };
+    Reflect.set(globalThis, 'r5ApiOutageCounters', counters);
+    // Fail closed: never delegate to the original fetch, regardless of URL.
+    globalThis.fetch = async (input, init) => {
+      counters.intercepted++;
+      counters.expectedEndpointOnly &&= input === 'https://api.openai.com/v1/responses';
+      counters.postOnly &&= init?.method === 'POST';
+      return new Response(null, { status: 503 });
+    };
   });
   const page = desktop.window;
   if (diagnostic && !lateProbe) {
@@ -260,7 +331,7 @@ afterAll(async () => {
   if (closeFailed) throw closeFailure;
 }, 60000);
 
-for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${total}: verifies and returns only agent changes`, async context => {
+for (let attempt = 1; attempt <= total; attempt++) it(`${apiOutage ? 'API outage to demo: ' : ''}price-card ${attempt}/${total}: verifies and returns only agent changes`, async context => {
   if (failed) { context.skip(); return; }
   if (!desktop) { failed = true; throw new Error('R5_PILOT_NOT_STARTED'); }
   const page = desktop.window;
@@ -270,6 +341,7 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
   const evidence = repeat ? `price-card-attempt-${attempt}.json` : 'price-card-pilot.json';
   const screenshot = repeat ? `price-card-attempt-${attempt}-failed.png` : 'price-card-pilot-failed.png';
   const timings: Record<string, number> = {};
+  let outage: Awaited<ReturnType<typeof simulateOutageAndSelectDemo>> | undefined;
   const remaining = () => {
     const ms = deadline - Date.now();
     if (ms <= 0) throw new Error('R5_PILOT_DEADLINE');
@@ -277,8 +349,10 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
   };
   const mark = (name: string) => { timings[name] = Date.now() - start; };
   try {
+    if (apiOutage) { phase = 'api-outage'; outage = await simulateOutageAndSelectDemo(remaining); mark('outageMs'); }
     await page.getByRole('textbox', { name: 'Zadání úkolu' }).fill(task, { timeout: remaining() });
     await page.getByRole('button', { name: 'Odeslat úkol' }).click({ timeout: remaining() });
+    if (apiOutage) await page.locator('[aria-label="Vysvětlení výsledku"]').waitFor({ state: 'hidden', timeout: remaining() });
     if (lateProbe) {
       phase = 'probe';
       await waitForQuery(remaining);
@@ -326,6 +400,7 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
       expect(job?.state).toBe('finished');
       expect(JSON.parse(String(job?.input_json))).toMatchObject({ mode: 'demo', task, maxSteps: 16 });
       expect(JSON.parse(String(job?.result_json))).toMatchObject({ status: 'completed', verification: { status: 'verified' } });
+      if (outage) expect(job).toMatchObject({ retry_of_request_id: outage.requestId, project_id: outage.projectId, chat_id: outage.chatId });
       const run = String(job?.run_id);
       const tools = db.prepare("SELECT tool_id,state FROM tool_calls WHERE run_id=? AND tool_id<>'change.revert' ORDER BY rowid").all(run);
       const fallback = tools[3]?.tool_id === 'text.search';
@@ -388,10 +463,12 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
       const unknown = returned.prepare("SELECT count(*) AS n FROM mutation_intents m JOIN change_entries e ON e.id=m.entry_id WHERE e.run_id=? AND m.state<>'applied'").get(String(audit.run));
       expect(unknown?.n).toBe(0);
     } finally { returned.close(); }
+    if (apiOutage) expect(await outageCounters()).toEqual({ intercepted: 1, expectedEndpointOnly: true, postOnly: true });
     await finishReturnProbe();
     await writeFile(join(profile, evidence), JSON.stringify({
       attempt, total, outcome: 'passed', phase, durationMs: Date.now() - start, timings, audit,
-      returnedToBaseline: true, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {})
+      returnedToBaseline: true, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {}),
+      ...(outage ? { outage: { ...outage, providerRequestsIntercepted: 1, forwardedProviderRequests: 0, fallbackProviderRequests: 0 } } : {})
     }, null, 2));
     outcome = 'passed';
   } catch (error) {
@@ -400,7 +477,8 @@ for (let attempt = 1; attempt <= total; attempt++) it(`price-card ${attempt}/${t
     await finishReturnProbe();
     await page.screenshot({ path: join(profile, screenshot), timeout: 5000 }).catch(() => undefined);
     await writeFile(join(profile, evidence), JSON.stringify({
-      attempt, total, outcome: 'failed', phase, durationMs: Date.now() - start, timings, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {})
+      attempt, total, outcome: 'failed', phase, durationMs: Date.now() - start, timings, ...(diagnostic ? { probe } : {}), ...(returnProbeEnabled ? { returnProbe } : {}),
+      ...(apiOutage ? { outage, counters: await outageCounters() } : {})
     }, null, 2));
     throw error;
   } finally {
