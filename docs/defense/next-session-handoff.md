@@ -3,6 +3,12 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Paměťová překážka package byla překonána [dočasným omezením minifikačních pracovníků](../evals/r5-low-memory-return-2026-12-30.md).
+Aktuální package `333853ce…` z `3322849` obsahuje `c579afe`; jeden běžný
+PriceCard průchod prošel 1/1 včetně úplného návratu a Git indexu. Hotové
+kontroly neopakovat. Historická série 9/10 zůstává failed; nový make nebyl.
+Při případném dalším odmítnutí již číst bezpečný kód z nového SQLite auditu.
+
 Novější zdroj `c579afe`: [bezpečná diagnostika návratu a drain stdout workeru](../evals/r5-revert-diagnostics-2026-12-30.md).
 Cílené testy a dotčené statické kontroly prošly. Dva skutečné pokusy o nový
 package skončily na nedostatku paměti (PowerShell, následně V8 exit 134).

@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Úspornější sestavení a cílený návrat — 30. prosince 2026
+
+- [Package a desktop 1/1 PASS](docs/evals/r5-low-memory-return-2026-12-30.md): zdroj `3322849` včetně diagnostiky `c579afe`, produkt `333853ce…`. Dočasně jedna hlášená CPU pro minifikátor, Node halda 1536 MB a dva libuv pracovníci umožnili dokončit běžný package; produkční konfigurace ani zdroje se neměnily. Limity platily jen při sestavení, ne v desktopovém testu.
+- Jediný běžný fake průchod bez sondy ověřil obě kontroly a úplný návrat čtyř souborů včetně `PriceCard.tsx`, původních bajtů a Git indexu. Případ 90,094 s, identita před/po souhlasí. Historické 9/10 zůstává FAILED a jeho příčina není potvrzená; žádná nová série ani make.
+- Hotové statické kontroly se neopakovaly, placené požadavky ani zásah do R4 neproběhly. Aktuální package již diagnostiku obsahuje, stará instalačka nikoli. R4/R5 nejsou přijaté.
+
 ## Diagnostika návratu — 30. prosince 2026, `c579afe`
 
 - [Opravy a ověření](docs/evals/r5-revert-diagnostics-2026-12-30.md): bezpečný kód odmítnutí se nově ukládá do SQLite auditu/události; GuardWorker dočítá stdout po `exit` a nepřepisuje konkrétní odpověď obecnou chybou. Obě chyby mají platný red/green test. Finální regrese 3/3, protokol 2/2, SQLite 3/3 a skutečný Windows guard 2/2; dotčené typy/lint a hranice závislostí prošly. Neznámý text se neloguje, ochrany ani limity se nemění.

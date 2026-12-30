@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-30",
+  "sourceCommit": "3322849",
+  "sourceFix": "c579afe",
+  "passed": true,
+  "stages": [
+    {
+      "name": "package",
+      "passed": true
+    },
+    {
+      "name": "single-price-card",
+      "passed": true
+    }
+  ],
+  "buildSettings": {
+    "heapMB": 1536,
+    "reportedCPUs": 1,
+    "libuvThreads": 2
+  },
+  "paidModelRequests": 0,
+  "fullSeriesRepeated": false,
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+    "asarHash": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+    "sourceHash": "333853ce8e051d861c1fd89e70d82b5eea4745fd92235c906908a76aec187f9e"
+  },
+  "profiles": [
+    "r5-price-pilot-gyV3hG"
+  ],
+  "finalBuild": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+    "asarHash": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+    "sourceHash": "333853ce8e051d861c1fd89e70d82b5eea4745fd92235c906908a76aec187f9e"
+  },
+  "pilot": {
+    "attempt": 1,
+    "total": 1,
+    "outcome": "passed",
+    "phase": "baseline",
+    "durationMs": 90088,
+    "timings": {
+      "answeredMs": 31122,
+      "typePermission": 56620,
+      "testPermission": 65662,
+      "verifiedMs": 80743,
+      "returnedMs": 89940
+    },
+    "audit": {
+      "run": "f80a01f9-7b57-47ea-9576-a7bba9fbbceb",
+      "tools": [
+        "file.read",
+        "file.read",
+        "typescript.query",
+        "text.search",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "file.read",
+        "file.patch",
+        "command.run",
+        "command.run"
+      ],
+      "question": "answered/claimed/whole",
+      "permissions": 2,
+      "checks": [
+        {
+          "kind": "typecheck",
+          "revision": 5,
+          "result": "passed"
+        },
+        {
+          "kind": "test",
+          "revision": 5,
+          "result": "passed"
+        }
+      ]
+    },
+    "returnedToBaseline": true
+  },
+  "hashes": [
+    {
+      "file": ".r3-artifacts/r5-low-memory.log",
+      "sha256": "ba1bce7f995a5c421c2a090de201441040f8fcdd5bc61b6f4345116b6d6bdda3"
+    },
+    {
+      "file": ".r3-artifacts/r5-low-memory-desktop.json",
+      "sha256": "7dcdb228c8ce2df42e4b5a88630dda3a4b2ef25a18971a85707aa49a6f558931"
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-gyV3hG/price-card-pilot.json",
+      "sha256": "01613ca7b85691082257b1638e17d9cde6a09f6b4e282e6bbf709cafbbcada1e"
+    }
+  ],
+  "temporaryBuildPreload": "// Temporary build-process setting only; not included in the application.\nconst os = require('node:os');\nconst cpus = os.cpus;\nos.availableParallelism = () => 1;\nos.cpus = () => cpus.call(os).slice(0, 1);\n",
+  "productionChanged": false,
+  "staticChecksRepeated": false,
+  "makeRun": false,
+  "historicalRejectionCauseProven": false,
+  "r4WorktreeModified": false,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "unchangedPersonalFiles": [
+    [
+      "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc"
+    ],
+    [
+      "output/Codryn-konzultace-prosinec-2026.zip",
+      "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239"
+    ]
+  ]
+}

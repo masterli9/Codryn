@@ -1,5 +1,11 @@
 # R5 — příprava první obhajoby
 
+Aktuálně: [úspornější package a jeden návrat PASS](evals/r5-low-memory-return-2026-12-30.md).
+Produkt `333853ce…` již obsahuje diagnostiku `c579afe`; běžný fake 1/1
+potvrdil úplný návrat včetně PriceCard.tsx a Git indexu. Historická série
+9/10 zůstává FAILED. Série, statické kontroly ani make se neopakovaly;
+starý instalátor novou opravu neobsahuje. R4/R5 nejsou přijaté.
+
 Nejnověji: [oprava diagnostiky odmítnutí `c579afe`](evals/r5-revert-diagnostics-2026-12-30.md)
 má cílené regrese, SQLite i nativní testy a prošlé dotčené typy/lint/hranice.
 Nový package ale blokuje OutOfMemory při kompilaci; desktopový případ nezačal.
