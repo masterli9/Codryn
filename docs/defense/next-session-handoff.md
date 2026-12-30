@@ -3,6 +3,14 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Nejnovější zdroj: `c486275`, jedna pomocná instance místo dvou při UI návratu
+a pravdivá hláška částečného výsledku. [Zelené cílené kontroly a offline ZIP](../evals/r5-ui-preparation-offline-kit-2026-12-30.md).
+Nový package není dokončený; celý UI10/10 ani make nezačaly. Autor zatím
+nemůže uvolnit paměť a sám napíše, až bude připraveno. Do té doby další buildy
+nespouštět. Po potvrzení ověřit aktuální OS paměť a navázat sestavením,
+celou UI sérií a podmíněným make; hotové zdrojové kontroly neopakovat.
+Offline kit se vytvoří `node scripts/prepare-o1-offline.mjs` do nové složky.
+
 Nejnovější distribuce: [cílené nativní návraty 10/10 + make](../evals/r5-return-repeat-installer-2026-12-30.md),
 commit `d1a49e4`, produkt `333853ce…` včetně diagnostiky `c579afe`, payload 4/4.
 Nový test připravuje změny a opakuje jen backendový návrat; nezahrnuje UI ani

@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Příprava UI návratu a offline podklady — 30. prosince 2026
+
+- `c486275` odstraňuje druhou inicializaci pomocného runtime při UI návratu a dělá pravdivou hlášku částečného výsledku. Red 2 místo 1 → green 3/3 + 2/2 (idempotence, ruční změna, zrušení před actions.begin); UI 17/17, dotčené typy/lint a hranice závislostí 455/1704 PASS. [Důkazy a předání](docs/evals/r5-ui-preparation-offline-kit-2026-12-30.md).
+- Nový package blokovala paměť: OOM 1536 MB, explicitní heap limit 1024 MB a následně přerušená relace při sériovém pokusu 1536 MB. UI série ani make nezačaly. Autor uvolní paměť později; další buildy se do té doby nespouštějí. Poslední package/instalačka `333853ce…` tuto novou opravu neobsahují. Historická příčina 9/10 není určená.
+- Nezávisle hotový a ověřený `output/Codryn-O1-offline-eNfmWR.zip`: 31 souborů + manifest, počáteční fixture/lockfile, sedm označených historických snímků, postup a NOT_RUN formuláře. Reprodukovatelný skriptem `scripts/prepare-o1-offline.mjs`. Žádný model, instalátor ani osobní data v ZIPu. R4/R5 nejsou přijaté; orientační odhad kolem 70 % není akceptační metrika.
+
 ## Cílené návraty 10/10 a nová distribuce — 30. prosince 2026
 
 - [Nativní backendové návraty 10/10 PASS](docs/evals/r5-return-repeat-installer-2026-12-30.md), 45,62 s: explicitně připravené čtyři změny, skutečný Windows guard/SQLite audit, úplné bajty a Git index, žádný model/UI/testovací příkaz. Limit 10 s pokrývá samotný návrat, nikoli R3 přípravu/IPC. Není to nová celá fake série; historické 9/10 zůstává FAILED.

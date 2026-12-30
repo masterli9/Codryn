@@ -1,5 +1,10 @@
 # R5 — příprava první obhajoby
 
+Aktuálně: [oprava přípravy UI návratu a ověřený offline obhajobový balíček](evals/r5-ui-preparation-offline-kit-2026-12-30.md).
+Zdroj `c486275` má cílené zelené kontroly, nový package ale čeká na uvolnění
+paměti Windows autorem. Nová UI série ani make nezačaly. Offline ZIP s fixture,
+galerií a NOT_RUN formuláři je hotový; neznamená nové přijetí kritérií.
+
 Nejnověji: [cílené backendové návraty 10/10 a nový EXE/ZIP](evals/r5-return-repeat-installer-2026-12-30.md).
 Produkt `333853ce…`, distribuční commit `d1a49e4`, obsah archivů 4/4.
 Jde o připravené návraty bez UI/modelu a R3 přípravy, nikoli novou celou

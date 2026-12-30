@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-30",
+  "sourceCommit": "c486275",
+  "sourceHash": "19b40af953d5eac926af92a59392637ec0e0c849df6b4612c49f4806ebaaca98",
+  "backendLogs": [
+    {
+      "log": "r5-ui-revert-reuse-red-real-fee54428-6af7-4c64-bb89-89e0958c752e.log",
+      "exitCode": 1,
+      "expectedInitializations": 1,
+      "observedInitializations": 2,
+      "file": ".r3-artifacts/r5-ui-revert-reuse-red-real-fee54428-6af7-4c64-bb89-89e0958c752e.log",
+      "sha256": "9ea296653a256927ea89d9684b83b688df5b9938a7f51a8895219019176553ba"
+    },
+    {
+      "log": "r5-ui-revert-reuse-green-2774b552-977a-4b21-a135-9f7f30ba2744.log",
+      "exitCode": 0,
+      "passed": 3,
+      "skipped": 6,
+      "cases": [
+        "git",
+        "non-git",
+        "durable result after failed observation"
+      ],
+      "file": ".r3-artifacts/r5-ui-revert-reuse-green-2774b552-977a-4b21-a135-9f7f30ba2744.log",
+      "sha256": "430925b087b08ca40810c07960b0ce8b350edc2172c9f57b6dfcb9501acd5ef8"
+    },
+    {
+      "log": "r5-ui-revert-reuse-extra-89c52f74-06de-47c2-ae08-c4840fedda7c.log",
+      "exitCode": 0,
+      "passed": 2,
+      "skipped": 8,
+      "cases": [
+        "non-git including cancellation before actions.begin",
+        "stale view after manual edit, no action and identical edited bytes"
+      ],
+      "file": ".r3-artifacts/r5-ui-revert-reuse-extra-89c52f74-06de-47c2-ae08-c4840fedda7c.log",
+      "sha256": "18b42ac89689df13e3d73333677217888076cf5b910b63b1ebcec15537da4a05"
+    },
+    {
+      "log": "r5-ui-revert-reuse-types-74c45a9f-c2c5-48bd-93ed-8acd7bb1a6ad.log",
+      "exitCode": 0,
+      "file": ".r3-artifacts/r5-ui-revert-reuse-types-74c45a9f-c2c5-48bd-93ed-8acd7bb1a6ad.log",
+      "sha256": "396bb0543d72f08924bbf1afbe0ea01a976afd5788ea51493de5a24656b0bd32"
+    },
+    {
+      "log": "r5-ui-revert-reuse-lint-a6b4fa00-0eaa-4d14-9291-bd0bf4389248.log",
+      "exitCode": 0,
+      "file": ".r3-artifacts/r5-ui-revert-reuse-lint-a6b4fa00-0eaa-4d14-9291-bd0bf4389248.log",
+      "sha256": "dd2bd087f705b26fc0990c78cc6ecebefec1cce0d1135aaf1086b45f23c28555"
+    }
+  ],
+  "ui": {
+    "file": ".r3-artifacts/r5-ui-copy-green.json",
+    "sha256": "e7e432bd650fd8f44b33b80eba1f3dee3c0c0224f2e6a9e6a388bb18eba62d51",
+    "passed": 17
+  },
+  "checks": [
+    {
+      "name": "run-detail-tests",
+      "passed": true
+    },
+    {
+      "name": "desktop-types",
+      "passed": true
+    },
+    {
+      "name": "changed-lint",
+      "passed": true
+    },
+    {
+      "name": "dependency-boundaries",
+      "passed": true
+    }
+  ],
+  "buildAttempts": [
+    {
+      "schemaVersion": 1,
+      "startedAt": "2026-12-30T19:24:47.959Z",
+      "source": {
+        "branch": "codex/first-defense-finalization",
+        "commit": "c486275c84b15d865545e8d56703eb83b9f11527",
+        "baselines": {
+          "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+          "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+          "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+        }
+      },
+      "stages": [
+        {
+          "name": "package",
+          "passed": false,
+          "startedAt": "2026-12-30T19:24:48.478Z",
+          "error": "R3_GATE_EXIT_1",
+          "finishedAt": "2026-12-30T19:25:41.614Z"
+        }
+      ],
+      "passed": false,
+      "paidModelRequests": 0,
+      "fullSourceRegressionRepeated": false,
+      "error": "R3_GATE_EXIT_1",
+      "finishedAt": "2026-12-30T19:25:41.618Z"
+    },
+    {
+      "schemaVersion": 1,
+      "startedAt": "2026-12-30T19:29:51.589Z",
+      "source": {
+        "branch": "codex/first-defense-finalization",
+        "commit": "c486275c84b15d865545e8d56703eb83b9f11527",
+        "baselines": {
+          "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+          "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+          "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+        }
+      },
+      "stages": [
+        {
+          "name": "package",
+          "passed": false,
+          "startedAt": "2026-12-30T19:29:52.135Z",
+          "error": "R3_GATE_EXIT_1",
+          "finishedAt": "2026-12-30T19:31:16.147Z"
+        }
+      ],
+      "passed": false,
+      "paidModelRequests": 0,
+      "fullSourceRegressionRepeated": false,
+      "error": "R3_GATE_EXIT_1",
+      "finishedAt": "2026-12-30T19:31:16.149Z"
+    },
+    {
+      "schemaVersion": 1,
+      "startedAt": "2026-12-30T19:31:54.257Z",
+      "source": {
+        "branch": "codex/first-defense-finalization",
+        "commit": "c486275c84b15d865545e8d56703eb83b9f11527",
+        "baselines": {
+          "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+          "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+          "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+        }
+      },
+      "stages": [
+        {
+          "name": "package",
+          "passed": false,
+          "startedAt": "2026-12-30T19:31:54.800Z"
+        }
+      ],
+      "passed": false,
+      "paidModelRequests": 0,
+      "fullSourceRegressionRepeated": false,
+      "outcome": "interrupted; session gone and builder not present"
+    }
+  ],
+  "desktopSeriesStarted": false,
+  "makeRun": false,
+  "kit": {
+    "directory": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\output\\Codryn-O1-offline-eNfmWR",
+    "archive": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\output\\Codryn-O1-offline-eNfmWR.zip",
+    "bytes": 852892,
+    "sha256": "60a24ff1a5d4fca031157bcb87498a0275ac2d048c9439018d3aa1b68572631f",
+    "filesVerified": 31,
+    "apiRequests": 0
+  },
+  "kitManifest": {
+    "schemaVersion": 1,
+    "gallerySourceHash": "35c79ed39e7ff2da9828b3f0b2900de33a32745a932bd8e9f895ee1f124df22f",
+    "files": [
+      {
+        "path": "projekt/index.html",
+        "sha256": "49a494a4b509a7f9606049630d0a5e966c06b6be1df5a85600eeeb5ca4a4e310"
+      },
+      {
+        "path": "projekt/package.json",
+        "sha256": "1a0f3e3adc6ed8655a7ee2cb5a25cd2808484cd3112bcbe362ab1e5238aa9444"
+      },
+      {
+        "path": "projekt/src/main.tsx",
+        "sha256": "91eff91b0348e3d7a9c7807950a7d6d9d6bd796e26124cd9bffe76609175bd21"
+      },
+      {
+        "path": "projekt/src/price.test.ts",
+        "sha256": "8fc2eb06ac9b69bdf0b4ebb45ece1b53a4701f7e7df38168ab18030723a4a41c"
+      },
+      {
+        "path": "projekt/src/price.ts",
+        "sha256": "3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a"
+      },
+      {
+        "path": "projekt/src/PriceCard.test.tsx",
+        "sha256": "834890508ea3aff754115041a4659acc019a16b3bbfc9d8f74314648fc32dd88"
+      },
+      {
+        "path": "projekt/src/PriceCard.tsx",
+        "sha256": "8349acb9c4bb6d8a6939215549581961c975f08758432d000e9da172712a3637"
+      },
+      {
+        "path": "projekt/src/style.css",
+        "sha256": "53d32eaa4a414c8b997317f5b57ab212b9a6353b7342f822037e56da39f33468"
+      },
+      {
+        "path": "projekt/tsconfig.json",
+        "sha256": "b1c6276caf01b9bc2d4842cd4195acdde453b7510eaf840f1948a5c7da478c8b"
+      },
+      {
+        "path": "projekt/vitest.config.ts",
+        "sha256": "47631d42030be23b46a488ebbb2202b49b2bc59e1f11598ebe921a3046df5847"
+      },
+      {
+        "path": "projekt/package-lock.json",
+        "sha256": "4ef14953c7ea84a863e767328a49a6dbdaa2ffb7b49fcb2561247e4a688ef3bd"
+      },
+      {
+        "path": "zadani.json",
+        "sha256": "0e047a0b859fed97826c9cf2c981804c27811d80186287652417c4af4ccc6feb"
+      },
+      {
+        "path": "vychozi-otisky.json",
+        "sha256": "1999d4abacb0930f79dbe60dfe3b321b37bbdebe4cba70f997c74430186fd6c5"
+      },
+      {
+        "path": "zavislosti.md",
+        "sha256": "05da37ae68ddf3f40e0e5fea11c41f8f38a279c07d9e905fbf15f609001901a1"
+      },
+      {
+        "path": "snimky/01-question.png",
+        "sha256": "a359f1f96e84a8acedf573c2d2d80161bff4d1e7730a9105ffdad2e2f3ec3b77"
+      },
+      {
+        "path": "snimky/02-typecheck-permission.png",
+        "sha256": "ba6e29a7057cfc89fb24b5cfce5861efdc9d8bd000eda8f40c35fdc6e5a0fea8"
+      },
+      {
+        "path": "snimky/03-test-permission.png",
+        "sha256": "5bce977d68f80a3e0f13949147d059841277996fb95bb77d7b5e4bb55b6c3ee8"
+      },
+      {
+        "path": "snimky/04-verified-diff.png",
+        "sha256": "8b27b896f0109fe62556df325e25e6fe3c6fd944e68a36ecfc6185cb9248a656"
+      },
+      {
+        "path": "snimky/05-test-result.png",
+        "sha256": "0c6e298617dd16b8053f24225653bb75a3c9b041b54bf1f50f6c57018a76aa6d"
+      },
+      {
+        "path": "snimky/06-activity.png",
+        "sha256": "cc967c11d91c9a1db60435696713542c5170103f4a4458e556bd176b34e59dda"
+      },
+      {
+        "path": "snimky/07-returned.png",
+        "sha256": "f6e251071609fe11d1ee1ff3575f01ce8c56262862eb3ad4abfbaddc82c7c6a0"
+      },
+      {
+        "path": "snimky/manifest.json",
+        "sha256": "3d5666c7d340204ba2e6e4dfbf0de02d1a939e2ec70c2d206e9f202a5aec2644"
+      },
+      {
+        "path": "snimky/index.html",
+        "sha256": "20f20a69fad6d144bddb1db095ae8330f299430b1b5d7460eebc446d27a96c1a"
+      },
+      {
+        "path": "postup-prezentace.md",
+        "sha256": "bbf773adb3f4e5e34813d28254ccb476c2c9fa9abe66f79102b340c8fcf5b248"
+      },
+      {
+        "path": "index-dukazu.md",
+        "sha256": "7849983bc8d2cc3aca8a1715801c23a1f53d883bcc7438984deed6a69ae24248"
+      },
+      {
+        "path": "omezeni-historicke-9-z-10.md",
+        "sha256": "6518c0cfd2445b6a8cc5ba6e96dd38ffb0871e850dcf97721535bf8e433b1ec3"
+      },
+      {
+        "path": "dukaz-nativnich-navratu.md",
+        "sha256": "b00fe14eb9aecb6b911c03f788c6cb9730f01954244024fafe13b63d1b0465a4"
+      },
+      {
+        "path": "START.md",
+        "sha256": "5aa6576fa712154e634d92ec1442a524f650aff878dca5a8e7bb55f39e29d55c"
+      },
+      {
+        "path": "live-pet-pokusu.csv",
+        "sha256": "e9da1cc3bf2b67ebb755ee127753560c97da15485eef1050363541f35f798f0e"
+      },
+      {
+        "path": "tri-generalni-zkousky.csv",
+        "sha256": "c9a7829c41eb708a902609f2e6eb71e26cef741b5ef86287ff2858018777d276"
+      },
+      {
+        "path": "instalace-cisty-ucet.csv",
+        "sha256": "a289231b55e6cbd263236f0533d2de47a19f0a180bf1f17033141f5a16550d64"
+      }
+    ]
+  },
+  "paidModelRequests": 0,
+  "waitingForAuthorToFreeHostMemory": true,
+  "historicalRejectionCauseProven": false,
+  "r4WorktreeModified": false,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "unchangedPersonalFiles": [
+    [
+      "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc"
+    ],
+    [
+      "output/Codryn-konzultace-prosinec-2026.zip",
+      "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239"
+    ]
+  ]
+}
