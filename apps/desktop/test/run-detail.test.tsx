@@ -18,6 +18,23 @@ function changeView(workspaceRevision: number): R3ChangeView {
   };
 }
 
+it.each(['conflicted', 'recovery_required'] as const)('reports a partial return without inventing a foreign edit (%s)', async status => {
+  const read = vi.fn<() => Promise<unknown>>().mockResolvedValueOnce(changeView(1))
+    .mockResolvedValueOnce({ status, revertedIds: [id(44)], blockedIds: [id(43)] })
+    .mockResolvedValue(changeView(2));
+  const { show } = setup(read);
+  render(show({ ...snapshot(), changes }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Vrátit změnu' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Potvrdit návrat' }));
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toBe(status === 'conflicted'
+    ? 'Návrat se nepodařilo dokončit. Některé změny mohou být vrácené; načtěte aktuální detail.'
+    : 'Návrat vyžaduje bezpečnou obnovu.');
+  expect(alert.textContent).not.toContain('Novější obsah');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(read).toHaveBeenCalledTimes(3);
+});
+
 it('coalesces a burst of cursors and only enables actions for the latest diff', async () => {
   const first = Promise.withResolvers<R3ChangeView>(), latest = Promise.withResolvers<R3ChangeView>();
   const read = vi.fn<() => Promise<unknown>>().mockReturnValueOnce(first.promise).mockReturnValue(latest.promise);

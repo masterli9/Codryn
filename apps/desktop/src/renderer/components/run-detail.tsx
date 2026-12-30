@@ -77,7 +77,7 @@ export function RunDetail({client,snapshot,detail,busy,refresh,close}:{client:R3
       action.current=null;
       setConfirm(null);
       await reload();
-      if(!reads.disposed&&result.status!=='reverted')setError(result.status==='conflicted'?'Novější obsah byl zachován. Návrat je v konfliktu; načtěte aktuální detail.':'Návrat vyžaduje bezpečnou obnovu.');
+      if(!reads.disposed&&result.status!=='reverted')setError(result.status==='conflicted'?'Návrat se nepodařilo dokončit. Některé změny mohou být vrácené; načtěte aktuální detail.':'Návrat vyžaduje bezpečnou obnovu.');
     }catch(error){
       if(!reads.disposed)setError(error instanceof Error?error.message:'Návrat selhal.');
     }finally{

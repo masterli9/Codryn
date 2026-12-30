@@ -430,11 +430,39 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         } finally { release(); }
       }
     };
+    const readChangeView = async (
+      chat: Awaited<ReturnType<typeof chatOwner>>,
+      setId: string,
+      signal: AbortSignal,
+      runtime: Awaited<ReturnType<typeof utility>>
+    ) => {
+      const diffs = await filesystemEffect(chat.projectId, () => runtime.changes.diff.execute(setId, signal));
+      const entries = await journal.entries(setId);
+      const baseline = await new SqliteProjectBaselineStore(database).get(setId);
+      const safe = await safeText();
+      const set = database.prepare('SELECT state,next_sequence FROM change_sets WHERE id=?').get(setId);
+      if (!set) throw new Error('R3_NOT_FOUND');
+      return r3ChangeViewSchema.parse({
+        summary: { setId, entryCount: entries.length, recoveryRequired: set.state === 'recovery_required' },
+        observedSetSequence: Number(set.next_sequence) - 1,
+        workspaceRevision: (await workspace.current(chat.projectId)).revision,
+        entries: entries.map(entry => ({
+          id: entry.id, path: safe(entry.path), sequence: entry.sequence, kind: entry.kind, reversesId: entry.reversesId
+        })),
+        diffs: diffs.map(file => ({
+          ...file, path: safe(file.path), lines: file.lines.map(line => ({ ...line, text: safe(line.text) }))
+        })),
+        baseline: baseline.mode === 'non-git' ? baseline : {
+          mode: 'git', head: baseline.head, branch: baseline.branch, status: baseline.status, conflicts: baseline.conflicts
+        }
+      });
+    };
     const diff=async(chatId:string,setId:string,signal:AbortSignal)=>{
-      const {chat}=await setOwner(chatId,setId);await refresh(chat.projectId,signal);signal.throwIfAborted();const runtime=await utility(chat.projectId,signal);
-      try {const diffs=await filesystemEffect(chat.projectId,()=>runtime.changes.diff.execute(setId,signal)),entries=await journal.entries(setId),baseline=await new SqliteProjectBaselineStore(database).get(setId),safe=await safeText(),set=database.prepare('SELECT state,next_sequence FROM change_sets WHERE id=?').get(setId);if(!set)throw new Error('R3_NOT_FOUND');
-        return r3ChangeViewSchema.parse({summary:{setId,entryCount:entries.length,recoveryRequired:set.state==='recovery_required'},observedSetSequence:Number(set.next_sequence)-1,workspaceRevision:(await workspace.current(chat.projectId)).revision,entries:entries.map(e=>({id:e.id,path:safe(e.path),sequence:e.sequence,kind:e.kind,reversesId:e.reversesId})),diffs:diffs.map(file=>({...file,path:safe(file.path),lines:file.lines.map(line=>({...line,text:safe(line.text)}))})),baseline:baseline.mode==='non-git'?baseline:{mode:'git',head:baseline.head,branch:baseline.branch,status:baseline.status,conflicts:baseline.conflicts}});
-      }finally{runtime.close();}
+      const {chat}=await setOwner(chatId,setId);
+      await refresh(chat.projectId,signal);
+      const runtime=await utility(chat.projectId,signal);
+      try{return await readChangeView(chat,setId,signal,runtime);}
+      finally{runtime.close();}
     };
     const reverts=new Map<string,{digest:string;promise:Promise<ReturnType<typeof r3RevertResultSchema.parse>>}>();
     const revert=async(raw:R3RevertInput,signal:AbortSignal)=>{
@@ -444,9 +472,13 @@ export async function createR3Infrastructure(options:{userDataPath:string;runtim
         const {chat}=await setOwner(input.chatId,input.setId),release=lease(chat.projectId);try {
         if(manager.active(chat.projectId)||database.prepare("SELECT 1 FROM desktop_jobs WHERE project_id=? AND state IN ('queued','running','stopping')").get(chat.projectId))throw new Error('R3_PROJECT_BUSY');
         if((await ownedCommands.pending(chat.projectId)).length||(await journal.pending(chat.projectId)).length)throw new Error('R3_RECOVERY_REQUIRED');
-        const view=await diff(input.chatId,input.setId,signal);if(view.observedSetSequence!==input.expectedSetSequence||view.workspaceRevision!==input.expectedWorkspaceRevision)throw new Error('R3_STALE_VIEW');
-        await actions.begin(input,digest);const runtime=await utility(chat.projectId,signal);
+        await refresh(chat.projectId,signal);
+        const runtime=await utility(chat.projectId,signal);
         try {
+          const view=await readChangeView(chat,input.setId,signal,runtime);
+          if(view.observedSetSequence!==input.expectedSetSequence||view.workspaceRevision!==input.expectedWorkspaceRevision)throw new Error('R3_STALE_VIEW');
+          signal.throwIfAborted();
+          await actions.begin(input,digest);
           const result=r3RevertResultSchema.parse(await runtime.changes.revert.execute({setId:input.setId,requestId:input.requestId,...(input.entryId?{entryId:input.entryId}:{})},signal));
           // The persisted result is authoritative. The next snapshot or diff refreshes the workspace.
           await actions.finish(input.requestId,result);
