@@ -12,6 +12,7 @@ import { R2CommandRunner } from '../src/process/r2-command-runner.js';
 import { ProjectGitState } from '../src/git/project-git-state.js';
 import { openR0Database } from '../src/persistence/open-database.js';
 import { SqliteMutationJournal } from '../src/persistence/sqlite-mutation-journal.js';
+import { DatabaseSync } from 'node:sqlite';
 
 // Lifecycle regressions use deterministic OS boundaries; separate host suites prove guards/process ownership.
 function deterministicBoundaries(root: string) {
@@ -27,6 +28,35 @@ function deterministicBoundaries(root: string) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('R2 infrastructure model composition', () => {
+  it.each([
+    ['R2_GUARD_BROKEN', 'R2_GUARD_BROKEN'],
+    ['R2_CHANGE_ABORTED', 'R2_CHANGE_ABORTED'],
+    ['R2_SECRET_NOT_FOR_LOG', 'R2_MUTATION_FAILED']
+  ])('persists safe rejection diagnostics for a blocked return (%s)', async (failure, expected) => {
+    const fixture = await createR2Project('non-git');
+    deterministicBoundaries(fixture.root);
+    const infra = await createR2Infrastructure({ projectRoot: fixture.root, userDataPath: fixture.userData,
+      scenario: 'change-verify-return', permissionResponder: async () => 'allow_once' });
+    try {
+      const result = await infra.agentLoop.executeR2({ requestId: randomUUID(), projectRoot: fixture.root,
+        task: 'Repair sum', contextReferences: [], maxSteps: 8 }, new AbortController().signal);
+      if (!result.changeSetId) throw new Error('Expected change set');
+      const before = await readFile(`${fixture.root}/sum.mjs`);
+      vi.mocked(WindowsGuardedWriter.prototype.open).mockRejectedValue(new Error(failure));
+      expect(await infra.changes.revert.execute({ setId: result.changeSetId, requestId: randomUUID() }, new AbortController().signal))
+        .toMatchObject({ status: 'conflicted', revertedIds: [] });
+      expect(await readFile(`${fixture.root}/sum.mjs`)).toEqual(before);
+      const db = new DatabaseSync(`${fixture.userData}/codryn.sqlite`, { readOnly: true });
+      try {
+        const row = db.prepare('SELECT state,error_code,safe_result_json FROM tool_calls WHERE run_id=? AND tool_id=?').get(result.runId, 'change.revert');
+        expect(row).toMatchObject({ state: 'failed', error_code: expected });
+        expect(JSON.parse(String(row?.safe_result_json))).toEqual({ status: 'rejected', errorCode: expected });
+      } finally { db.close(); }
+      const events = await infra.eventStore.findBySessionId(result.runId);
+      expect(events.findLast(event => event.eventType === 'tool_call.failed')?.payload)
+        .toMatchObject({ toolId: 'change.revert', status: 'rejected', errorCode: expected });
+    } finally { infra.close(); await fixture.close(); }
+  });
   it('keeps an interrupted publication recoverable after the file was replaced but acknowledgement was lost', async () => {
     const fixture = await createR2Project('non-git');
     const controller = new AbortController();

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type {
   BlobStore,
@@ -157,6 +157,42 @@ describe('returnOrder', () => {
 });
 
 describe('RevertChanges', () => {
+  it.each([
+    ['R2_GUARD_BROKEN', 'R2_GUARD_BROKEN'],
+    ['R2_CHANGE_ABORTED', 'R2_CHANGE_ABORTED'],
+    ['R2_SECRET_NOT_FOR_LOG', 'R2_MUTATION_FAILED']
+  ])('audits a final rejected return safely and retains the three completed returns (%s)', async (failure, expected) => {
+    const before = new TextEncoder().encode('before\n'), after = new TextEncoder().encode('after\n');
+    const paths = ['src/PriceCard.tsx', 'src/price.ts', 'src/price.test.ts', 'src/PriceCard.test.tsx'] as const;
+    const originals = paths.map((path, i) => ({ ...entry(randomUUID(), i + 1, before, after), path }));
+    const f = fixture([...originals], after);
+    await f.blobs.put(before); await f.blobs.put(after);
+    const states = new Map(paths.map(path => [path, { bytes: new Uint8Array(after) }]));
+    const stateFor = (path: string) => {
+      const state = states.get(path as typeof paths[number]);
+      if (!state) throw new Error('Missing fixture state');
+      return state;
+    };
+    const audit: unknown[] = [];
+    let sequence = 4;
+    const result = await new RevertChanges({
+      ...f, hash, ids: { next: randomUUID },
+      changeSets: { ...f.changeSets, reserveSequence: async () => ++sequence },
+      files: { readHash: async path => hash(stateFor(path).bytes) },
+      writer: { open: async path => {
+        if (path === paths[0]) throw new Error(failure);
+        return new FixtureGuard(stateFor(path));
+      } },
+      finishAuditCall: async value => { audit.push(value); }
+    }).execute({ setId, requestId: randomUUID() }, new AbortController().signal);
+    expect(result).toEqual({ status: 'conflicted', revertedIds: originals.slice(1).reverse().map(e => e.id), blockedIds: [originals[0]?.id] });
+    expect(audit).toHaveLength(4);
+    expect(audit.at(-1)).toMatchObject({ status: 'rejected', errorCode: expected });
+    expect(audit.slice(0, 3)).toEqual(expect.arrayContaining(Array.from({ length: 3 }, () => expect.objectContaining({ status: 'applied' }))));
+    expect(stateFor(paths[0]).bytes).toEqual(after);
+    expect(paths.slice(1).every(path => hash(stateFor(path).bytes) === hash(before))).toBe(true);
+    expect(f.journal.intents).toHaveLength(3);
+  });
   it('rejects a foreign change set before reading files or changing either project', async () => {
     const a = new TextEncoder().encode('A');
     const b = new TextEncoder().encode('B');

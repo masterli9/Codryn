@@ -308,7 +308,7 @@ export async function createR2Infrastructure(options: {
           };
           await toolCalls.createWithInitialEvent(call, auditEvent(ids, clock, runId, requestId, callId));
         },
-        finishAuditCall:async({callId,runId,requestId,status})=>{const now=clock.now(),to=status==='applied'?'succeeded':'failed';await toolCalls.transitionWithEvent({callId,from:'running',to,updatedAt:now,safeResult:{status},event:{...auditEvent(ids,clock,runId,requestId,callId),eventType:`tool_call.${to}`,payload:{callId,toolId:'change.revert',status}}});}
+        finishAuditCall:async({callId,runId,requestId,status,errorCode})=>{const now=clock.now(),to=status==='applied'?'succeeded':'failed',failure=errorCode===undefined?{}:{errorCode};await toolCalls.transitionWithEvent({callId,from:'running',to,updatedAt:now,safeResult:{status,...failure},...failure,event:{...auditEvent(ids,clock,runId,requestId,callId),eventType:`tool_call.${to}`,payload:{callId,toolId:'change.revert',status,...failure}}});}
       });
     const changes = {
       diff: new GetChangeDiff({ journal, blobs, files: fileHashes }),

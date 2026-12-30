@@ -17,8 +17,24 @@ export interface RevertChangesDependencies extends Omit<PublishMutationDependenc
   files: FileHashReader;
   changeSets: ChangeSetStore;
   createAuditCall?: (input: { callId: string; runId: string; projectId: string; requestId: string }) => Promise<void>;
-  finishAuditCall?: (input:{callId:string;runId:string;requestId:string;status:'applied'|'rejected'|'recovery_required'})=>Promise<void>;
+  finishAuditCall?: (input:{callId:string;runId:string;requestId:string;status:'applied'|'rejected'|'recovery_required';errorCode?:string})=>Promise<void>;
 }
+
+// Rejection strings are not trusted log text. Persist only this closed vocabulary.
+const rejectionCodes = new Set([
+  'R2_MUTATION_FAILED', 'R2_CHANGE_ABORTED', 'R2_MUTATION_AFTER_HASH_MISMATCH',
+  'R2_PATCH_STALE', 'R2_PATCH_FILE_TOO_LARGE', 'R2_PATCH_HASH_INVALID',
+  'R2_PATCH_BEFORE_BLOB_MISMATCH', 'R2_PATCH_AFTER_BLOB_MISMATCH',
+  'R2_FILE_NOT_FOUND', 'R2_FILE_NOT_REGULAR', 'R2_ROOT_NOT_ABSOLUTE',
+  'R2_PATH_INVALID', 'R2_PATH_SENSITIVE', 'R2_PATH_NOT_DIRECTORY',
+  'R2_PATH_OUTSIDE_ROOT', 'R2_PATH_REPARSE', 'R2_PATH_HARDLINK',
+  'R2_GUARD_BROKEN', 'R2_GUARD_PARENT_CHANGED', 'R2_GUARD_UNSUPPORTED',
+  'R2_GUARD_WORKER_EXITED', 'R2_GUARD_TIMEOUT', 'R2_GUARD_TIMEOUT_INVALID',
+  'R2_GUARD_TERMINATION_FAILED', 'R2_GUARD_PROTOCOL_INVALID', 'R2_GUARD_OPERATION_FAILED',
+  'R2_GUARD_CLOSED', 'R2_GUARD_CLOSE_FAILED', 'R2_GUARD_BUSY',
+  'R2_GUARD_ALREADY_PUBLISHED', 'R2_GUARD_ALREADY_PUBLISHING',
+  'R2_GUARD_NOT_PUBLISHING', 'R2_GUARD_COMMAND_INVALID'
+]);
 
 export function returnOrder(entries: readonly ChangeEntry[]): readonly ChangeEntry[] {
   return [...entries].sort((left, right) => right.sequence - left.sequence);
@@ -89,7 +105,8 @@ export class RevertChanges {
         kind: 'revert',
         reversesId: original.id
       }, { projectId: original.projectId, runId: original.runId, callId }, signal);
-      await this.dependencies.finishAuditCall?.({callId,runId:original.runId,requestId,status:result.status});
+      await this.dependencies.finishAuditCall?.({callId,runId:original.runId,requestId,status:result.status,
+        ...(result.status==='rejected'?{errorCode:rejectionCodes.has(result.code)?result.code:'R2_MUTATION_FAILED'}:{})});
       if (result.status === 'applied') {
         revertedIds.push(original.id);
         continue;

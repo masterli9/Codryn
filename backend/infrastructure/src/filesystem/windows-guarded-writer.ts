@@ -77,6 +77,11 @@ class GuardWorker {
     child.on('error', (error) => this.reject(error));
     child.on('exit', () => {
       this.exited = true;
+    });
+    // exit can precede the final stdout chunk carrying a structured error.
+    // Only close confirms that stdout has drained; preserve its specific code.
+    child.on('close', () => {
+      this.exited = true;
       this.reject(fail('R2_GUARD_WORKER_EXITED'));
     });
   }
