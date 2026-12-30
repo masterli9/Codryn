@@ -1,5 +1,12 @@
 # O1 — postup předvádějícího
 
+Nejnovější pokyn: další instalačka až po dokončení/integraci R4 a ověření
+společného kandidáta. R4/R5 nejsou přijaté. Pro obsluhu viz
+[uživatelská příručka](o1-user-guide.md), pro převzetí důkazů
+[všech 26 povinných kritérií](o1-mandatory-acceptance-checklist.md).
+Starší výsledky níže zůstávají datovanými podklady, nikoli doporučením
+použít zastaralý instalátor při konečné obhajobě.
+
 Aktualizace 30. prosince: [aktuální série FAILED 9/10](../evals/r5-current-ten-failed-2026-12-30.md)
 zachytila částečný návrat 3/4 a konflikt `PriceCard.tsx`. Současný balíček
 není přijatý demonstrační kandidát. Nová instalačka nevznikla; při konfliktu
@@ -15,9 +22,10 @@ instalačním ověřením je potřeba nová distribuce ze společné linie.
 
 ## Příprava před prezentací
 
-1. Použít společný distribuční kandidát produktu `35c79ed3…` z
-   [ověřeného přebalení](../evals/r5-repack-desktop-2026-12-29.md).
-   Instalační EXE dosud nebyl spuštěn. Čistý testovací účet Windows 11
+1. Pro konečnou zkoušku použít až finální společný distribuční kandidát
+   s doloženým původem a shodou s ověřeným balíčkem. Starší produkt
+   `35c79ed3…` není aktuálním kandidátem. Instalační EXE dosud nebyl spuštěn.
+   Čistý testovací účet Windows 11
    ověřuje chybějící závislosti a nastavení; nevyžaduje reinstalaci OS.
 2. Připravit samostatnou kopii `tests/support/fixtures/r5-price-card/initial/`
    mimo zdrojový strom, přidat lockfile a nainstalovat podle

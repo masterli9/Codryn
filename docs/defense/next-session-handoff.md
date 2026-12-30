@@ -1,5 +1,18 @@
 # Předání pro další dokončení obhajoby
 
+## Nejnovější hranice práce od autora
+
+Pokračovat jen v R5 nezávislém na R4; do R4 ani jejího worktree nezasahovat.
+Další instalačku nechat až na konec po integraci a ověření společného kandidáta.
+Staré dočasné orchestrátory s automatickým make proto nespouštět beze změny.
+Uvolnění paměti autor oznámí později; do té doby žádné další buildy.
+Hotové kontroly neopakovat. Žádné placené požadavky bez konkrétního souhlasu.
+
+Připraveno nezávisle: [uživatelská příručka](o1-user-guide.md) a
+[kontrolní seznam všech 26 povinných kritérií](o1-mandatory-acceptance-checklist.md).
+Nejde o přijetí R4/R5. Offline ZIP je starší datovaná kopie a tyto nové dokumenty
+neobsahuje; nebyl znovu generován.
+
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
@@ -8,7 +21,8 @@ a pravdivá hláška částečného výsledku. [Zelené cílené kontroly a offl
 Nový package není dokončený; celý UI10/10 ani make nezačaly. Autor zatím
 nemůže uvolnit paměť a sám napíše, až bude připraveno. Do té doby další buildy
 nespouštět. Po potvrzení ověřit aktuální OS paměť a navázat sestavením,
-celou UI sérií a podmíněným make; hotové zdrojové kontroly neopakovat.
+ověřením zbývajícího UI toku; make až na konci podle novějšího pokynu výše.
+Hotové zdrojové kontroly neopakovat.
 Offline kit se vytvoří `node scripts/prepare-o1-offline.mjs` do nové složky.
 
 Nejnovější distribuce: [cílené nativní návraty 10/10 + make](../evals/r5-return-repeat-installer-2026-12-30.md),

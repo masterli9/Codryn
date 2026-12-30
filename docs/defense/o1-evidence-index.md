@@ -1,5 +1,22 @@
 # O1 — index aktuálních důkazů
 
+## Nejnovější stav a úplnost
+
+[Úplný kontrolní seznam 26 povinných kritérií](o1-mandatory-acceptance-checklist.md)
+odděluje dílčí důkazy, neprovedené zkoušky a body k převzetí z R4.
+[Uživatelská příručka](o1-user-guide.md) doplňuje povinné podklady PRD §17.1.
+Tabulka níže je historický dílčí index, nikoli aktuální akceptační výsledek.
+
+Nejnovější oprava `c486275` má [cílené zdrojové kontroly](../evals/r5-ui-preparation-offline-kit-2026-12-30.md),
+ale nemá dokončený nový package. Poslední produkt `333853ce…` má
+[celý UI průchod 1/1](../evals/r5-low-memory-return-2026-12-30.md) a
+[nativní návraty 10/10 i distribuci](../evals/r5-return-repeat-installer-2026-12-30.md).
+Nativní test není nová celá fake série. Příčina historického odmítnutí
+`PriceCard.tsx` není prokázaná. R4/R5 nejsou přijaté; další instalačka až na konci.
+Níže uvedené starší výroky „nový make neproběhl“ platí k okamžiku daného záznamu.
+
+## Historický dílčí index
+
 Aktualizace 30. prosince: [současná běžná série](../evals/r5-current-ten-failed-2026-12-30.md)
 selhala **9/10** na čtvrtém návratu (`PriceCard.tsx`, skutečný konflikt).
 Nový make neproběhl; opakovatelnost aktuálního produktu zůstává otevřená.

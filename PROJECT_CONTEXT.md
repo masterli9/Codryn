@@ -1,5 +1,21 @@
 # Kontext projektu – maturitní práce
 
+## Nezávislé podklady R5 a konečné balení
+
+- Autor nyní požaduje pouze práci R5 nezávislou na R4, bez zásahu do R4/worktree.
+  Další instalačka až na konci po integraci a ověření společného kandidáta;
+  starý plán automatického make po UI sérii je tím překonaný. Do oznámení
+  uvolněné paměti žádné další buildy, hotové kontroly neopakovat.
+- [Uživatelská příručka](docs/defense/o1-user-guide.md) pokrývá instalaci,
+  vlastní klíč, souhlas, oprávnění, návrat a diagnostiku. [Úplný checklist](docs/defense/o1-mandatory-acceptance-checklist.md)
+  pokrývá všech 26 povinných AC, ale nezavírá R4 ani nepřenáší historické důkazy
+  na nový zdroj. Finální matice všech M/O1 požadavků a praktická přijetí zbývají.
+  Offline ZIP z předchozího kroku tyto pozdější dokumenty neobsahuje.
+- Kontrola tohoto dokumentačního celku: checklist přesně odpovídá 26 povinným
+  AC v PRD (bez rozdílů/duplicit), 113 místních odkazů existuje, `git diff --check`
+  prošel. Runtime, typy, lint ani závislosti se neměnily; jejich dřívější kontroly
+  se neopakovaly a žádný nový aplikační výsledek se netvrdí.
+
 ## Příprava UI návratu a offline podklady — 30. prosince 2026
 
 - `c486275` odstraňuje druhou inicializaci pomocného runtime při UI návratu a dělá pravdivou hlášku částečného výsledku. Red 2 místo 1 → green 3/3 + 2/2 (idempotence, ruční změna, zrušení před actions.begin); UI 17/17, dotčené typy/lint a hranice závislostí 455/1704 PASS. [Důkazy a předání](docs/evals/r5-ui-preparation-offline-kit-2026-12-30.md).
