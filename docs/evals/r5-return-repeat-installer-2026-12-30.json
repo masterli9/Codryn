@@ -1,0 +1,500 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-30",
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "d1a49e4d4eaa6c0c55cc290549eeec53c931363c",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+    "asarHash": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+    "sourceHash": "333853ce8e051d861c1fd89e70d82b5eea4745fd92235c906908a76aec187f9e"
+  },
+  "passed": true,
+  "provenance": {
+    "schemaVersion": 1,
+    "startedAt": "2026-12-30T19:09:29.628Z",
+    "finishedAt": "2026-12-30T19:12:23.471Z",
+    "branch": "codex/first-defense-finalization",
+    "commit": "d1a49e4d4eaa6c0c55cc290549eeec53c931363c",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    },
+    "sourceHash": "333853ce8e051d861c1fd89e70d82b5eea4745fd92235c906908a76aec187f9e",
+    "exeHash": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+    "asarHash": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+    "artifacts": [
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+        "bytes": 155283456,
+        "sha256": "e4066512aba2cc8cd4f8b234395faa734eb65dcf5b5fdd8820acf026eee2e732"
+      },
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+        "bytes": 154557715,
+        "sha256": "2f6175dee14fda4fb7aed5a96983ca4efbdc45c2cf997e760118edabefbef3ae"
+      },
+      {
+        "path": "apps/desktop/out/make/squirrel.windows/x64/RELEASES",
+        "bytes": 77,
+        "sha256": "2e6afd167cfc8053f79a1d5e4ad85b0200933e96e3f54b87104dc7cc2d52027d"
+      },
+      {
+        "path": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+        "bytes": 160265431,
+        "sha256": "def40b43134b767cd26d69ed4710b45decbd014401798d0fa73c8fa6b5d9eaa1"
+      }
+    ]
+  },
+  "payload": [
+    {
+      "matchesPackage": true,
+      "sha256": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+      "archive": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "entry": "Codryn.exe"
+    },
+    {
+      "matchesPackage": true,
+      "sha256": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+      "archive": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "entry": "resources/app.asar"
+    },
+    {
+      "matchesPackage": true,
+      "sha256": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+      "archive": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+      "entry": "lib/net45/Codryn.exe"
+    },
+    {
+      "matchesPackage": true,
+      "sha256": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+      "archive": "apps/desktop/out/make/squirrel.windows/x64/codryn-0.0.0-full.nupkg",
+      "entry": "lib/net45/resources/app.asar"
+    }
+  ],
+  "finalBuild": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "aa86eae47bc36465c2f7f73a5a3b17722c59ce40a3ba3bf67e3ab66910d29c49",
+    "asarHash": "0333136bb5d81bec8c8bb855271ae8263806e105da5be20a77cbf27598302e41",
+    "sourceHash": "333853ce8e051d861c1fd89e70d82b5eea4745fd92235c906908a76aec187f9e"
+  },
+  "scope": "source backend native return only; explicitly prepared changed fixture; excludes UI/model/R3 preparation/IPC",
+  "test": {
+    "file": ".r3-artifacts/r5-return-only-series.json",
+    "sha256": "eb86e7e5c8408dc8f68fe50e9c7e09d48b616b29035af0ba4f1c67aa382ac062",
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "attempts": [
+      {
+        "file": ".r3-artifacts/r5-return-only-1.json",
+        "sha256": "ffcdaa7184ecdfbb9d640489a80717641065d0d9fab98ccec53886c4bb77ccbf",
+        "attempt": 1,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "67aa72ef-c3f4-4c74-b9a7-a98186ff3057",
+            "99db1c6d-3640-4fbe-9d81-5c942c7556e5",
+            "3782cd51-7920-4f9c-84a4-dc5fa247913d",
+            "301df270-e55d-43a5-8e63-34090d5fbad7"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 4259
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-2.json",
+        "sha256": "c1daef2704e5f6ee4183078867041db443a3cb031e92d93e4a11532f812cf262",
+        "attempt": 2,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "a1ed6ed3-aed9-4780-a7f5-5796a0ebd4a4",
+            "7386a39b-f0b9-4a60-ae58-701aed20f331",
+            "826fb3f0-d7ba-49a2-9942-d3fb9bbb9956",
+            "3db7d381-327b-4000-835b-5f13984f2bc2"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3123
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-3.json",
+        "sha256": "e16ebc32d61c82374aa7877992de83144ce966ff1ebb592ed6a2aa1919dafa84",
+        "attempt": 3,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "af3d7794-abb8-4c02-b0f4-e8655d6725ac",
+            "825b84c2-310c-4323-bc4c-8c40f23eb4f5",
+            "9b87f4cf-f406-44df-95d8-e62e3183b24c",
+            "4f601f11-271d-4c19-8fa5-5bace36d089e"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3275
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-4.json",
+        "sha256": "e504f2c5da7d84ed087f008b5f4f7b5f693c9fabbd0e3f78af9fb6a5baf1803d",
+        "attempt": 4,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "e970270b-8a86-4875-98d7-adc959a42c8f",
+            "cde5bdd7-ec7a-4c1c-8657-cc486546689b",
+            "e4843804-4a61-4bcc-a187-862c2fcbe809",
+            "5705ae3f-15ef-4f26-a5e2-11df85214723"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3137
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-5.json",
+        "sha256": "cc07126da9089342481a70f4836e92f1b43afed16773a73f7c8d0a3695f3e2e8",
+        "attempt": 5,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "87d95b48-ca8d-4a57-9ac0-1fc2e98d1d5b",
+            "17a35791-6d8d-4294-a1c9-fbc8d266ec45",
+            "f5b12a0b-1023-4fab-8ee7-3f91409e2567",
+            "23e31698-3c33-405f-bd69-57cf75aba8a1"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3161
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-6.json",
+        "sha256": "2c88a1b80becb40a40116da380605913ed6c7b269302cce9a5223b4bac26c031",
+        "attempt": 6,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "35bbd622-f13d-48a5-a853-6556dbc5464b",
+            "c49cebd4-ea8a-4d00-84e0-528c84343ac0",
+            "7fbdf20e-0292-4541-b40c-8a4bb13acbfe",
+            "fbd9f088-b9a4-4f5f-a61d-68658c99253d"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3904
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-7.json",
+        "sha256": "6bf150b59967ce781ac898b0c9fe1e80887c1b6a7b3a3726b995d8c18e61758b",
+        "attempt": 7,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "c4cc5a2c-b545-4a2b-881a-adfb89d9974e",
+            "fc516afd-f897-4e66-8127-c60c46a4fafb",
+            "8c72ae81-741e-45f0-9e63-300bf2f6b1f9",
+            "6e99b20a-8104-401c-b4bb-dabd7c85e94f"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3894
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-8.json",
+        "sha256": "10c09c2bebac3d56100a1f7ce9a2e1ef87452a7b70c079afc644542cbda3ebee",
+        "attempt": 8,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "307f6bc5-2332-45dc-bcad-146c49cb803d",
+            "3582c1e3-7d96-497a-a3fd-d445a7f31004",
+            "0c9bd10c-f6e6-480c-b8b6-0aa1bcb3eeef",
+            "73924136-3be9-4fa6-9d74-90349b2ec11d"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3753
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-9.json",
+        "sha256": "20a166fc73d26d6d716aa4d078b25c0d916eef38a6846f470fe07cf99592adb8",
+        "attempt": 9,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "e9d0c673-f5a2-49c2-9947-b54ffc33e550",
+            "32d702e7-477e-44a4-9caa-af9840d4da30",
+            "c3a6a33d-f104-452d-9a6c-1fce20e0e24b",
+            "90fc4ade-45b1-4fe1-b2f7-52ce531b71ae"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3453
+      },
+      {
+        "file": ".r3-artifacts/r5-return-only-10.json",
+        "sha256": "bacbd42246c85f8f67f44daa50bc4887e2d17e4886b3f72ae6d1fe1363f0b97d",
+        "attempt": 10,
+        "result": {
+          "status": "reverted",
+          "revertedIds": [
+            "44240f50-4578-4e24-b0e5-1a2c00be1416",
+            "0c069534-e399-449e-95a2-cc0cefed8273",
+            "76856db6-14cd-4bb1-b364-b8df1731a4d8",
+            "84f8e670-b393-431a-9039-c535ea26804e"
+          ],
+          "blockedIds": []
+        },
+        "audit": [
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          },
+          {
+            "state": "succeeded",
+            "error_code": null,
+            "safe_result_json": "{\"status\":\"applied\"}"
+          }
+        ],
+        "durationMs": 3464
+      }
+    ]
+  },
+  "installerExecuted": false,
+  "fullFakeSeriesRepeated": false,
+  "otherChecksRepeated": false,
+  "paidModelRequests": 0,
+  "historicalWholeScenarioStatus": "failed 9/10",
+  "historicalRejectionCauseProven": false,
+  "r4WorktreeModified": false,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "unchangedPersonalFiles": [
+    [
+      "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc"
+    ],
+    [
+      "output/Codryn-konzultace-prosinec-2026.zip",
+      "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239"
+    ]
+  ]
+}

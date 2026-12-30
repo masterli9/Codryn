@@ -1,5 +1,11 @@
 # R5 — příprava první obhajoby
 
+Nejnověji: [cílené backendové návraty 10/10 a nový EXE/ZIP](evals/r5-return-repeat-installer-2026-12-30.md).
+Produkt `333853ce…`, distribuční commit `d1a49e4`, obsah archivů 4/4.
+Jde o připravené návraty bez UI/modelu a R3 přípravy, nikoli novou celou
+fake sérii. Historické 9/10 zůstává FAILED. Instalátor se nespouštěl;
+R4/R5 nejsou přijaté. Hotové sady se neopakovaly.
+
 Aktuálně: [úspornější package a jeden návrat PASS](evals/r5-low-memory-return-2026-12-30.md).
 Produkt `333853ce…` již obsahuje diagnostiku `c579afe`; běžný fake 1/1
 potvrdil úplný návrat včetně PriceCard.tsx a Git indexu. Historická série

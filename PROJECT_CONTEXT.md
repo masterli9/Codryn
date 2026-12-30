@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Cílené návraty 10/10 a nová distribuce — 30. prosince 2026
+
+- [Nativní backendové návraty 10/10 PASS](docs/evals/r5-return-repeat-installer-2026-12-30.md), 45,62 s: explicitně připravené čtyři změny, skutečný Windows guard/SQLite audit, úplné bajty a Git index, žádný model/UI/testovací příkaz. Limit 10 s pokrývá samotný návrat, nikoli R3 přípravu/IPC. Není to nová celá fake série; historické 9/10 zůstává FAILED.
+- Nový EXE/ZIP z `npm run make`, commit `d1a49e4`, produkt `333853ce…` s diagnostikou `c579afe`. EXE/ASAR v ZIPu a NUPKG souhlasí 4/4; Setup `e4066512…`, ZIP `def40b43…`. Instalační EXE nebyl spuštěn. Ostatní hotové kontroly a package se neopakovaly.
+- R4/R5 nejsou přijaté. Nová distribuce již obsahuje diagnostiku, ale neprokazuje odstranění historického selhání celého UI toku. Bez placených požadavků a zásahu do R4 nebo uživatelských souborů.
+
 ## Úspornější sestavení a cílený návrat — 30. prosince 2026
 
 - [Package a desktop 1/1 PASS](docs/evals/r5-low-memory-return-2026-12-30.md): zdroj `3322849` včetně diagnostiky `c579afe`, produkt `333853ce…`. Dočasně jedna hlášená CPU pro minifikátor, Node halda 1536 MB a dva libuv pracovníci umožnili dokončit běžný package; produkční konfigurace ani zdroje se neměnily. Limity platily jen při sestavení, ne v desktopovém testu.

@@ -3,6 +3,12 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Nejnovější distribuce: [cílené nativní návraty 10/10 + make](../evals/r5-return-repeat-installer-2026-12-30.md),
+commit `d1a49e4`, produkt `333853ce…` včetně diagnostiky `c579afe`, payload 4/4.
+Nový test připravuje změny a opakuje jen backendový návrat; nezahrnuje UI ani
+R3 diff/refresh/IPC. Historických 9/10 nepřeznačovat. Instalace se nespouštěla.
+Další práci zaměřit na zbývající celý UI tok a R4, ne na opakování těchto sad.
+
 Paměťová překážka package byla překonána [dočasným omezením minifikačních pracovníků](../evals/r5-low-memory-return-2026-12-30.md).
 Aktuální package `333853ce…` z `3322849` obsahuje `c579afe`; jeden běžný
 PriceCard průchod prošel 1/1 včetně úplného návratu a Git indexu. Hotové
