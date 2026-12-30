@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-30",
+  "sourceCommit": "c579afe",
+  "sourceHash": "333853ce8e051d861c1fd89e70d82b5eea4745fd92235c906908a76aec187f9e",
+  "tests": [
+    {
+      "file": ".r3-artifacts/r5-revert-audit-red-v2.json",
+      "sha256": "820f279d5b40ab87c69d4d20f99f290ed17c719800d9ace8c7f8bfe0f5f3047c",
+      "passed": 5,
+      "failed": 3,
+      "filtered": 0
+    },
+    {
+      "file": ".r3-artifacts/r5-guard-protocol-red.json",
+      "sha256": "16c15b39a0d888136e4237639a995843ff300d4f469e6f2d7c2f9bf2f2f35b73",
+      "passed": 1,
+      "failed": 1,
+      "filtered": 0
+    },
+    {
+      "file": ".r3-artifacts/r5-revert-audit-green.json",
+      "sha256": "a732d366a9e4f5cab1f4aea1594cb5f16e4ff78cf0304700fe068e5fc5c76081",
+      "passed": 8,
+      "failed": 0,
+      "filtered": 0
+    },
+    {
+      "file": ".r3-artifacts/r5-revert-audit-final.json",
+      "sha256": "9479665dd4a0003f8d74604decad47e5b49dc358f52600b27e464f22ef91e4cb",
+      "passed": 3,
+      "failed": 0,
+      "filtered": 5
+    },
+    {
+      "file": ".r3-artifacts/r5-guard-protocol-green.json",
+      "sha256": "934477af1d094332bfb4474efb2dd82ffcfeba4e4126617477b17192a8fb9a72",
+      "passed": 2,
+      "failed": 0,
+      "filtered": 0
+    },
+    {
+      "file": ".r3-artifacts/r5-revert-audit-integration.json",
+      "sha256": "2389dbb7175529caa0f0b94da6b0b9dab5a420ef7f2891ea3f2abfe1ab11d512",
+      "passed": 3,
+      "failed": 0,
+      "filtered": 18
+    },
+    {
+      "file": ".r3-artifacts/r5-revert-native-check.json",
+      "sha256": "f064e99e82a81b2b5b45f8c10f84e7639d783d3bd7acd8660d8fe1557ea8f0f5",
+      "passed": 2,
+      "failed": 0,
+      "filtered": 11
+    }
+  ],
+  "checks": {
+    "coreTypes": "passed",
+    "infrastructureTypes": "passed",
+    "correctedLint": "passed",
+    "boundaries": {
+      "outcome": "passed",
+      "modules": 357,
+      "dependencies": 1440
+    },
+    "correctedChecksLog": ".r3-artifacts/r5-revert-native-check.log",
+    "correctedChecksLogHash": "197c6331603ffcae6a48d784180b0c5aa5cd64c13d5030921f2c1bd5bc44325d"
+  },
+  "packagedBuild": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "0a0eff5f0eed73860950a2a0aea7bb68a3cffef18de698f44970ef3f5d621cae",
+    "asarHash": "47ef3a4fb99a22be3dba7859f2ae982fe91a23d96792a19ddd8436b2d20fff0c",
+    "sourceHash": "f00015fb98277e7ef5a20f241c9ea497e26b28ae501e5ff094e2089a500f0411"
+  },
+  "packageContainsFix": false,
+  "failedBuildRuns": [
+    {
+      "file": ".r3-artifacts/r5-revert-diagnostic-desktop-run.json",
+      "sha256": "937a7f00baee50d56403d8b406dd8b5f9f7c23207f7c4b2db649551dee5eba74",
+      "sourceCommit": "c579afe",
+      "passed": false,
+      "stages": [],
+      "paidModelRequests": 0,
+      "fullSeriesRepeated": false,
+      "error": "R3_GATE_EXIT_1",
+      "profiles": []
+    },
+    {
+      "file": ".r3-artifacts/r5-revert-diagnostic-desktop-run-v3.json",
+      "sha256": "937a7f00baee50d56403d8b406dd8b5f9f7c23207f7c4b2db649551dee5eba74",
+      "sourceCommit": "c579afe",
+      "passed": false,
+      "stages": [],
+      "paidModelRequests": 0,
+      "fullSeriesRepeated": false,
+      "error": "R3_GATE_EXIT_1",
+      "profiles": []
+    }
+  ],
+  "packageFailure": "OutOfMemory in PowerShell host and V8 compilation; latter npm exit 134",
+  "desktopRun": false,
+  "wholeSeriesRepeated": false,
+  "makeRun": false,
+  "paidModelRequests": 0,
+  "historicalPriceCardRejectionCauseProven": false,
+  "historicalTenRunSeriesStatus": "failed: 9 passed / 1 failed",
+  "fixes": [
+    "closed-vocabulary error_code persisted in revert tool call, result and event",
+    "worker exit no longer masks trailing structured stdout error"
+  ],
+  "r4WorktreeModified": false,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "unchangedPersonalFiles": [
+    {
+      "file": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc"
+    },
+    {
+      "file": "output/Codryn-konzultace-prosinec-2026.zip",
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239"
+    }
+  ]
+}

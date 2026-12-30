@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Diagnostika návratu — 30. prosince 2026, `c579afe`
+
+- [Opravy a ověření](docs/evals/r5-revert-diagnostics-2026-12-30.md): bezpečný kód odmítnutí se nově ukládá do SQLite auditu/události; GuardWorker dočítá stdout po `exit` a nepřepisuje konkrétní odpověď obecnou chybou. Obě chyby mají platný red/green test. Finální regrese 3/3, protokol 2/2, SQLite 3/3 a skutečný Windows guard 2/2; dotčené typy/lint a hranice závislostí prošly. Neznámý text se neloguje, ochrany ani limity se nemění.
+- Nový package se nedokončil: první pokus narazil na OutOfMemory hostitelského PowerShellu, jediný opakovaný build přes cmd na V8 out-of-memory / exit 134. Desktopový případ nezačal. Další buildy se nespouštěly, cizí procesy se neukončovaly. Package `f00015fb…` ani stará instalačka novou opravu neobsahují.
+- Historické 9/10 zůstává FAILED a jeho přesná příčina není prokázaná. Další krok je po vyřešení paměťové překážky jediný diagnostický package a cílený návrat s novým auditem; nikoli celá série. R4/R5 nejsou přijaté. Placené požadavky ani zásah do R4 neproběhly.
+
 ## Aktuální fake série selhala 9/10 — 30. prosince 2026
 
 - [Jedna běžná série na `f00015fb…`](docs/evals/r5-current-ten-failed-2026-12-30.md): **9 passed / 1 failed / 0 skipped**, bez sondy, ručního resetu a náhradních pokusů. Devět úplných návratů; desátý skončil skutečným konfliktem po třech ze čtyř návratů, blokované `src/PriceCard.tsx`. Nejde pouze o načtení přehledu. DB i snímek jsou zachované; bajty a Git stav desátého případu se již neověřily.

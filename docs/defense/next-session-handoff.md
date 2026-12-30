@@ -3,6 +3,13 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Novější zdroj `c579afe`: [bezpečná diagnostika návratu a drain stdout workeru](../evals/r5-revert-diagnostics-2026-12-30.md).
+Cílené testy a dotčené statické kontroly prošly. Dva skutečné pokusy o nový
+package skončily na nedostatku paměti (PowerShell, následně V8 exit 134).
+Žádný nový desktopový případ nezačal. Staré package/installer opravu neobsahují.
+Po vyřešení paměťové překážky navázat pouze sestavením a jedním cíleným návratem;
+hotové testy ani sérii 10/10 neopakovat bez nové příčiny.
+
 Nejnovější R5 důkaz 30. prosince: [série `f00015fb…` FAILED 9/10](../evals/r5-current-ten-failed-2026-12-30.md).
 Desátý návrat skutečně skončil `conflicted` po třech vrácených souborech;
 blokovaný `src/PriceCard.tsx`. Audit nemá konkrétní kód odmítnutí. Make se

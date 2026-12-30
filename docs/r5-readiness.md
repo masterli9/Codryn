@@ -1,5 +1,11 @@
 # R5 — příprava první obhajoby
 
+Nejnověji: [oprava diagnostiky odmítnutí `c579afe`](evals/r5-revert-diagnostics-2026-12-30.md)
+má cílené regrese, SQLite i nativní testy a prošlé dotčené typy/lint/hranice.
+Nový package ale blokuje OutOfMemory při kompilaci; desktopový případ nezačal.
+Historické 9/10 zůstává FAILED, konkrétní původní příčina není určená.
+Série ani make se neopakovaly; R4/R5 nejsou přijaté.
+
 Aktuálně 30. prosince: [běžná série současného balíčku](evals/r5-current-ten-failed-2026-12-30.md)
 **FAILED 9/10**. Desátý návrat dokončil jen tři soubory; `src/PriceCard.tsx`
 zůstalo v konfliktu. Konkrétní důvod odmítnutí se neuložil; cizí změna není
