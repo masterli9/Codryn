@@ -3,6 +3,12 @@
 Aktualizováno 29. prosince 2026. Nejdřív přečíst místní `AGENTS.md`,
 `PROJECT_CONTEXT.md` a aktuální `PRD_v1.1.md`. **R4/R5 nejsou přijaté.**
 
+Nejnovější R5 důkaz 30. prosince: [série `f00015fb…` FAILED 9/10](../evals/r5-current-ten-failed-2026-12-30.md).
+Desátý návrat skutečně skončil `conflicted` po třech vrácených souborech;
+blokovaný `src/PriceCard.tsx`. Audit nemá konkrétní kód odmítnutí. Make se
+nespustil. Nezaměnit za staré chyby načítání přehledu ani přepsat na 10/10.
+Neopakovat sérii bez nové diagnostiky/opravy; do R4 session se nezasahovalo.
+
 Novější společný zdroj `c9b92bf` opravuje sdílení a rušení Git kontrol.
 [Cílené důkazy a nový aplikační balíček](../evals/r5-project-inspection-2026-12-29.md)
 mají vlastní stav: package `f00015fb…` a běžný fake 1/1 PASS, cílené 19/19.

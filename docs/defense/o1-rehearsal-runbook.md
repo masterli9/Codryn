@@ -1,5 +1,10 @@
 # O1 — postup předvádějícího
 
+Aktualizace 30. prosince: [aktuální série FAILED 9/10](../evals/r5-current-ten-failed-2026-12-30.md)
+zachytila částečný návrat 3/4 a konflikt `PriceCard.tsx`. Současný balíček
+není přijatý demonstrační kandidát. Nová instalačka nevznikla; při konfliktu
+nepředvádět výsledek jako úplné obnovení projektu.
+
 Stav 29. prosince 2026. Schválený příběh: cenová kartička, sleva 10 %,
 zaokrouhlení na celé Kč. Tento postup připravuje zkoušku autora;
 automatizovaný průchod ji nenahrazuje. R4/R5 nejsou přijaté.

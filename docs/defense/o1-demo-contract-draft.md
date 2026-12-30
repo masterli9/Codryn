@@ -1,5 +1,10 @@
 # O1 — návrh kontraktu demonstračního příběhu
 
+**Aktualizace 30. 12.: současná běžná série `f00015fb…` selhala 9/10** při
+čtvrtém návratu, nikoli pouze čtení přehledu. Nová instalačka nevznikla.
+[Důkaz a přesná omezení](../evals/r5-current-ten-failed-2026-12-30.md).
+Historické PASS níže zůstávají svázané se staršími produkty.
+
 **PŘÍBĚH ZVOLEN AUTOREM 26. 12. 2026: „Cenová kartička se slevou podle návrhu“.**
 Technická fixture a offline ověřovač jsou připravené; offline běh prošel 11/11 kontrol (typy/build/testy počátku i reference, externí oracle, obnova a úklid).
 Samotný offline výsledek neprokazuje průchod Codrynem ani přijetí R5. Viz [příprava](../evals/r5-demo-preparation-2026-12-26.md).

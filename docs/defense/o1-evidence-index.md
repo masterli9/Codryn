@@ -1,5 +1,10 @@
 # O1 — index aktuálních důkazů
 
+Aktualizace 30. prosince: [současná běžná série](../evals/r5-current-ten-failed-2026-12-30.md)
+selhala **9/10** na čtvrtém návratu (`PriceCard.tsx`, skutečný konflikt).
+Nový make neproběhl; opakovatelnost aktuálního produktu zůstává otevřená.
+Historické 10/10 níže se na tento produkt nepřenáší.
+
 Stav 29. prosince 2026. **R4/R5 nejsou přijaté.** Společná finalizační větev.
 Tabulka níže eviduje starší produkt `35c79ed3…`. Jde o dílčí index demonstračních kritérií,
 nikoli úplné přijetí všech povinných AC nebo bezpečnosti R4.

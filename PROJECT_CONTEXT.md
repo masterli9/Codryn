@@ -1,5 +1,11 @@
 # Kontext projektu – maturitní práce
 
+## Aktuální fake série selhala 9/10 — 30. prosince 2026
+
+- [Jedna běžná série na `f00015fb…`](docs/evals/r5-current-ten-failed-2026-12-30.md): **9 passed / 1 failed / 0 skipped**, bez sondy, ručního resetu a náhradních pokusů. Devět úplných návratů; desátý skončil skutečným konfliktem po třech ze čtyř návratů, blokované `src/PriceCard.tsx`. Nejde pouze o načtení přehledu. DB i snímek jsou zachované; bajty a Git stav desátého případu se již neověřily.
+- Audit posledního návratu uchovává jen `rejected`, nikoli konkrétní kód odmítnutí. Skutečná cizí změna ani příčina odmítnutí nejsou prokázané. Další krok je bezpečná diagnostika výsledku `PublishMutation` a řízené ověření posledního návratu, nikoli blind retry nebo větší timeout.
+- Podmínka pro nový make nebyla splněná: **nová instalačka nevznikla**, starý EXE/ZIP zůstaly stejné a opravu `c9b92bf` neobsahují. Produkt se neměnil, hotové typy/lint/ostatní sady se neopakovaly, placené požadavky nevznikly. R4/R5 nejsou přijaté; R4 worktree a uživatelské soubory beze změny.
+
 ## Fronta workspace — cílená oprava 29. prosince 2026
 
 - Nový aplikační balíček `f00015fb…` z `c9b92bf` prošel; jediný běžný fake průchod bez sondy **1/1**, případ 88,057 s, včetně obou kontrol a přesného návratu. Identita před/po souhlasí. Tento důkaz není nová série 10/10 ani přijetí historické chyby.

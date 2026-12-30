@@ -1,5 +1,12 @@
 # R5 — příprava první obhajoby
 
+Aktuálně 30. prosince: [běžná série současného balíčku](evals/r5-current-ten-failed-2026-12-30.md)
+**FAILED 9/10**. Desátý návrat dokončil jen tři soubory; `src/PriceCard.tsx`
+zůstalo v konfliktu. Konkrétní důvod odmítnutí se neuložil; cizí změna není
+prokázaná. Nový make se podle podmínky autora nespustil. Starý instalátor
+opravu `c9b92bf` neobsahuje. R4/R5 zůstávají otevřené; další krok je úzká
+diagnostika odmítnutí čtvrtého návratu, bez opakování hotových sad.
+
 Nejnovější oprava: [sdílení a rušení Git kontrol](evals/r5-project-inspection-2026-12-29.md),
 commit `c9b92bf`. Prokázaný red 0/3 → green 3/3, navazující sada 19/19,
 typy/lint/hranice závislostí prošly. Nový aplikační balíček a jediný běžný

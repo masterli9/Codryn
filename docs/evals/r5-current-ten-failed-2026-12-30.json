@@ -1,0 +1,674 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-30",
+  "build": {
+    "schemaVersion": 1,
+    "executable": "C:\\Users\\andre\\Desktop\\folders\\kodovani\\Codryn\\apps\\desktop\\out\\Codryn-win32-x64\\Codryn.exe",
+    "exeHash": "0a0eff5f0eed73860950a2a0aea7bb68a3cffef18de698f44970ef3f5d621cae",
+    "asarHash": "47ef3a4fb99a22be3dba7859f2ae982fe91a23d96792a19ddd8436b2d20fff0c",
+    "sourceHash": "f00015fb98277e7ef5a20f241c9ea497e26b28ae501e5ff094e2089a500f0411"
+  },
+  "source": {
+    "branch": "codex/first-defense-finalization",
+    "commit": "437727789c95bbea228a3349831c4f180c931a02",
+    "baselines": {
+      "ui": "96cc68ebd19a5004f3191579c75e0a7b6a523ee5",
+      "r5": "be64b5124d764a3987c75fe463117dc68623faad",
+      "documentation": "e25592f9386c5712818098cc222a49270c52d4d3"
+    }
+  },
+  "outcome": "failed",
+  "tests": {
+    "passed": 9,
+    "failed": 1,
+    "skipped": 0,
+    "success": false,
+    "reportHash": "f765fd5088a0f9781c3cf2db03a950efa2fd768621898746b79779879ebb72ef"
+  },
+  "rawTestFile": ".r3-artifacts/r5-current-price-ten-v1.json",
+  "attempts": [
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-1.json",
+      "sha256": "5c91c3c80623b984ab3fe9415b6f5ff69ac49eacdfe7705424228b82469a58c6",
+      "attempt": 1,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 70125,
+      "timings": {
+        "answeredMs": 17760,
+        "typePermission": 38057,
+        "testPermission": 46044,
+        "verifiedMs": 62749,
+        "returnedMs": 69890
+      },
+      "audit": {
+        "run": "b444b904-0a82-4512-8a53-8a10b1e3eeb5",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 5,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 5,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-2.json",
+      "sha256": "2ebc56f2314eed104b2646d4abe4224d7458400e01f56f30aeb75de234a06b66",
+      "attempt": 2,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 57308,
+      "timings": {
+        "answeredMs": 9596,
+        "typePermission": 26279,
+        "testPermission": 32616,
+        "verifiedMs": 48309,
+        "returnedMs": 57145
+      },
+      "audit": {
+        "run": "42d90ea7-46b5-4a85-a120-48328b3905f6",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 13,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 13,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-3.json",
+      "sha256": "a12246c96624fe149b7554e2af3cc6d8093eccd3fb34d086ec89a27ee5e1ef56",
+      "attempt": 3,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 76426,
+      "timings": {
+        "answeredMs": 13756,
+        "typePermission": 40250,
+        "testPermission": 47110,
+        "verifiedMs": 64379,
+        "returnedMs": 76264
+      },
+      "audit": {
+        "run": "b67cb1a6-940e-4f58-b5df-bf29b7107c9e",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 21,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 21,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-4.json",
+      "sha256": "e74b89d534829efbf7a8105a6c9565cdf4502424da3d16006ca1429bf4ee7df7",
+      "attempt": 4,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 93726,
+      "timings": {
+        "answeredMs": 20550,
+        "typePermission": 53336,
+        "testPermission": 66481,
+        "verifiedMs": 84771,
+        "returnedMs": 93529
+      },
+      "audit": {
+        "run": "0c5cd114-9176-4aa3-b1d2-e1b419fb9bda",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 29,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 29,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-5.json",
+      "sha256": "e90a5596edb5c51cde720b73c2c1d48bd8e3a666a91a9473ac33bc74a78c91f7",
+      "attempt": 5,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 87825,
+      "timings": {
+        "answeredMs": 20472,
+        "typePermission": 45479,
+        "testPermission": 60667,
+        "verifiedMs": 76287,
+        "returnedMs": 87564
+      },
+      "audit": {
+        "run": "1c4567e7-3605-41f6-9205-a6010016923a",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 37,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 37,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-6.json",
+      "sha256": "3ec15ca98a1ec318ce4e89c80161e5bcac0d3b6de19cf3fbff44189b309ffa43",
+      "attempt": 6,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 90667,
+      "timings": {
+        "answeredMs": 16967,
+        "typePermission": 41838,
+        "testPermission": 55997,
+        "verifiedMs": 78486,
+        "returnedMs": 90433
+      },
+      "audit": {
+        "run": "407405a3-e711-4746-9e50-97b8403f0ca8",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 45,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 45,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-7.json",
+      "sha256": "af6a1a68d3df17542e80ddcd461c0c22a0d17d1d84408b93919d2cd856e62f64",
+      "attempt": 7,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 117959,
+      "timings": {
+        "answeredMs": 24867,
+        "typePermission": 63308,
+        "testPermission": 77544,
+        "verifiedMs": 103167,
+        "returnedMs": 117600
+      },
+      "audit": {
+        "run": "9efa7879-1d1e-445b-9bf8-a06e5ca5cf15",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 53,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 53,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-8.json",
+      "sha256": "f1c5209f0c14e7a8858d5648e16abbf2e2f0d39b7fc56116ccf5dffaca14f46b",
+      "attempt": 8,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 104807,
+      "timings": {
+        "answeredMs": 22742,
+        "typePermission": 56404,
+        "testPermission": 71128,
+        "verifiedMs": 94012,
+        "returnedMs": 104630
+      },
+      "audit": {
+        "run": "05539f9e-45a9-484c-ba5a-ce554f4924b1",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 61,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 61,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-9.json",
+      "sha256": "5cda22220f9c369cf35a0cb463540325abd0f8cbfe5c35d527655eaeafa6ab42",
+      "attempt": 9,
+      "total": 10,
+      "outcome": "passed",
+      "phase": "baseline",
+      "durationMs": 86139,
+      "timings": {
+        "answeredMs": 15125,
+        "typePermission": 47316,
+        "testPermission": 60451,
+        "verifiedMs": 75583,
+        "returnedMs": 85878
+      },
+      "audit": {
+        "run": "f06ef029-07f3-479d-8d57-f21617d20e58",
+        "tools": [
+          "file.read",
+          "file.read",
+          "typescript.query",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "file.read",
+          "file.patch",
+          "command.run",
+          "command.run"
+        ],
+        "question": "answered/claimed/whole",
+        "permissions": 2,
+        "checks": [
+          {
+            "kind": "typecheck",
+            "revision": 69,
+            "result": "passed"
+          },
+          {
+            "kind": "test",
+            "revision": 69,
+            "result": "passed"
+          }
+        ]
+      },
+      "returnedToBaseline": true
+    },
+    {
+      "file": ".r3-artifacts/r5-price-pilot-BpHRBN/price-card-attempt-10.json",
+      "sha256": "896de56521d463663000f580f69965eed3ef22d9c0e3ef781c5174d1f2a3a57e",
+      "attempt": 10,
+      "total": 10,
+      "outcome": "failed",
+      "phase": "return",
+      "durationMs": 123659,
+      "timings": {
+        "answeredMs": 23346,
+        "typePermission": 66428,
+        "testPermission": 79093,
+        "verifiedMs": 104125
+      }
+    }
+  ],
+  "diagnostic": {
+    "set": {
+      "id": "40321bb6-1493-4a23-b8c5-52cb72713923",
+      "run_id": "a8c4fdf1-1193-4614-8f48-bf5298b67ff4",
+      "state": "conflicted",
+      "next_sequence": 8
+    },
+    "entries": [
+      {
+        "id": "c48265d9-2764-4d4a-8ba8-efd796112996",
+        "path": "src/PriceCard.tsx",
+        "kind": "patch",
+        "sequence": 1,
+        "before_hash": "8349acb9c4bb6d8a6939215549581961c975f08758432d000e9da172712a3637",
+        "after_hash": "939bde968f5e9974053deff54caf41426ca91ca2f510ab20073d69ded0dc6ab4"
+      },
+      {
+        "id": "91f8f854-ac6a-4774-a249-7dda27f195e8",
+        "path": "src/price.ts",
+        "kind": "patch",
+        "sequence": 2,
+        "before_hash": "3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a",
+        "after_hash": "d664de75eb8de477db8ab6fc928f8f2b7114477fb6c5676abff00ce40425e2c6"
+      },
+      {
+        "id": "403826a8-b4e4-47cc-9c39-45c6447dc8a2",
+        "path": "src/price.test.ts",
+        "kind": "patch",
+        "sequence": 3,
+        "before_hash": "8fc2eb06ac9b69bdf0b4ebb45ece1b53a4701f7e7df38168ab18030723a4a41c",
+        "after_hash": "87bd4ebc96abbb5451c034fd4226185c23834366de90c9c35ba404e31893dfc3"
+      },
+      {
+        "id": "9553ae4d-b96d-474e-ba88-81f502da13dd",
+        "path": "src/PriceCard.test.tsx",
+        "kind": "patch",
+        "sequence": 4,
+        "before_hash": "834890508ea3aff754115041a4659acc019a16b3bbfc9d8f74314648fc32dd88",
+        "after_hash": "5ffee21547f1ccb533fa95ed3eba305b2ec46c9affe05ab01c47829ec05bcced"
+      },
+      {
+        "id": "96a5a1be-28c6-4ecc-b06f-bae92518cc82",
+        "path": "src/PriceCard.test.tsx",
+        "kind": "revert",
+        "sequence": 5,
+        "before_hash": "5ffee21547f1ccb533fa95ed3eba305b2ec46c9affe05ab01c47829ec05bcced",
+        "after_hash": "834890508ea3aff754115041a4659acc019a16b3bbfc9d8f74314648fc32dd88"
+      },
+      {
+        "id": "f9095f01-6c57-49d6-b08c-bbd8c6cea275",
+        "path": "src/price.test.ts",
+        "kind": "revert",
+        "sequence": 6,
+        "before_hash": "87bd4ebc96abbb5451c034fd4226185c23834366de90c9c35ba404e31893dfc3",
+        "after_hash": "8fc2eb06ac9b69bdf0b4ebb45ece1b53a4701f7e7df38168ab18030723a4a41c"
+      },
+      {
+        "id": "5b763631-6162-4d42-88af-3743c1a40595",
+        "path": "src/price.ts",
+        "kind": "revert",
+        "sequence": 7,
+        "before_hash": "d664de75eb8de477db8ab6fc928f8f2b7114477fb6c5676abff00ce40425e2c6",
+        "after_hash": "3df5c00ad912589b1219af794aafab32c7d6af2c585a0e800a00f3cd280aca2a"
+      }
+    ],
+    "intents": [
+      {
+        "state": "applied",
+        "confirmed_revision": 74,
+        "path": "src/PriceCard.tsx",
+        "kind": "patch"
+      },
+      {
+        "state": "applied",
+        "confirmed_revision": 75,
+        "path": "src/price.ts",
+        "kind": "patch"
+      },
+      {
+        "state": "applied",
+        "confirmed_revision": 76,
+        "path": "src/price.test.ts",
+        "kind": "patch"
+      },
+      {
+        "state": "applied",
+        "confirmed_revision": 77,
+        "path": "src/PriceCard.test.tsx",
+        "kind": "patch"
+      },
+      {
+        "state": "applied",
+        "confirmed_revision": 78,
+        "path": "src/PriceCard.test.tsx",
+        "kind": "revert"
+      },
+      {
+        "state": "applied",
+        "confirmed_revision": 79,
+        "path": "src/price.test.ts",
+        "kind": "revert"
+      },
+      {
+        "state": "applied",
+        "confirmed_revision": 80,
+        "path": "src/price.ts",
+        "kind": "revert"
+      }
+    ],
+    "audit": [
+      {
+        "state": "succeeded",
+        "safe_result_json": "{\"status\":\"applied\"}",
+        "error_code": null,
+        "created_at": "2026-12-30T09:22:28.152Z",
+        "updated_at": "2026-12-30T09:22:30.345Z"
+      },
+      {
+        "state": "succeeded",
+        "safe_result_json": "{\"status\":\"applied\"}",
+        "error_code": null,
+        "created_at": "2026-12-30T09:22:30.348Z",
+        "updated_at": "2026-12-30T09:22:32.502Z"
+      },
+      {
+        "state": "succeeded",
+        "safe_result_json": "{\"status\":\"applied\"}",
+        "error_code": null,
+        "created_at": "2026-12-30T09:22:32.504Z",
+        "updated_at": "2026-12-30T09:22:34.475Z"
+      },
+      {
+        "state": "failed",
+        "safe_result_json": "{\"status\":\"rejected\"}",
+        "error_code": null,
+        "created_at": "2026-12-30T09:22:34.476Z",
+        "updated_at": "2026-12-30T09:22:34.594Z"
+      }
+    ],
+    "result": {
+      "status": "conflicted",
+      "revertedIds": [
+        "9553ae4d-b96d-474e-ba88-81f502da13dd",
+        "403826a8-b4e4-47cc-9c39-45c6447dc8a2",
+        "91f8f854-ac6a-4774-a249-7dda27f195e8"
+      ],
+      "blockedIds": [
+        "c48265d9-2764-4d4a-8ba8-efd796112996"
+      ]
+    },
+    "blockedPath": "src/PriceCard.tsx",
+    "exactRejectionCodePersisted": false,
+    "actualForeignModificationProven": false,
+    "tenthCaseFilesystemBaselineVerified": false,
+    "reason": "Test failed before filesystem baseline assertions; own disposable project was subsequently cleaned by afterAll.",
+    "screenshot": {
+      "file": "docs/evals/assets/r5-current-ten-2026-12-30/attempt-10-return-conflict.png",
+      "sha256": "0183094fd7da1c336c0c0e87439ba5e5c46b37ad4606c62b56a360bc327b2687"
+    }
+  },
+  "makeRun": false,
+  "payloadVerificationRun": false,
+  "productionChanged": false,
+  "fullRegressionRepeated": false,
+  "priorChecksRepeated": false,
+  "paidModelRequests": 0,
+  "r4WorktreeModified": false,
+  "r4Accepted": false,
+  "r5Accepted": false,
+  "unchangedFiles": [
+    {
+      "file": "docs/example/DokumentaceRehearsalHubFINAL4FINAL.pdf",
+      "sha256": "5dca9aed182dfd64e2d08076a35bb2cd43830f7a589a10662a98c8a9f44e2abc"
+    },
+    {
+      "file": "output/Codryn-konzultace-prosinec-2026.zip",
+      "sha256": "92c53f0d7ad2ee823c52470b50d38f094c8e38491d823a934756e5687578a239"
+    },
+    {
+      "file": "apps/desktop/out/make/squirrel.windows/x64/Codryn-0.0.0 Setup.exe",
+      "sha256": "b75a845ab7a28bec8fe0b75e358882c122f6c5dd326e587647af193f1fc28b57"
+    },
+    {
+      "file": "apps/desktop/out/make/zip/win32/x64/Codryn-win32-x64-0.0.0.zip",
+      "sha256": "89f7566675333295b109502e6063ad057caa3a1e8e9f61021347299851562dd9"
+    }
+  ]
+}
